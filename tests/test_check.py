@@ -190,3 +190,134 @@ def test_explicit_empty_module_keeps_the_name_as_written():
     # `:module:` with no value: the dotted name is complete, so default-module doesn't apply.
     doc = sig("sample_pkg.loads", "data", module="")
     assert findings(doc, default_module="other_pkg") == [("SD001", "data", "value")]
+
+
+def fields_findings(text, **kwargs):
+    from sigdrift.rst import parse_rst
+
+    kwargs.setdefault("select", ALL_CODES)
+    sigs = parse_rst(Path("doc.rst"), text)
+    return [(f.line, f.code, f.param, f.suggestion) for f in check_signatures(sigs, **kwargs).findings]
+
+
+def test_param_fields_matching_the_code_are_fine():
+    text = """.. module:: sample_pkg
+
+.. class:: Widget(size, colour='red')
+
+   :param int size: How big.
+   :type size: int
+   :keyword colour: Its colour.
+"""
+    assert fields_findings(text) == []
+
+
+def test_stale_param_field_after_a_signature_rename():
+    # pyca/cryptography#16136: the signature was renamed, its :param was not.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None)
+
+   :param bytes data: The input.
+   :type data: bytes
+"""
+    assert fields_findings(text) == [
+        (5, "SD004", "data", "value"),
+        (6, "SD004", "data", "value"),
+    ]
+
+
+def test_stale_param_field_uses_the_closest_name():
+    text = """.. module:: sample_pkg
+
+.. method:: Widget.resize(width, height)
+
+   :param wdth: Width.
+   :param height: Height.
+"""
+    assert fields_findings(text) == [(5, "SD004", "wdth", "width")]
+
+
+def test_param_fields_of_a_class_without_parentheses_are_checked():
+    text = """.. module:: sample_pkg
+
+.. class:: Widget
+
+   :param size: How big.
+   :param colour_name: Its colour.
+"""
+    assert fields_findings(text) == [(6, "SD004", "colour_name", "colour")]
+
+
+def test_field_named_in_the_signature_is_left_to_the_signature_check():
+    text = """.. module:: sample_pkg
+
+.. function:: loads(data, *, fmt=None)
+
+   :param data: The input.
+"""
+    assert fields_findings(text) == [(3, "SD001", "data", "value")]
+
+
+def test_param_fields_of_star_callables_stay_quiet():
+    text = """.. module:: sample_pkg
+
+.. function:: takes_kwargs(**options)
+
+   :keyword strict: Anything goes into options.
+
+.. function:: varargs(first, *rest)
+
+   :param second: Part of rest.
+"""
+    assert fields_findings(text) == []
+
+
+def test_unresolved_field_missing_from_the_documented_signature():
+    text = """.. module:: not_a_real_module
+
+.. function:: parse(source, strict=False)
+
+   :param src: The text.
+   :param strict: Whether to be strict.
+"""
+    assert fields_findings(text) == [(5, "SD004", "src", None)]
+
+
+def test_unresolved_fields_stay_quiet_when_the_signature_is_open_ended():
+    text = """.. module:: not_a_real_module
+
+.. function:: parse(source, **options)
+
+   :param strict: Passed through options.
+
+.. function:: render
+
+   :param page: No parameter list was written.
+"""
+    assert fields_findings(text) == []
+
+
+def test_fields_may_describe_any_overload():
+    text = """.. module:: not_a_real_module
+
+.. function:: pack(value)
+              pack(value, width)
+
+   :param width: Only for the second form.
+"""
+    assert fields_findings(text) == []
+
+
+def test_field_check_honours_ignores_and_select():
+    text = """.. module:: sample_pkg
+
+.. sigdrift: ignore data
+.. function:: loads(value, *, fmt=None)
+
+   :param data: The input.
+"""
+    assert fields_findings(text) == []
+    stale = text.replace(".. sigdrift: ignore data\n", "")
+    assert fields_findings(stale, ignore=["sample_pkg.loads:data"]) == []
+    assert fields_findings(stale, select=("SD001", "SD003")) == []

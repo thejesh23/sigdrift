@@ -19,7 +19,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .params import DocParam, Kind, ParseError, parse_params
-from .rst import IGNORE_ALL, DocSignature
+from .rst import IGNORE_ALL, DocField, DocSignature
 
 #: Modules whose import has visible side effects.
 DEFAULT_SKIP_MODULES = ("antigravity", "this", "__main__", "__hello__", "__phello__")
@@ -30,8 +30,10 @@ RENAMED = "SD001"
 POSITIONAL_ONLY = "SD002"
 #: Docs name a parameter the callable does not have at all.
 UNKNOWN = "SD003"
+#: A ``:param name:`` field names a parameter the callable does not have.
+FIELD = "SD004"
 
-ALL_CODES = (RENAMED, POSITIONAL_ONLY, UNKNOWN)
+ALL_CODES = (RENAMED, POSITIONAL_ONLY, UNKNOWN, FIELD)
 #: SD002 is opt-in: many C callables are positional-only and older docs
 #: predate the '/' notation, so it is a different (and much larger) cleanup.
 DEFAULT_CODES = (RENAMED, UNKNOWN)
@@ -325,6 +327,69 @@ def _lists_base_classes(obj: object, doc_params: list[DocParam]) -> bool:
     return any(p.name in bases for p in doc_params)
 
 
+def _overload_params(sig: DocSignature) -> list[list[DocParam]] | None:
+    """Parsed parameters of every signature of the directive, or None if any is unknown."""
+    parsed = []
+    for text in sig.overloads or (sig.params,):
+        if text is None:
+            return None
+        try:
+            parsed.append(parse_params(text))
+        except ParseError:
+            return None
+    return parsed
+
+
+def _check_fields(
+    sig: DocSignature, real: inspect.Signature | None, resolved: bool
+) -> list[tuple[DocField, str, str | None]]:
+    """``:param`` fields whose name the callable (or, unresolved, the signature) lacks.
+
+    Names that the signature line also documents are left to the signature
+    check. With the callable in hand, a field is fine if the code has that
+    parameter. Without it, a field is reported only when
+    every documented signature is complete (no ``*args``/``**kwargs``) and
+    none has the name: the docs then disagree with themselves. Callables
+    with ``*args`` or ``**kwargs`` are skipped: their fields often describe
+    what those take.
+    """
+    overloads = _overload_params(sig)
+    documented = {p.name for params in overloads or [] for p in params}
+    fields = [f for f in sig.fields if f.name not in documented and f.name not in ("self", "cls")]
+    if not fields:
+        return []
+    found = []
+    if real is not None:
+        # **kwargs takes any keyword; *args may be what the fields describe.
+        if any(p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD) for p in real.parameters.values()):
+            return []
+        # Real parameters without a field of their own: what a stale field meant.
+        with_field = {f.name for f in sig.fields}
+        undocumented = [p for p in real.parameters if p not in with_field]
+        stale = [f for f in fields if f.name not in real.parameters]
+        # Fields usually follow the signature's order, so the n-th field
+        # names the n-th parameter.
+        order = list(dict.fromkeys(f.name for f in sig.fields))
+        real_order = list(real.parameters)
+        for f in stale:
+            close = difflib.get_close_matches(f.name, undocumented, n=1)
+            other = close[0] if close else None
+            index = order.index(f.name)
+            if other is None and index < len(real_order) and real_order[index] in undocumented:
+                other = real_order[index]
+            message = f"':{f.kind} {f.name}:' names no parameter"
+            message += f"; the real name is '{other}'" if other else " of the callable"
+            found.append((f, message, other))
+        return found
+    if resolved or overloads is None:
+        return []
+    if any(p.kind in (Kind.VAR_POSITIONAL, Kind.VAR_KEYWORD) for params in overloads for p in params):
+        return []
+    for f in fields:
+        found.append((f, f"':{f.kind} {f.name}:' names no parameter of the documented signature", None))
+    return found
+
+
 def ignored(patterns: Iterable[str], name: str, param: str | None = None) -> bool:
     keys = [name] if param is None else [name, f"{name}:{param}"]
     return any(fnmatch.fnmatchcase(key, pat) for pat in patterns for key in keys)
@@ -347,25 +412,41 @@ def check_signatures(
         # Pages that never declare their module document `default_module`.
         if sig.module is None and default_module:
             sig = replace(sig, module=default_module)
-        if sig.params is None or IGNORE_ALL in sig.ignored or ignored(ignore, sig.fullname):
+        if IGNORE_ALL in sig.ignored or ignored(ignore, sig.fullname):
             continue
-        try:
-            doc_params = parse_params(sig.params)
-        except ParseError:
-            report.unparsable.append(sig)
-            continue
+        check_fields = FIELD in select and bool(sig.fields)
+        doc_params: list[DocParam] = []
+        if sig.params is not None:
+            try:
+                doc_params = parse_params(sig.params)
+            except ParseError:
+                report.unparsable.append(sig)
+                continue
         # Some docs spell out the receiver: ``.. method:: EnumType.__len__(cls)``.
         if doc_params and doc_params[0].name in ("self", "cls"):
             doc_params = doc_params[1:]
         candidates = [
             p for p in doc_params if p.keyword_passable and (include_brackets or not p.bracketed)
         ]
-        if not candidates:
+        if not candidates and not check_fields:
             continue
+
+        def add(line: int, code: str, param: str, message: str, suggestion: str | None) -> None:
+            if code in select and param not in sig.ignored and not ignored(ignore, sig.fullname, param):
+                report.findings.append(
+                    Finding(sig.path, line, code, sig.fullname, param, message, suggestion)
+                )
+
+        def add_fields(real: inspect.Signature | None, resolved: bool) -> None:
+            if check_fields:
+                for f, message, suggestion in _check_fields(sig, real, resolved):
+                    add(f.line, FIELD, f.name, message, suggestion)
+
         try:
             obj, parent, attr = resolver.resolve(sig)
         except _Unresolved:
             report.unresolved.append(sig)
+            add_fields(None, False)
             continue
         if resolver.last_via_builtins:
             report.via_builtins.append(sig)
@@ -374,23 +455,18 @@ def check_signatures(
         real = real_signature(obj, parent, attr, sig.directive)
         if real is None:
             report.no_signature.append(sig)
+            add_fields(None, True)
             continue
         report.checked += 1
         for param in candidates:
-            if param.name in sig.ignored or ignored(ignore, sig.fullname, param.name):
-                continue
             try:
                 real.bind_partial(**{param.name: None})
             except TypeError:
                 classified = _classify(doc_params, param, real)
             else:
                 classified = _swallowed_by_var_keyword(doc_params, param, real)
-            if classified is None:
-                continue
-            code, message, suggestion = classified
-            if code not in select:
-                continue
-            report.findings.append(
-                Finding(sig.path, sig.line, code, sig.fullname, param.name, message, suggestion)
-            )
+            if classified is not None:
+                code, message, suggestion = classified
+                add(sig.line, code, param.name, message, suggestion)
+        add_fields(real, True)
     return report
