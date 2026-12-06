@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-06)
 
 - Sphinx extension `sigdrift.sphinxext`: findings become build warnings
   (type `sigdrift`, subtype the code), configured with `sigdrift_*` values.
