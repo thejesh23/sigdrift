@@ -1,0 +1,68 @@
+S docs/api/hash.rst:6 nacl.hash.sha256 - fields=message,encoder
+S docs/api/hash.rst:14 nacl.hash.sha512 - fields=message,encoder
+S docs/api/hash.rst:22 nacl.hash.blake2b - fields=data,data,digest_size,digest_size,key,key,salt,salt,person,person,encoder,encoder
+S docs/api/hash.rst:50 nacl.hash.siphash24 - fields=message,message,key,key,encoder
+S docs/api/hash.rst:65 nacl.hash.siphashx24 - fields=message,message,key,key,encoder
+S docs/api/hashlib.rst:15 nacl.hashlib.blake2b -
+S docs/api/hashlib.rst:45 nacl.hashlib.scrypt - fields=password,password,salt,salt,n,n,r,r,p,p,maxmem,maxmem,dklen,dklen
+S docs/api/pwhash.rst:15 nacl.pwhash.str - fields=password,password,opslimit,opslimit,memlimit,memlimit
+S docs/api/pwhash.rst:50 nacl.pwhash.verify -
+S docs/api/pwhash.rst:117 nacl.pwhash.argon2id.kdf - fields=size,size,password,password,salt,salt,opslimit,opslimit,memlimit,memlimit
+S docs/api/pwhash.rst:159 nacl.pwhash.argon2id.str -
+S docs/api/pwhash.rst:170 nacl.pwhash.argon2id.verify -
+S docs/api/pwhash.rst:221 nacl.pwhash.argon2i.kdf -
+S docs/api/pwhash.rst:234 nacl.pwhash.argon2i.str -
+S docs/api/pwhash.rst:245 nacl.pwhash.argon2i.verify -
+S docs/api/pwhash.rst:283 nacl.pwhash.scrypt.kdf -
+S docs/api/pwhash.rst:299 nacl.pwhash.scrypt.str -
+S docs/api/pwhash.rst:313 nacl.pwhash.scrypt.verify -
+S docs/encoding.rst:26 nacl.encoding.RawEncoder -
+S docs/encoding.rst:28 nacl.encoding.HexEncoder -
+S docs/encoding.rst:30 nacl.encoding.Base16Encoder -
+S docs/encoding.rst:32 nacl.encoding.Base32Encoder -
+S docs/encoding.rst:34 nacl.encoding.Base64Encoder -
+S docs/encoding.rst:36 nacl.encoding.URLSafeBase64Encoder -
+S docs/exceptions.rst:23 nacl.exceptions.CryptoError -
+S docs/exceptions.rst:28 nacl.exceptions.BadSignatureError -
+S docs/exceptions.rst:33 nacl.exceptions.InvalidkeyError -
+S docs/exceptions.rst:38 nacl.exceptions.UnavailableError -
+S docs/exceptions.rst:52 nacl.exceptions.RuntimeError -
+S docs/exceptions.rst:58 nacl.exceptions.AssertionError -
+S docs/exceptions.rst:65 nacl.exceptions.TypeError -
+S docs/exceptions.rst:71 nacl.exceptions.ValueError -
+S docs/exceptions.rst:80 nacl.exceptions.ensure - fields=cond,cond,args,raising,raising
+S docs/public.rst:168 nacl.public.PublicKey - fields=public_key,encoder
+S docs/public.rst:176 nacl.public.PrivateKey - fields=private_key,encoder
+S docs/public.rst:193 nacl.public.PrivateKey.generate -
+S docs/public.rst:199 nacl.public.Box - fields=private_key,public_key
+S docs/public.rst:216 nacl.public.Box.decode -
+S docs/public.rst:222 nacl.public.Box.encrypt - fields=plaintext,nonce,encoder
+S docs/public.rst:239 nacl.public.Box.decrypt - fields=ciphertext,nonce,encoder
+S docs/public.rst:251 nacl.public.Box.shared_key -
+S docs/public.rst:263 nacl.public.SealedBox -
+S docs/public.rst:268 nacl.public.SealedBox.encrypt - fields=plaintext,encoder
+S docs/public.rst:286 nacl.public.SealedBox.decrypt - fields=ciphertext,encoder
+S docs/secret.rst:242 nacl.secret.SecretBox - fields=key,encoder
+S docs/secret.rst:258 nacl.secret.SecretBox.encrypt - fields=plaintext,nonce,encoder
+S docs/secret.rst:276 nacl.secret.SecretBox.decrypt - fields=ciphertext,nonce,encoder
+S docs/secret.rst:288 nacl.secret.Aead - fields=key,encoder
+S docs/secret.rst:308 nacl.secret.Aead.encrypt - fields=plaintext,aad,nonce,encoder
+S docs/secret.rst:334 nacl.secret.Aead.decrypt - fields=ciphertext,aad,nonce,encoder
+S docs/signing.rst:184 nacl.signing.SigningKey - fields=seed,encoder
+S docs/signing.rst:204 nacl.signing.SigningKey.generate -
+S docs/signing.rst:210 nacl.signing.SigningKey.sign - fields=message,encoder
+S docs/signing.rst:219 nacl.signing.VerifyKey - fields=key,encoder
+S docs/signing.rst:227 nacl.signing.VerifyKey.verify - fields=smessage,signature,encoder
+S docs/signing.rst:244 nacl.signing.SignedMessage -
+S docs/utils.rst:6 nacl.utils.EncryptedMessage -
+S docs/utils.rst:21 nacl.utils.random - fields=size
+S docs/utils.rst:28 nacl.utils.randombytes_deterministic - fields=size,seed,encoder
+F docs/public.rst:263 SD001 nacl.public.SealedBox receiver_key | 'receiver_key' is not accepted as a keyword; the real name is 'recipient_key'
+N signatures 59
+N fields 108
+N checked 40
+N findings 1
+N unresolved 0
+N no-signature 0
+N unparsable 0
+N builtins 0

@@ -1,0 +1,83 @@
+S docs/PIL.rst:104 PIL.PngImagePlugin.iTXt.__new__ - fields=value,lang,tkey
+S docs/reference/Image.rst:410 PIL.Image.Transform -
+S docs/reference/Image.rst:447 PIL.Image.Dither -
+S docs/reference/Image.rst:479 PIL.Image.Quantize -
+S docs/reference/ImageCms.rst:71 PIL.ImageCms.core.CmsProfile -
+S docs/reference/ImageCms.rst:382 PIL.ImageCms.core.CmsProfile.is_intent_supported unresolved fields=intent,direction
+S docs/reference/ImageColor.rst:56 PIL.ImageColor.getrgb -
+S docs/reference/ImageColor.rst:63 PIL.ImageColor.getcolor -
+S docs/reference/ImageDraw.rst:164 PIL.ImageDraw.Draw - fields=im,mode
+S docs/reference/ImageDraw.rst:215 PIL.ImageDraw.ImageDraw.getfont -
+S docs/reference/ImageDraw.rst:224 PIL.ImageDraw.ImageDraw.arc - fields=xy,start,end,fill,width
+S docs/reference/ImageDraw.rst:240 PIL.ImageDraw.ImageDraw.bitmap -
+S docs/reference/ImageDraw.rst:251 PIL.ImageDraw.ImageDraw.chord - fields=xy,outline,fill,width
+S docs/reference/ImageDraw.rst:265 PIL.ImageDraw.ImageDraw.circle - fields=xy,radius,outline,fill,width
+S docs/reference/ImageDraw.rst:277 PIL.ImageDraw.ImageDraw.ellipse - fields=xy,outline,fill,width
+S docs/reference/ImageDraw.rst:290 PIL.ImageDraw.ImageDraw.line - fields=xy,fill,width,joint
+S docs/reference/ImageDraw.rst:307 PIL.ImageDraw.ImageDraw.pieslice - fields=xy,start,end,fill,outline,width
+S docs/reference/ImageDraw.rst:324 PIL.ImageDraw.ImageDraw.point - fields=xy,fill
+S docs/reference/ImageDraw.rst:332 PIL.ImageDraw.ImageDraw.polygon - fields=xy,fill,outline,width
+S docs/reference/ImageDraw.rst:347 PIL.ImageDraw.ImageDraw.regular_polygon - fields=bounding_circle,n_sides,rotation,fill,outline,width
+S docs/reference/ImageDraw.rst:365 PIL.ImageDraw.ImageDraw.rectangle - fields=xy,fill,outline,width
+S docs/reference/ImageDraw.rst:378 PIL.ImageDraw.ImageDraw.rounded_rectangle - fields=xy,radius,fill,outline,width,corners
+S docs/reference/ImageDraw.rst:396 PIL.ImageDraw.ImageDraw.shape -
+S docs/reference/ImageDraw.rst:402 PIL.ImageDraw.ImageDraw.text - fields=xy,text,fill,font,anchor,spacing,align,direction,features,language,stroke_width,stroke_fill,embedded_color,font_size
+S docs/reference/ImageDraw.rst:478 PIL.ImageDraw.ImageDraw.multiline_text - fields=xy,text,fill,font,anchor,spacing,align,direction,features,language,stroke_width,stroke_fill,embedded_color,font_size
+S docs/reference/ImageDraw.rst:548 PIL.ImageDraw.ImageDraw.textlength - fields=text,font,direction,features,language,embedded_color,font_size
+S docs/reference/ImageDraw.rst:619 PIL.ImageDraw.ImageDraw.textbbox - fields=xy,text,font,anchor,spacing,align,direction,features,language,stroke_width,embedded_color,font_size
+S docs/reference/ImageDraw.rst:679 PIL.ImageDraw.ImageDraw.multiline_textbbox - fields=xy,text,font,anchor,spacing,align,direction,features,language,stroke_width,embedded_color,font_size
+S docs/reference/ImageDraw.rst:735 PIL.ImageDraw.getdraw - fields=im
+S docs/reference/ImageEnhance.rst:34 PIL.ImageEnhance._Enhance -
+S docs/reference/ImageEnhance.rst:36 PIL.ImageEnhance._Enhance.enhance - fields=factor
+S docs/reference/ImageEnhance.rst:46 PIL.ImageEnhance.Color -
+S docs/reference/ImageEnhance.rst:55 PIL.ImageEnhance.Contrast -
+S docs/reference/ImageEnhance.rst:65 PIL.ImageEnhance.Brightness -
+S docs/reference/ImageEnhance.rst:74 PIL.ImageEnhance.Sharpness -
+S docs/reference/ImageFilter.rst:69 PIL.ImageFilter.Filter -
+S docs/reference/ImageFilter.rst:76 PIL.ImageFilter.Filter.filter -
+S docs/reference/ImageFilter.rst:82 PIL.ImageFilter.MultibandFilter -
+S docs/reference/ImageFilter.rst:89 PIL.ImageFilter.MultibandFilter.filter -
+S docs/reference/ImageFont.rst:88 PIL.ImageFont.Layout -
+S docs/reference/ImageGrab.rst:12 PIL.ImageGrab.grab - fields=bbox,include_layered_windows,all_screens,xdisplay,window,scale_down
+S docs/reference/ImageGrab.rst:62 PIL.ImageGrab.grabclipboard -
+S docs/reference/ImageMath.rst:34 PIL.ImageMath.lambda_eval - fields=expression,options
+S docs/reference/ImageMath.rst:48 PIL.ImageMath.unsafe_eval - fields=expression,options
+S docs/reference/ImageMath.rst:138 abs builtins
+S docs/reference/ImageMath.rst:143 convert unresolved
+S docs/reference/ImageMath.rst:149 float builtins
+S docs/reference/ImageMath.rst:155 int builtins
+S docs/reference/ImageMath.rst:163 max builtins
+S docs/reference/ImageMath.rst:168 min builtins
+S docs/reference/ImagePath.rst:11 PIL.ImagePath.Path no-signature fields=xy
+S docs/reference/ImagePath.rst:30 PIL.ImagePath.Path.compact unresolved
+S docs/reference/ImagePath.rst:41 PIL.ImagePath.Path.getbbox -
+S docs/reference/ImagePath.rst:47 PIL.ImagePath.Path.map unresolved
+S docs/reference/ImagePath.rst:51 PIL.ImagePath.Path.tolist unresolved fields=flat
+S docs/reference/ImagePath.rst:60 PIL.ImagePath.Path.transform unresolved
+S docs/reference/ImageQt.rst:12 PIL.ImageQt.ImageQt unresolved
+S docs/reference/ImageShow.rst:16 PIL.ImageShow.UnixViewer -
+S docs/reference/PixelAccess.rst:46 PixelAccess -
+S docs/reference/PixelAccess.rst:49 PixelAccess.__getitem__ unresolved fields=xy
+S docs/reference/PixelAccess.rst:58 PixelAccess.__setitem__ unresolved fields=xy,color
+S docs/reference/TiffTags.rst:10 PIL.TiffTags.lookup - fields=tag,group
+S docs/reference/TiffTags.rst:23 PIL.TiffTags.TagInfo -
+S docs/reference/TiffTags.rst:25 PIL.TiffTags.TagInfo.__init__ - fields=value,name,type,length,enum
+S docs/reference/TiffTags.rst:33 PIL.TiffTags.TagInfo.cvt_enum - fields=value
+S docs/reference/internal_modules.rst:36 PIL._typing.Buffer -
+S docs/reference/internal_modules.rst:40 PIL._typing.Coords -
+S docs/reference/internal_modules.rst:44 PIL._typing.IntegralLike -
+S docs/reference/internal_modules.rst:48 PIL._typing.NumpyArray -
+S docs/reference/internal_modules.rst:52 PIL._typing.StrOrBytesPath -
+S docs/reference/internal_modules.rst:56 PIL._typing.SupportsRead -
+S docs/reference/internal_modules.rst:92 PIL.Image.core.ImagingCore -
+F docs/PIL.rst:106 SD004 PIL.PngImagePlugin.iTXt.__new__ value | ':param value:' names no parameter; the real name is 'text'
+F docs/reference/ImageMath.rst:138 SD002 abs image | 'image' is positional-only (real name 'x'), but the docs do not mark it with '/'
+F docs/reference/ImageMath.rst:149 SD002 float image | 'image' is positional-only (real name 'x'), but the docs do not mark it with '/'
+N signatures 72
+N fields 141
+N checked 38
+N findings 3
+N unresolved 9
+N no-signature 4
+N unparsable 0
+N builtins 5

@@ -1,0 +1,184 @@
+S docs/colls.rst:7 merge -
+S docs/colls.rst:21 join -
+S docs/colls.rst:33 walk -
+S docs/colls.rst:55 walk_keys -
+S docs/colls.rst:65 walk_values -
+S docs/colls.rst:83 select -
+S docs/colls.rst:94 select_keys -
+S docs/colls.rst:104 select_values -
+S docs/colls.rst:115 split_keys -
+S docs/colls.rst:126 compact -
+S docs/colls.rst:138 merge_with -
+S docs/colls.rst:139 join_with -
+S docs/colls.rst:159 zipdict -
+S docs/colls.rst:170 flip -
+S docs/colls.rst:178 project -
+S docs/colls.rst:187 omit -
+S docs/colls.rst:198 zip_values -
+S docs/colls.rst:205 zip_dicts -
+S docs/colls.rst:217 get_in -
+S docs/colls.rst:227 get_lax -
+S docs/colls.rst:235 set_in -
+S docs/colls.rst:246 update_in -
+S docs/colls.rst:254 del_in -
+S docs/colls.rst:264 has_path -
+S docs/colls.rst:276 where -
+S docs/colls.rst:277 lwhere -
+S docs/colls.rst:292 pluck -
+S docs/colls.rst:293 lpluck -
+S docs/colls.rst:305 pluck_attr -
+S docs/colls.rst:306 lpluck_attr -
+S docs/colls.rst:318 invoke -
+S docs/colls.rst:319 linvoke -
+S docs/colls.rst:332 is_distinct -
+S docs/colls.rst:343 all -
+S docs/colls.rst:355 any -
+S docs/colls.rst:364 none -
+S docs/colls.rst:375 one -
+S docs/colls.rst:380 some -
+S docs/colls.rst:388 empty -
+S docs/colls.rst:393 iteritems -
+S docs/colls.rst:404 itervalues -
+S docs/debug.rst:4 tap -
+S docs/debug.rst:97 log_iter_durations -
+S docs/debug.rst:98 print_iter_durations -
+S docs/flow.rst:26 suppress -
+S docs/flow.rst:35 nullcontext -
+S docs/flow.rst:73 raiser -
+S docs/flow.rst:121 fallback -
+S docs/flow.rst:132 limit_error_rate -
+S docs/flow.rst:151 throttle -
+S docs/funcs.rst:4 identity -
+S docs/funcs.rst:9 constantly -
+S docs/funcs.rst:14 caller -
+S docs/funcs.rst:19 partial -
+S docs/funcs.rst:27 rpartial -
+S docs/funcs.rst:39 func_partial -
+S docs/funcs.rst:49 curry -
+S docs/funcs.rst:64 rcurry -
+S docs/funcs.rst:79 autocurry -
+S docs/funcs.rst:93 compose -
+S docs/funcs.rst:102 rcompose -
+S docs/funcs.rst:119 juxt -
+S docs/funcs.rst:120 ljuxt -
+S docs/funcs.rst:125 iffy -
+S docs/funcs.rst:146 complement -
+S docs/funcs.rst:157 all_fn -
+S docs/funcs.rst:158 any_fn -
+S docs/funcs.rst:159 none_fn -
+S docs/funcs.rst:160 one_fn -
+S docs/funcs.rst:170 some_fn -
+S docs/objects.rst:64 LazyObject -
+S docs/primitives.rst:4 isnone -
+S docs/primitives.rst:17 notnone -
+S docs/primitives.rst:25 inc -
+S docs/primitives.rst:30 dec -
+S docs/primitives.rst:35 even -
+S docs/primitives.rst:40 odd -
+S docs/seqs.rst:12 repeat no-signature
+S docs/seqs.rst:25 count -
+S docs/seqs.rst:46 cycle -
+S docs/seqs.rst:58 repeatedly -
+S docs/seqs.rst:73 iterate -
+S docs/seqs.rst:96 take -
+S docs/seqs.rst:107 drop -
+S docs/seqs.rst:118 first -
+S docs/seqs.rst:138 second -
+S docs/seqs.rst:151 nth -
+S docs/seqs.rst:158 last -
+S docs/seqs.rst:163 rest -
+S docs/seqs.rst:168 butlast -
+S docs/seqs.rst:173 ilen -
+S docs/seqs.rst:185 concat -
+S docs/seqs.rst:186 lconcat -
+S docs/seqs.rst:193 cat -
+S docs/seqs.rst:194 lcat -
+S docs/seqs.rst:217 flatten -
+S docs/seqs.rst:218 lflatten -
+S docs/seqs.rst:225 tree_leaves -
+S docs/seqs.rst:226 ltree_leaves -
+S docs/seqs.rst:233 tree_nodes -
+S docs/seqs.rst:234 ltree_nodes -
+S docs/seqs.rst:241 interleave -
+S docs/seqs.rst:246 interpose -
+S docs/seqs.rst:257 lzip -
+S docs/seqs.rst:267 map -
+S docs/seqs.rst:268 lmap -
+S docs/seqs.rst:273 filter -
+S docs/seqs.rst:274 lfilter -
+S docs/seqs.rst:279 remove -
+S docs/seqs.rst:280 lremove -
+S docs/seqs.rst:293 keep -
+S docs/seqs.rst:294 lkeep -
+S docs/seqs.rst:328 mapcat -
+S docs/seqs.rst:329 lmapcat -
+S docs/seqs.rst:340 without -
+S docs/seqs.rst:341 lwithout -
+S docs/seqs.rst:358 split -
+S docs/seqs.rst:359 lsplit -
+S docs/seqs.rst:372 split_at -
+S docs/seqs.rst:373 lsplit_at -
+S docs/seqs.rst:378 split_by -
+S docs/seqs.rst:379 lsplit_by -
+S docs/seqs.rst:387 takewhile -
+S docs/seqs.rst:398 dropwhile -
+S docs/seqs.rst:406 group_by -
+S docs/seqs.rst:420 group_by_keys -
+S docs/seqs.rst:428 group_values -
+S docs/seqs.rst:437 partition -
+S docs/seqs.rst:438 lpartition -
+S docs/seqs.rst:459 chunks -
+S docs/seqs.rst:460 lchunks -
+S docs/seqs.rst:472 partition_by -
+S docs/seqs.rst:473 lpartition_by -
+S docs/seqs.rst:481 distinct -
+S docs/seqs.rst:482 ldistinct -
+S docs/seqs.rst:489 with_prev -
+S docs/seqs.rst:503 with_next -
+S docs/seqs.rst:508 pairwise -
+S docs/seqs.rst:516 count_by -
+S docs/seqs.rst:526 count_reps -
+S docs/seqs.rst:531 reductions -
+S docs/seqs.rst:532 lreductions -
+S docs/seqs.rst:541 sums -
+S docs/seqs.rst:542 lsums -
+S docs/strings.rst:13 re_find -
+S docs/strings.rst:41 re_test -
+S docs/strings.rst:46 re_all -
+S docs/strings.rst:47 re_iter -
+S docs/strings.rst:57 re_finder -
+S docs/strings.rst:64 re_tester -
+S docs/strings.rst:71 str_join -
+S docs/strings.rst:78 cut_prefix -
+S docs/strings.rst:83 cut_suffix -
+S docs/types.rst:4 isa -
+S docs/types.rst:13 is_mapping -
+S docs/types.rst:14 is_set -
+S docs/types.rst:15 is_list -
+S docs/types.rst:16 is_tuple -
+S docs/types.rst:17 is_seq -
+S docs/types.rst:18 is_iter -
+S docs/types.rst:23 is_seqcoll -
+S docs/types.rst:28 is_seqcont -
+S docs/types.rst:40 iterable -
+F docs/debug.rst:4 SD001 funcy.tap value | 'value' is not accepted as a keyword; the real name is 'x'
+F docs/funcs.rst:19 SD002 funcy.partial func | 'func' is positional-only, but the docs do not mark it with '/'
+F docs/seqs.rst:46 SD002 funcy.cycle seq | 'seq' is positional-only (real name 'iterable'), but the docs do not mark it with '/'
+F docs/seqs.rst:193 SD002 funcy.cat seqs | 'seqs' is positional-only (real name 'iterable'), but the docs do not mark it with '/'
+F docs/types.rst:13 SD001 funcy.is_mapping value | 'value' is not accepted as a keyword; the real name is 'x'
+F docs/types.rst:14 SD001 funcy.is_set value | 'value' is not accepted as a keyword; the real name is 'x'
+F docs/types.rst:15 SD001 funcy.is_list value | 'value' is not accepted as a keyword; the real name is 'x'
+F docs/types.rst:16 SD001 funcy.is_tuple value | 'value' is not accepted as a keyword; the real name is 'x'
+F docs/types.rst:17 SD001 funcy.is_seq value | 'value' is not accepted as a keyword; the real name is 'x'
+F docs/types.rst:18 SD001 funcy.is_iter value | 'value' is not accepted as a keyword; the real name is 'x'
+F docs/types.rst:23 SD001 funcy.is_seqcoll value | 'value' is not accepted as a keyword; the real name is 'x'
+F docs/types.rst:28 SD001 funcy.is_seqcont value | 'value' is not accepted as a keyword; the real name is 'x'
+F docs/types.rst:40 SD001 funcy.iterable value | 'value' is not accepted as a keyword; the real name is 'x'
+N signatures 163
+N fields 0
+N checked 143
+N findings 13
+N unresolved 0
+N no-signature 1
+N unparsable 0
+N builtins 0

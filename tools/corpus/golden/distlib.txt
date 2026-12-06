@@ -1,0 +1,139 @@
+S docs/reference.rst:17 distlib.DistlibException -
+S docs/reference.rst:30 distlib.database.DistributionPath -
+S docs/reference.rst:38 distlib.database.DistributionPath.__init__ - fields=path,path,include_egg
+S docs/reference.rst:49 distlib.database.DistributionPath.enable_cache -
+S docs/reference.rst:57 distlib.database.DistributionPath.disable_cache -
+S docs/reference.rst:61 distlib.database.DistributionPath.clear_cache -
+S docs/reference.rst:66 distlib.database.DistributionPath.get_distributions -
+S docs/reference.rst:74 distlib.database.DistributionPath.get_distribution - fields=name,name
+S docs/reference.rst:87 distlib.database.DistributionPath.get_exported_entries - fields=category,category,name,name
+S docs/reference.rst:99 distlib.database.Distribution -
+S docs/reference.rst:151 distlib.database.InstalledDistribution -
+S docs/reference.rst:171 distlib.database.InstalledDistribution.list_installed_files -
+S docs/reference.rst:178 distlib.database.InstalledDistribution.list_distinfo_files -
+S docs/reference.rst:182 distlib.database.InstalledDistribution.check_installed_files -
+S docs/reference.rst:202 distlib.database.InstalledDistribution.read_exports - fields=filename,filename
+S docs/reference.rst:217 distlib.database.InstalledDistribution.write_exports - fields=exports,exports,filename,filename
+S docs/reference.rst:232 distlib.database.EggInfoDistribution -
+S docs/reference.rst:255 distlib.database.EggInfoDistribution.list_installed_files -
+S docs/reference.rst:260 distlib.database.DependencyGraph -
+S docs/reference.rst:266 distlib.database.DependencyGraph.add_distribution -
+S docs/reference.rst:270 distlib.database.DependencyGraph.add_edge -
+S docs/reference.rst:275 distlib.database.DependencyGraph.add_missing -
+S docs/reference.rst:279 distlib.database.DependencyGraph.repr_node -
+S docs/reference.rst:306 distlib.database.make_graph -
+S docs/reference.rst:310 distlib.database.get_dependent_dists -
+S docs/reference.rst:315 distlib.database.get_required_dists -
+S docs/reference.rst:343 distlib.resources.finder - fields=package,package
+S docs/reference.rst:354 distlib.resources.register_finder - fields=loader,finder_maker
+S docs/reference.rst:371 distlib.resources.Resource -
+S docs/reference.rst:423 distlib.resources.Resource.as_stream -
+S docs/reference.rst:430 distlib.resources.ResourceFinder -
+S docs/reference.rst:435 distlib.resources.ResourceFinder.__init__ - fields=module
+S docs/reference.rst:441 distlib.resources.ResourceFinder.find - fields=resource_name
+S docs/reference.rst:451 distlib.resources.ResourceFinder.iterator - fields=resource_name
+S docs/reference.rst:468 distlib.resources.ResourceFinder.is_container - fields=resource,resource
+S docs/reference.rst:476 distlib.resources.ResourceFinder.get_stream - fields=resource,resource
+S docs/reference.rst:484 distlib.resources.ResourceFinder.get_bytes - fields=resource,resource
+S docs/reference.rst:492 distlib.resources.ResourceFinder.get_size - fields=resource,resource
+S docs/reference.rst:500 distlib.resources.ResourceFinder.get_cache_info - fields=resource,resource
+S docs/reference.rst:511 distlib.resources.ZipResourceFinder -
+S docs/reference.rst:515 distlib.resources.ResourceCache -
+S docs/reference.rst:521 distlib.resources.ResourceCache.__init__ -
+S docs/reference.rst:527 distlib.resources.ResourceCache.get -
+S docs/reference.rst:533 distlib.resources.ResourceCache.is_stale -
+S docs/reference.rst:550 distlib.scripts.ScriptMaker -
+S docs/reference.rst:623 distlib.scripts.ScriptMaker.__init__ - fields=source_directory,source_directory,target_directory,target_directory,add_launchers,add_launchers,dry_run
+S docs/reference.rst:640 distlib.scripts.ScriptMaker.make - fields=specification,specification,options,options
+S docs/reference.rst:701 distlib.scripts.ScriptMaker.make_multiple - fields=specifications,options
+S docs/reference.rst:715 distlib.scripts.ScriptMaker.get_script_filenames - fields=name
+S docs/reference.rst:732 distlib.scripts.enquote_executable -
+S docs/reference.rst:750 distlib.locators.Locator -
+S docs/reference.rst:758 distlib.locators.Locator.__init__ - fields=scheme,scheme
+S docs/reference.rst:765 distlib.locators.Locator._get_project -
+S docs/reference.rst:772 distlib.locators.Locator.get_project -
+S docs/reference.rst:777 distlib.locators.Locator.convert_url_to_download_info - fields=url,url,project_name,project_name
+S docs/reference.rst:805 distlib.locators.Locator.get_distribution_names -
+S docs/reference.rst:815 distlib.locators.Locator.locate - fields=requirement,requirement,prereleases,prereleases
+S docs/reference.rst:837 distlib.locators.Locator.get_errors -
+S docs/reference.rst:846 distlib.locators.DirectoryLocator -
+S docs/reference.rst:852 distlib.locators.DirectoryLocator.__init__ - fields=base_dir,base_dir,kwargs
+S docs/reference.rst:862 distlib.locators.PyPIRPCLocator -
+S docs/reference.rst:867 distlib.locators.PyPIRPCLocator.__init__ -
+S docs/reference.rst:873 distlib.locators.PyPIRPCLocator.get_project -
+S docs/reference.rst:877 distlib.locators.PyPIJSONLocator -
+S docs/reference.rst:884 distlib.locators.PyPIJSONLocator.__init__ -
+S docs/reference.rst:890 distlib.locators.PyPIJSONLocator.get_project -
+S docs/reference.rst:894 distlib.locators.SimpleScrapingLocator -
+S docs/reference.rst:899 distlib.locators.SimpleScrapingLocator.__init__ - fields=url,url,timeout,timeout,num_workers,num_workers,kwargs
+S docs/reference.rst:911 distlib.locators.DistPathLocator -
+S docs/reference.rst:916 distlib.locators.DistPathLocator.__init__ - fields=distpath,distpath,kwargs
+S docs/reference.rst:922 distlib.locators.AggregatingLocator -
+S docs/reference.rst:929 distlib.locators.AggregatingLocator.__init__ - fields=locators,locators,merge,merge
+S docs/reference.rst:944 distlib.locators.DependencyFinder -
+S docs/reference.rst:949 distlib.locators.DependencyFinder.__init__ -
+S docs/reference.rst:954 distlib.locators.DependencyFinder.find - fields=requirement,meta_extras,prereleases
+S docs/reference.rst:987 distlib.locators.get_all_distribution_names - fields=url,url
+S docs/reference.rst:998 distlib.locators.locate - fields=requirement,requirement,prereleases,prereleases
+S docs/reference.rst:1036 distlib.index.PackageIndex - fields=url,mirror_host
+S docs/reference.rst:1046 distlib.index.PackageIndex.__init__ -
+S docs/reference.rst:1057 distlib.index.PackageIndex.register - fields=metadata
+S docs/reference.rst:1072 distlib.index.PackageIndex.upload_file - fields=metadata,file_name,signer,sign_password,filetype,pyversion,keystore
+S docs/reference.rst:1106 distlib.index.PackageIndex.upload_documentation - fields=metadata,doc_dir
+S docs/reference.rst:1121 distlib.index.PackageIndex.verify_signature - fields=signature_filename,data_filename,keystore
+S docs/reference.rst:1139 distlib.index.PackageIndex.read_configuration -
+S docs/reference.rst:1143 distlib.index.PackageIndex.save_configuration -
+S docs/reference.rst:1148 distlib.index.PackageIndex.search - fields=query,operation
+S docs/reference.rst:1229 distlib.util.Cache -
+S docs/reference.rst:1233 distlib.util.Cache.__init__ -
+S docs/reference.rst:1245 distlib.util.Cache.prefix_to_dir -
+S docs/reference.rst:1252 distlib.util.ExportEntry -
+S docs/reference.rst:1288 distlib.util.HTTPSHandler -
+S docs/reference.rst:1293 distlib.util.HTTPSOnlyHandler -
+S docs/reference.rst:1302 distlib.util.get_cache_base -
+S docs/reference.rst:1346 distlib.util.path_to_cache_dir -
+S docs/reference.rst:1355 distlib.util.get_export_entry - fields=specification,specification
+S docs/reference.rst:1367 distlib.util.resolve - fields=module_name,module_name,dotted_path,dotted_path
+S docs/reference.rst:1420 distlib.wheel.Wheel -
+S docs/reference.rst:1424 distlib.wheel.Wheel.__init__ - fields=spec,spec
+S docs/reference.rst:1435 distlib.wheel.Wheel.build - fields=paths,tags,wheel_version
+S docs/reference.rst:1453 distlib.wheel.Wheel.install - fields=paths,maker,warner,lib_only
+S docs/reference.rst:1483 distlib.wheel.Wheel.is_compatible -
+S docs/reference.rst:1490 distlib.wheel.Wheel.is_mountable -
+S docs/reference.rst:1497 distlib.wheel.Wheel.mount -
+S docs/reference.rst:1526 distlib.wheel.Wheel.unmount -
+S docs/reference.rst:1538 distlib.wheel.Wheel.verify -
+S docs/reference.rst:1546 distlib.wheel.Wheel.update -
+S docs/reference.rst:1621 distlib.wheel.is_compatible - fields=wheel,tags
+S docs/reference.rst:1645 distlib.version.Version -
+S docs/reference.rst:1649 distlib.version.Matcher -
+S docs/reference.rst:1654 distlib.version.VersionScheme -
+S docs/reference.rst:1658 distlib.version.NormalizedVersion -
+S docs/reference.rst:1662 distlib.version.NormalizedMatcher -
+S docs/reference.rst:1670 distlib.version.get_scheme -
+S docs/reference.rst:1685 distlib.manifest.Manifest -
+S docs/reference.rst:1704 distlib.manifest.Manifest.process_directive -
+S docs/reference.rst:1719 distlib.metadata.Metadata -
+S docs/reference.rst:1738 distlib.metadata.Metadata.todict -
+S docs/reference.rst:1753 distlib.markers.interpret -
+F docs/reference.rst:202 SD003 distlib.database.InstalledDistribution.read_exports filename | no parameter named 'filename'
+F docs/reference.rst:217 SD003 distlib.database.InstalledDistribution.write_exports filename | no parameter named 'filename'
+F docs/reference.rst:623 SD001 distlib.scripts.ScriptMaker.__init__ source_directory | 'source_directory' is not accepted as a keyword; the real name is 'source_dir'
+F docs/reference.rst:623 SD001 distlib.scripts.ScriptMaker.__init__ target_directory | 'target_directory' is not accepted as a keyword; the real name is 'target_dir'
+F docs/reference.rst:732 SD001 distlib.scripts.enquote_executable path | 'path' is not accepted as a keyword; the real name is 'executable'
+F docs/reference.rst:852 SD001 distlib.locators.DirectoryLocator.__init__ base_dir | 'base_dir' would go into **kwargs, leaving the required 'path' unset; the real name is 'path'
+F docs/reference.rst:954 SD001 distlib.locators.DependencyFinder.find metas_extras | 'metas_extras' is not accepted as a keyword; the real name is 'meta_extras'
+F docs/reference.rst:1046 SD003 distlib.index.PackageIndex.__init__ mirror_host | no parameter named 'mirror_host'
+F docs/reference.rst:1053 SD004 distlib.index.PackageIndex mirror_host | ':param mirror_host:' names no parameter of the callable
+F docs/reference.rst:1080 SD004 distlib.index.PackageIndex.upload_file file_name | ':param file_name:' names no parameter; the real name is 'filename'
+F docs/reference.rst:1148 SD001 distlib.index.PackageIndex.search operation | 'operation' is not accepted as a keyword; the real name is 'operator'
+F docs/reference.rst:1148 SD001 distlib.index.PackageIndex.search query | 'query' is not accepted as a keyword; the real name is 'terms'
+F docs/reference.rst:1424 SD001 distlib.wheel.Wheel.__init__ spec | 'spec' is not accepted as a keyword; the real name is 'filename'
+N signatures 118
+N fields 116
+N checked 68
+N findings 13
+N unresolved 0
+N no-signature 0
+N unparsable 0
+N builtins 0

@@ -1,0 +1,20 @@
+S doc/source/index.rst:454 my_stop unresolved fields=retry_state
+S doc/source/index.rst:454 my_stop unresolved fields=retry_state
+S doc/source/index.rst:460 my_wait unresolved fields=retry_state
+S doc/source/index.rst:460 my_wait unresolved fields=retry_state
+S doc/source/index.rst:466 my_retry unresolved fields=retry_state
+S doc/source/index.rst:466 my_retry unresolved fields=retry_state
+S doc/source/index.rst:472 my_before unresolved fields=retry_state
+S doc/source/index.rst:472 my_before unresolved fields=retry_state
+S doc/source/index.rst:476 my_after unresolved fields=retry_state
+S doc/source/index.rst:476 my_after unresolved fields=retry_state
+S doc/source/index.rst:480 my_before_sleep unresolved fields=retry_state
+S doc/source/index.rst:480 my_before_sleep unresolved fields=retry_state
+N signatures 12
+N fields 12
+N checked 0
+N findings 0
+N unresolved 12
+N no-signature 0
+N unparsable 0
+N builtins 0

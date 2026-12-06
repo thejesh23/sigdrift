@@ -1,0 +1,26 @@
+S doc/source/basic_usage.rst:21 eventlet.spawn -
+S doc/source/basic_usage.rst:25 eventlet.spawn_n -
+S doc/source/basic_usage.rst:29 eventlet.spawn_after -
+S doc/source/basic_usage.rst:36 eventlet.sleep -
+S doc/source/basic_usage.rst:40 eventlet.GreenPool -
+S doc/source/basic_usage.rst:44 eventlet.GreenPile -
+S doc/source/basic_usage.rst:48 eventlet.Queue -
+S doc/source/basic_usage.rst:52 eventlet.Timeout -
+S doc/source/basic_usage.rst:62 eventlet.import_patched -
+S doc/source/basic_usage.rst:66 eventlet.monkey_patch -
+S doc/source/hubs.rst:31 eventlet.hubs.use_hub -
+S doc/source/modules/timeout.rst:4 eventlet.timeout.Timeout -
+S doc/source/modules/timeout.rst:65 eventlet.timeout.with_timeout - fields=seconds,seconds,func,timeout_value
+S doc/source/patching.rst:21 eventlet.patcher.import_patched -
+S doc/source/patching.rst:48 eventlet.patcher.monkey_patch -
+S doc/source/patching.rst:66 eventlet.patcher.is_monkey_patched -
+F doc/source/basic_usage.rst:62 SD001 eventlet.import_patched modulename | 'modulename' would go into **kw_additional_modules, leaving the required 'module_name' unset; the real name is 'module_name'
+F doc/source/hubs.rst:31 SD001 eventlet.hubs.use_hub hub | 'hub' is not accepted as a keyword; the real name is 'mod'
+N signatures 16
+N fields 4
+N checked 11
+N findings 2
+N unresolved 0
+N no-signature 0
+N unparsable 0
+N builtins 0

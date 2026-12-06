@@ -1,0 +1,14 @@
+S docs/api/base.rst:52 mutagen.text -
+S docs/api/base.rst:58 mutagen.bytes -
+S docs/api/base.rst:64 mutagen.fspath -
+S docs/api/base.rst:69 mutagen.fileobj -
+S docs/api/base.rst:74 mutagen.filething -
+S docs/api/base.rst:80 mutagen.PaddingFunction unresolved fields=info
+N signatures 6
+N fields 1
+N checked 0
+N findings 0
+N unresolved 1
+N no-signature 0
+N unparsable 0
+N builtins 0

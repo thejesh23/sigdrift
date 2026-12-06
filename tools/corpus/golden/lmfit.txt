@@ -1,0 +1,12 @@
+S doc/fitting.rst:36 lmfit.minimizer.func unresolved fields=params,params,args,kws
+S doc/fitting.rst:555 lmfit.minimizer.iter_cb unresolved fields=params,params,iter,iter,resid,resid,args,kws
+S doc/model.rst:840 lmfit.model.ModelResult.iter_cb -
+S doc/model.rst:848 lmfit.model.ModelResult.jacfcn -
+N signatures 4
+N fields 12
+N checked 0
+N findings 0
+N unresolved 2
+N no-signature 0
+N unparsable 0
+N builtins 0

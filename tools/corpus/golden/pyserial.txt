@@ -1,0 +1,103 @@
+S documentation/pyserial_api.rst:13 serial.Serial -
+S documentation/pyserial_api.rst:15 serial.Serial.__init__ - fields=port,baudrate,bytesize,parity,stopbits,timeout,xonxoff,rtscts,dsrdtr,write_timeout,inter_byte_timeout,exclusive
+S documentation/pyserial_api.rst:117 serial.Serial.open -
+S documentation/pyserial_api.rst:134 serial.Serial.close -
+S documentation/pyserial_api.rst:138 serial.Serial.__del__ -
+S documentation/pyserial_api.rst:146 serial.Serial.read - fields=size
+S documentation/pyserial_api.rst:160 serial.Serial.read_until - fields=expected,size
+S documentation/pyserial_api.rst:176 serial.Serial.write - fields=data
+S documentation/pyserial_api.rst:196 serial.Serial.flush -
+S documentation/pyserial_api.rst:222 serial.Serial.reset_input_buffer -
+S documentation/pyserial_api.rst:228 serial.Serial.reset_output_buffer -
+S documentation/pyserial_api.rst:238 serial.Serial.send_break - fields=duration
+S documentation/pyserial_api.rst:456 serial.Serial.readable -
+S documentation/pyserial_api.rst:462 serial.Serial.writable -
+S documentation/pyserial_api.rst:468 serial.Serial.seekable -
+S documentation/pyserial_api.rst:474 serial.Serial.readinto - fields=b
+S documentation/pyserial_api.rst:484 serial.Serial.readline -
+S documentation/pyserial_api.rst:488 serial.Serial.readlines -
+S documentation/pyserial_api.rst:492 serial.Serial.writelines -
+S documentation/pyserial_api.rst:501 serial.Serial.get_settings -
+S documentation/pyserial_api.rst:516 serial.Serial.apply_settings - fields=d
+S documentation/pyserial_api.rst:535 serial.Serial.__enter__ -
+S documentation/pyserial_api.rst:559 serial.Serial.__exit__ -
+S documentation/pyserial_api.rst:569 serial.Serial.nonblocking -
+S documentation/pyserial_api.rst:578 serial.Serial.fileno -
+S documentation/pyserial_api.rst:586 serial.Serial.set_input_flow_control - fields=enable
+S documentation/pyserial_api.rst:598 serial.Serial.set_output_flow_control - fields=enable
+S documentation/pyserial_api.rst:613 serial.Serial.cancel_read -
+S documentation/pyserial_api.rst:627 serial.Serial.cancel_write -
+S documentation/pyserial_api.rst:648 serial.Serial.inWaiting -
+S documentation/pyserial_api.rst:652 serial.Serial.isOpen -
+S documentation/pyserial_api.rst:664 serial.Serial.sendBreak -
+S documentation/pyserial_api.rst:668 serial.Serial.flushInput -
+S documentation/pyserial_api.rst:672 serial.Serial.flushOutput -
+S documentation/pyserial_api.rst:676 serial.Serial.setBreak unresolved
+S documentation/pyserial_api.rst:680 serial.Serial.setRTS -
+S documentation/pyserial_api.rst:684 serial.Serial.setDTR -
+S documentation/pyserial_api.rst:688 serial.Serial.getCTS -
+S documentation/pyserial_api.rst:692 serial.Serial.getDSR -
+S documentation/pyserial_api.rst:696 serial.Serial.getRI -
+S documentation/pyserial_api.rst:700 serial.Serial.getCD -
+S documentation/pyserial_api.rst:704 serial.Serial.getSettingsDict -
+S documentation/pyserial_api.rst:708 serial.Serial.applySettingsDict -
+S documentation/pyserial_api.rst:712 serial.Serial.outWaiting -
+S documentation/pyserial_api.rst:716 serial.Serial.setXON unresolved
+S documentation/pyserial_api.rst:720 serial.Serial.flowControlOut unresolved
+S documentation/pyserial_api.rst:763 serial.rs485.RS485Settings -
+S documentation/pyserial_api.rst:770 serial.rs485.RS485Settings.__init__ - fields=rts_level_for_tx,rts_level_for_rx,loopback,delay_before_tx,delay_before_rx
+S documentation/pyserial_api.rst:808 serial.rs485.RS485 -
+S documentation/pyserial_api.rst:839 serial.rfc2217.Serial -
+S documentation/pyserial_api.rst:883 serial.rfc2217.PortManager -
+S documentation/pyserial_api.rst:901 serial.rfc2217.PortManager.__init__ - fields=serial_port,connection,debug_output
+S documentation/pyserial_api.rst:929 serial.rfc2217.PortManager.escape - fields=data
+S documentation/pyserial_api.rst:941 serial.rfc2217.PortManager.filter - fields=data
+S documentation/pyserial_api.rst:954 serial.rfc2217.PortManager.check_modem_lines - fields=force_notification
+S documentation/pyserial_api.rst:975 serial.SerialException -
+S documentation/pyserial_api.rst:982 serial.SerialTimeoutException -
+S documentation/pyserial_api.rst:1035 serial.device unresolved
+S documentation/pyserial_api.rst:1040 serial.serial_for_url - fields=url,do_not_open
+S documentation/pyserial_api.rst:1075 serial.to_bytes - fields=sequence
+S documentation/pyserial_api.rst:1091 serial.iterbytes - fields=sequence
+S documentation/pyserial_api.rst:1114 serial.threaded.Protocol -
+S documentation/pyserial_api.rst:1120 serial.threaded.Protocol.connection_made - fields=transport
+S documentation/pyserial_api.rst:1126 serial.threaded.Protocol.data_received - fields=data
+S documentation/pyserial_api.rst:1132 serial.threaded.Protocol.connection_lost - fields=exc
+S documentation/pyserial_api.rst:1139 serial.threaded.Packetizer -
+S documentation/pyserial_api.rst:1148 serial.threaded.Packetizer.__init__ -
+S documentation/pyserial_api.rst:1150 serial.threaded.Packetizer.connection_made -
+S documentation/pyserial_api.rst:1154 serial.threaded.Packetizer.connection_lost -
+S documentation/pyserial_api.rst:1158 serial.threaded.Packetizer.data_received - fields=data
+S documentation/pyserial_api.rst:1165 serial.threaded.Packetizer.handle_packet - fields=packet
+S documentation/pyserial_api.rst:1172 serial.threaded.LineReader -
+S documentation/pyserial_api.rst:1190 serial.threaded.LineReader.handle_packet - fields=packet
+S documentation/pyserial_api.rst:1197 serial.threaded.LineReader.handle_line - fields=line
+S documentation/pyserial_api.rst:1203 serial.threaded.LineReader.write_line - fields=text
+S documentation/pyserial_api.rst:1212 serial.threaded.ReaderThread -
+S documentation/pyserial_api.rst:1221 serial.threaded.ReaderThread.__init__ - fields=serial_instance,protocol_factory
+S documentation/pyserial_api.rst:1231 serial.threaded.ReaderThread.stop -
+S documentation/pyserial_api.rst:1235 serial.threaded.ReaderThread.run -
+S documentation/pyserial_api.rst:1242 serial.threaded.ReaderThread.write - fields=data
+S documentation/pyserial_api.rst:1248 serial.threaded.ReaderThread.close -
+S documentation/pyserial_api.rst:1252 serial.threaded.ReaderThread.connect -
+S documentation/pyserial_api.rst:1262 serial.threaded.ReaderThread.__enter__ -
+S documentation/pyserial_api.rst:1268 serial.threaded.ReaderThread.__exit__ -
+S documentation/tools.rst:15 serial.tools.list_ports.comports - fields=include_links
+S documentation/tools.rst:49 serial.tools.list_ports.grep - fields=regexp,include_links
+S documentation/tools.rst:63 serial.tools.list_ports.ListPortInfo -
+F documentation/pyserial_api.rst:484 SD002 serial.Serial.readline size | 'size' is positional-only, but the docs do not mark it with '/'
+F documentation/pyserial_api.rst:488 SD002 serial.Serial.readlines hint | 'hint' is positional-only, but the docs do not mark it with '/'
+F documentation/pyserial_api.rst:492 SD002 serial.Serial.writelines lines | 'lines' is positional-only, but the docs do not mark it with '/'
+F documentation/pyserial_api.rst:680 SD001 serial.Serial.setRTS level | 'level' is not accepted as a keyword; the real name is 'value'
+F documentation/pyserial_api.rst:684 SD001 serial.Serial.setDTR level | 'level' is not accepted as a keyword; the real name is 'value'
+F documentation/pyserial_api.rst:901 SD001 serial.rfc2217.PortManager.__init__ debug_output | 'debug_output' is not accepted as a keyword; the real name is 'logger'
+F documentation/pyserial_api.rst:1075 SD001 serial.to_bytes sequence | 'sequence' is not accepted as a keyword; the real name is 'seq'
+F documentation/pyserial_api.rst:1091 SD001 serial.iterbytes sequence | 'sequence' is not accepted as a keyword; the real name is 'b'
+N signatures 87
+N fields 50
+N checked 40
+N findings 8
+N unresolved 4
+N no-signature 0
+N unparsable 0
+N builtins 0

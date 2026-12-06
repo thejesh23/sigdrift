@@ -1,0 +1,811 @@
+S docs/cobblestone.rst:31 cryptography.cobblestone.Cobblestone128Encryptor - fields=key,key,context,context
+S docs/cobblestone.rst:55 cryptography.cobblestone.Cobblestone128Encryptor.generate_key -
+S docs/cobblestone.rst:61 cryptography.cobblestone.Cobblestone128Encryptor.update - fields=data,data
+S docs/cobblestone.rst:71 cryptography.cobblestone.Cobblestone128Encryptor.update_into - fields=data,data,buf,buf
+S docs/cobblestone.rst:86 cryptography.cobblestone.Cobblestone128Encryptor.finalize -
+S docs/cobblestone.rst:96 cryptography.cobblestone.Cobblestone128Decryptor - fields=key,key,context,context
+S docs/cobblestone.rst:123 cryptography.cobblestone.Cobblestone128Decryptor.update - fields=data,data
+S docs/cobblestone.rst:136 cryptography.cobblestone.Cobblestone128Decryptor.update_into - fields=data,data,buf,buf
+S docs/cobblestone.rst:154 cryptography.cobblestone.Cobblestone128Decryptor.finalize -
+S docs/cobblestone.rst:168 cryptography.cobblestone.Cobblestone256Encryptor -
+S docs/cobblestone.rst:177 cryptography.cobblestone.Cobblestone256Decryptor -
+S docs/exceptions.rst:7 cryptography.exceptions.UnsupportedAlgorithm -
+S docs/exceptions.rst:13 cryptography.exceptions.AlreadyFinalized -
+S docs/exceptions.rst:18 cryptography.exceptions.InvalidSignature -
+S docs/exceptions.rst:24 cryptography.exceptions.NotYetFinalized -
+S docs/exceptions.rst:30 cryptography.exceptions.AlreadyUpdated -
+S docs/exceptions.rst:36 cryptography.exceptions.InvalidKey -
+S docs/fernet.rst:11 cryptography.fernet.Fernet - fields=key,key
+S docs/fernet.rst:32 cryptography.fernet.Fernet.generate_key -
+S docs/fernet.rst:40 cryptography.fernet.Fernet.encrypt - fields=data,data
+S docs/fernet.rst:59 cryptography.fernet.Fernet.encrypt_at_time - fields=current_time
+S docs/fernet.rst:81 cryptography.fernet.Fernet.decrypt - fields=token,ttl
+S docs/fernet.rst:108 cryptography.fernet.Fernet.decrypt_at_time - fields=current_time
+S docs/fernet.rst:125 cryptography.fernet.Fernet.extract_timestamp - fields=token
+S docs/fernet.rst:142 cryptography.fernet.MultiFernet -
+S docs/fernet.rst:179 cryptography.fernet.MultiFernet.rotate - fields=msg
+S docs/fernet.rst:216 cryptography.fernet.InvalidToken -
+S docs/hazmat/asn1/reference.rst:20 cryptography.hazmat.asn1.decode_der - fields=cls,cls,data
+S docs/hazmat/asn1/reference.rst:44 cryptography.hazmat.asn1.encode_der - fields=value
+S docs/hazmat/asn1/reference.rst:198 cryptography.hazmat.asn1.PrintableString - fields=value
+S docs/hazmat/asn1/reference.rst:208 cryptography.hazmat.asn1.PrintableString.as_str -
+S docs/hazmat/asn1/reference.rst:212 cryptography.hazmat.asn1.IA5String - fields=value
+S docs/hazmat/asn1/reference.rst:220 cryptography.hazmat.asn1.IA5String.as_str -
+S docs/hazmat/asn1/reference.rst:224 cryptography.hazmat.asn1.UTCTime - fields=value,value
+S docs/hazmat/asn1/reference.rst:236 cryptography.hazmat.asn1.UTCTime.as_datetime -
+S docs/hazmat/asn1/reference.rst:240 cryptography.hazmat.asn1.GeneralizedTime - fields=value,value
+S docs/hazmat/asn1/reference.rst:249 cryptography.hazmat.asn1.GeneralizedTime.as_datetime -
+S docs/hazmat/asn1/reference.rst:253 cryptography.hazmat.asn1.BitString - fields=data,padding_bits
+S docs/hazmat/asn1/reference.rst:264 cryptography.hazmat.asn1.BitString.as_bytes -
+S docs/hazmat/asn1/reference.rst:268 cryptography.hazmat.asn1.BitString.padding_bits -
+S docs/hazmat/asn1/reference.rst:272 cryptography.hazmat.asn1.Null -
+S docs/hazmat/asn1/reference.rst:277 cryptography.hazmat.asn1.TLV -
+S docs/hazmat/asn1/reference.rst:301 cryptography.hazmat.asn1.TLV.parse no-signature fields=cls,cls
+S docs/hazmat/asn1/reference.rst:323 cryptography.hazmat.asn1.SetOf - fields=values
+S docs/hazmat/asn1/reference.rst:331 cryptography.hazmat.asn1.SetOf.as_list -
+S docs/hazmat/asn1/reference.rst:346 cryptography.hazmat.asn1.Variant - fields=value,tag
+S docs/hazmat/asn1/reference.rst:423 cryptography.hazmat.asn1.Explicit - fields=tag
+S docs/hazmat/asn1/reference.rst:440 cryptography.hazmat.asn1.Implicit - fields=tag
+S docs/hazmat/asn1/reference.rst:459 cryptography.hazmat.asn1.Default - fields=value
+S docs/hazmat/asn1/reference.rst:484 cryptography.hazmat.asn1.Size - fields=min,max,max
+S docs/hazmat/asn1/reference.rst:495 cryptography.hazmat.asn1.Size.exact - fields=n
+S docs/hazmat/decrepit/ciphers.rst:17 cryptography.hazmat.decrepit.ciphers.algorithms.ARC4 - fields=key,key
+S docs/hazmat/decrepit/ciphers.rst:44 cryptography.hazmat.decrepit.ciphers.algorithms.TripleDES - fields=key,key
+S docs/hazmat/decrepit/ciphers.rst:69 cryptography.hazmat.decrepit.ciphers.algorithms.CAST5 - fields=key,key
+S docs/hazmat/decrepit/ciphers.rst:97 cryptography.hazmat.decrepit.ciphers.algorithms.SEED - fields=key,key
+S docs/hazmat/decrepit/ciphers.rst:110 cryptography.hazmat.decrepit.ciphers.algorithms.Blowfish - fields=key,key
+S docs/hazmat/decrepit/ciphers.rst:122 cryptography.hazmat.decrepit.ciphers.algorithms.IDEA - fields=key,key
+S docs/hazmat/decrepit/modes.rst:17 cryptography.hazmat.decrepit.ciphers.modes.CFB - fields=initialization_vector,initialization_vector
+S docs/hazmat/decrepit/modes.rst:30 cryptography.hazmat.decrepit.ciphers.modes.CFB8 - fields=initialization_vector,initialization_vector
+S docs/hazmat/decrepit/modes.rst:43 cryptography.hazmat.decrepit.ciphers.modes.OFB - fields=initialization_vector,initialization_vector
+S docs/hazmat/primitives/aead.rst:13 cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305 - fields=key,key
+S docs/hazmat/primitives/aead.rst:40 cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305.generate_key -
+S docs/hazmat/primitives/aead.rst:46 cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305.encrypt - fields=nonce,nonce,data,data,associated_data,associated_data
+S docs/hazmat/primitives/aead.rst:69 cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305.encrypt_into - fields=nonce,nonce,data,data,associated_data,associated_data,buf
+S docs/hazmat/primitives/aead.rst:100 cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305.decrypt - fields=nonce,nonce,data,data,associated_data,associated_data
+S docs/hazmat/primitives/aead.rst:120 cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305.decrypt_into - fields=nonce,nonce,data,data,associated_data,associated_data,buf
+S docs/hazmat/primitives/aead.rst:149 cryptography.hazmat.primitives.ciphers.aead.AESGCM - fields=key,key
+S docs/hazmat/primitives/aead.rst:180 cryptography.hazmat.primitives.ciphers.aead.AESGCM.generate_key - fields=bit_length
+S docs/hazmat/primitives/aead.rst:189 cryptography.hazmat.primitives.ciphers.aead.AESGCM.encrypt - fields=nonce,nonce,data,data,associated_data,associated_data
+S docs/hazmat/primitives/aead.rst:213 cryptography.hazmat.primitives.ciphers.aead.AESGCM.encrypt_into - fields=nonce,nonce,data,data,associated_data,associated_data,buf
+S docs/hazmat/primitives/aead.rst:245 cryptography.hazmat.primitives.ciphers.aead.AESGCM.decrypt - fields=nonce,nonce,data,data,associated_data,associated_data
+S docs/hazmat/primitives/aead.rst:266 cryptography.hazmat.primitives.ciphers.aead.AESGCM.decrypt_into - fields=nonce,nonce,data,data,associated_data,associated_data,buf
+S docs/hazmat/primitives/aead.rst:296 cryptography.hazmat.primitives.ciphers.aead.AESGCMSIV - fields=key,key
+S docs/hazmat/primitives/aead.rst:324 cryptography.hazmat.primitives.ciphers.aead.AESGCMSIV.generate_key - fields=bit_length
+S docs/hazmat/primitives/aead.rst:333 cryptography.hazmat.primitives.ciphers.aead.AESGCMSIV.encrypt - fields=nonce,nonce,data,data,associated_data,associated_data
+S docs/hazmat/primitives/aead.rst:350 cryptography.hazmat.primitives.ciphers.aead.AESGCMSIV.encrypt_into - fields=nonce,nonce,data,data,associated_data,associated_data,buf
+S docs/hazmat/primitives/aead.rst:375 cryptography.hazmat.primitives.ciphers.aead.AESGCMSIV.decrypt - fields=nonce,nonce,data,data,associated_data,associated_data
+S docs/hazmat/primitives/aead.rst:394 cryptography.hazmat.primitives.ciphers.aead.AESGCMSIV.decrypt_into - fields=nonce,nonce,data,data,associated_data,associated_data,buf
+S docs/hazmat/primitives/aead.rst:422 cryptography.hazmat.primitives.ciphers.aead.AESOCB3 - fields=key,key
+S docs/hazmat/primitives/aead.rst:448 cryptography.hazmat.primitives.ciphers.aead.AESOCB3.generate_key - fields=bit_length
+S docs/hazmat/primitives/aead.rst:457 cryptography.hazmat.primitives.ciphers.aead.AESOCB3.encrypt - fields=nonce,nonce,data,data,associated_data,associated_data
+S docs/hazmat/primitives/aead.rst:479 cryptography.hazmat.primitives.ciphers.aead.AESOCB3.encrypt_into - fields=nonce,nonce,data,data,associated_data,associated_data,buf
+S docs/hazmat/primitives/aead.rst:509 cryptography.hazmat.primitives.ciphers.aead.AESOCB3.decrypt - fields=nonce,nonce,data,data,associated_data,associated_data
+S docs/hazmat/primitives/aead.rst:528 cryptography.hazmat.primitives.ciphers.aead.AESOCB3.decrypt_into - fields=nonce,nonce,data,data,associated_data,associated_data,buf
+S docs/hazmat/primitives/aead.rst:556 cryptography.hazmat.primitives.ciphers.aead.AESSIV - fields=key,key
+S docs/hazmat/primitives/aead.rst:585 cryptography.hazmat.primitives.ciphers.aead.AESSIV.generate_key - fields=bit_length
+S docs/hazmat/primitives/aead.rst:595 cryptography.hazmat.primitives.ciphers.aead.AESSIV.encrypt - fields=data,data,associated_data
+S docs/hazmat/primitives/aead.rst:626 cryptography.hazmat.primitives.ciphers.aead.AESSIV.encrypt_into - fields=data,data,associated_data,buf
+S docs/hazmat/primitives/aead.rst:665 cryptography.hazmat.primitives.ciphers.aead.AESSIV.decrypt - fields=data,associated_data
+S docs/hazmat/primitives/aead.rst:682 cryptography.hazmat.primitives.ciphers.aead.AESSIV.decrypt_into - fields=data,associated_data,buf
+S docs/hazmat/primitives/aead.rst:708 cryptography.hazmat.primitives.ciphers.aead.AESCCM - fields=key,key,tag_length
+S docs/hazmat/primitives/aead.rst:745 cryptography.hazmat.primitives.ciphers.aead.AESCCM.generate_key - fields=bit_length
+S docs/hazmat/primitives/aead.rst:754 cryptography.hazmat.primitives.ciphers.aead.AESCCM.encrypt - fields=nonce,nonce,data,data,associated_data,associated_data
+S docs/hazmat/primitives/aead.rst:780 cryptography.hazmat.primitives.ciphers.aead.AESCCM.encrypt_into - fields=nonce,nonce,data,data,associated_data,associated_data,buf
+S docs/hazmat/primitives/aead.rst:814 cryptography.hazmat.primitives.ciphers.aead.AESCCM.decrypt - fields=nonce,nonce,data,data,associated_data,associated_data
+S docs/hazmat/primitives/aead.rst:835 cryptography.hazmat.primitives.ciphers.aead.AESCCM.decrypt_into - fields=nonce,nonce,data,data,associated_data,associated_data,buf
+S docs/hazmat/primitives/asymmetric/dh.rst:126 cryptography.hazmat.primitives.asymmetric.dh.generate_parameters - fields=generator,key_size
+S docs/hazmat/primitives/asymmetric/dh.rst:143 cryptography.hazmat.primitives.asymmetric.dh.DHParameters -
+S docs/hazmat/primitives/asymmetric/dh.rst:148 cryptography.hazmat.primitives.asymmetric.dh.DHParameters.generate_private_key -
+S docs/hazmat/primitives/asymmetric/dh.rst:156 cryptography.hazmat.primitives.asymmetric.dh.DHParameters.parameter_numbers -
+S docs/hazmat/primitives/asymmetric/dh.rst:162 cryptography.hazmat.primitives.asymmetric.dh.DHParameters.parameter_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/dh.rst:185 cryptography.hazmat.primitives.asymmetric.dh.DHPrivateKey -
+S docs/hazmat/primitives/asymmetric/dh.rst:193 cryptography.hazmat.primitives.asymmetric.dh.DHPrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/dh.rst:199 cryptography.hazmat.primitives.asymmetric.dh.DHPrivateKey.parameters -
+S docs/hazmat/primitives/asymmetric/dh.rst:205 cryptography.hazmat.primitives.asymmetric.dh.DHPrivateKey.exchange - fields=peer_public_key
+S docs/hazmat/primitives/asymmetric/dh.rst:214 cryptography.hazmat.primitives.asymmetric.dh.DHPrivateKey.private_numbers -
+S docs/hazmat/primitives/asymmetric/dh.rst:220 cryptography.hazmat.primitives.asymmetric.dh.DHPrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/dh.rst:248 cryptography.hazmat.primitives.asymmetric.dh.DHPublicKey -
+S docs/hazmat/primitives/asymmetric/dh.rst:256 cryptography.hazmat.primitives.asymmetric.dh.DHPublicKey.parameters -
+S docs/hazmat/primitives/asymmetric/dh.rst:262 cryptography.hazmat.primitives.asymmetric.dh.DHPublicKey.public_numbers -
+S docs/hazmat/primitives/asymmetric/dh.rst:268 cryptography.hazmat.primitives.asymmetric.dh.DHPublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/dh.rst:290 cryptography.hazmat.primitives.asymmetric.dh.DHParameterNumbers -
+S docs/hazmat/primitives/asymmetric/dh.rst:316 cryptography.hazmat.primitives.asymmetric.dh.DHParameterNumbers.parameters -
+S docs/hazmat/primitives/asymmetric/dh.rst:324 cryptography.hazmat.primitives.asymmetric.dh.DHPrivateNumbers -
+S docs/hazmat/primitives/asymmetric/dh.rst:343 cryptography.hazmat.primitives.asymmetric.dh.DHPrivateNumbers.private_key -
+S docs/hazmat/primitives/asymmetric/dh.rst:350 cryptography.hazmat.primitives.asymmetric.dh.DHPublicNumbers -
+S docs/hazmat/primitives/asymmetric/dh.rst:368 cryptography.hazmat.primitives.asymmetric.dh.DHPublicNumbers.public_key -
+S docs/hazmat/primitives/asymmetric/dsa.rst:25 cryptography.hazmat.primitives.asymmetric.dsa.generate_private_key - fields=key_size
+S docs/hazmat/primitives/asymmetric/dsa.rst:45 cryptography.hazmat.primitives.asymmetric.dsa.generate_parameters - fields=key_size
+S docs/hazmat/primitives/asymmetric/dsa.rst:151 cryptography.hazmat.primitives.asymmetric.dsa.DSAParameterNumbers -
+S docs/hazmat/primitives/asymmetric/dsa.rst:175 cryptography.hazmat.primitives.asymmetric.dsa.DSAParameterNumbers.parameters -
+S docs/hazmat/primitives/asymmetric/dsa.rst:180 cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicNumbers -
+S docs/hazmat/primitives/asymmetric/dsa.rst:199 cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicNumbers.public_key -
+S docs/hazmat/primitives/asymmetric/dsa.rst:204 cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateNumbers -
+S docs/hazmat/primitives/asymmetric/dsa.rst:228 cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateNumbers.private_key -
+S docs/hazmat/primitives/asymmetric/dsa.rst:236 cryptography.hazmat.primitives.asymmetric.dsa.DSAParameters -
+S docs/hazmat/primitives/asymmetric/dsa.rst:242 cryptography.hazmat.primitives.asymmetric.dsa.DSAParameters.generate_private_key -
+S docs/hazmat/primitives/asymmetric/dsa.rst:252 cryptography.hazmat.primitives.asymmetric.dsa.DSAParameters.parameter_numbers -
+S docs/hazmat/primitives/asymmetric/dsa.rst:263 cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey -
+S docs/hazmat/primitives/asymmetric/dsa.rst:269 cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/dsa.rst:275 cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey.parameters -
+S docs/hazmat/primitives/asymmetric/dsa.rst:287 cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey.sign - fields=data,data,algorithm
+S docs/hazmat/primitives/asymmetric/dsa.rst:307 cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey.private_numbers -
+S docs/hazmat/primitives/asymmetric/dsa.rst:317 cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/dsa.rst:345 cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey -
+S docs/hazmat/primitives/asymmetric/dsa.rst:357 cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey.parameters -
+S docs/hazmat/primitives/asymmetric/dsa.rst:363 cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey.public_numbers -
+S docs/hazmat/primitives/asymmetric/dsa.rst:373 cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/dsa.rst:390 cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey.verify - fields=signature,signature,data,data,algorithm
+S docs/hazmat/primitives/asymmetric/ec.rst:9 cryptography.hazmat.primitives.asymmetric.ec.generate_private_key - fields=curve
+S docs/hazmat/primitives/asymmetric/ec.rst:20 cryptography.hazmat.primitives.asymmetric.ec.derive_private_key - fields=private_value,curve
+S docs/hazmat/primitives/asymmetric/ec.rst:36 cryptography.hazmat.primitives.asymmetric.ec.ECDSA - fields=algorithm,deterministic_signing
+S docs/hazmat/primitives/asymmetric/ec.rst:137 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateNumbers -
+S docs/hazmat/primitives/asymmetric/ec.rst:156 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateNumbers.private_key -
+S docs/hazmat/primitives/asymmetric/ec.rst:164 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicNumbers -
+S docs/hazmat/primitives/asymmetric/ec.rst:195 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicNumbers.public_key -
+S docs/hazmat/primitives/asymmetric/ec.rst:207 cryptography.hazmat.primitives.asymmetric.ec.ECDH -
+S docs/hazmat/primitives/asymmetric/ec.rst:335 cryptography.hazmat.primitives.asymmetric.ec.SECP256R1 -
+S docs/hazmat/primitives/asymmetric/ec.rst:342 cryptography.hazmat.primitives.asymmetric.ec.SECP384R1 -
+S docs/hazmat/primitives/asymmetric/ec.rst:349 cryptography.hazmat.primitives.asymmetric.ec.SECP521R1 -
+S docs/hazmat/primitives/asymmetric/ec.rst:356 cryptography.hazmat.primitives.asymmetric.ec.SECP224R1 -
+S docs/hazmat/primitives/asymmetric/ec.rst:363 cryptography.hazmat.primitives.asymmetric.ec.SECP192R1 -
+S docs/hazmat/primitives/asymmetric/ec.rst:370 cryptography.hazmat.primitives.asymmetric.ec.SECP256K1 -
+S docs/hazmat/primitives/asymmetric/ec.rst:377 cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP224R1 -
+S docs/hazmat/primitives/asymmetric/ec.rst:384 cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP256R1 -
+S docs/hazmat/primitives/asymmetric/ec.rst:391 cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP320R1 -
+S docs/hazmat/primitives/asymmetric/ec.rst:398 cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP384R1 -
+S docs/hazmat/primitives/asymmetric/ec.rst:405 cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP512R1 -
+S docs/hazmat/primitives/asymmetric/ec.rst:416 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurve -
+S docs/hazmat/primitives/asymmetric/ec.rst:445 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurveSignatureAlgorithm -
+S docs/hazmat/primitives/asymmetric/ec.rst:462 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey -
+S docs/hazmat/primitives/asymmetric/ec.rst:468 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey.exchange - fields=algorithm,peer_public_key
+S docs/hazmat/primitives/asymmetric/ec.rst:488 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/ec.rst:494 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey.sign - fields=data,data,signature_algorithm
+S docs/hazmat/primitives/asymmetric/ec.rst:527 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey.private_numbers -
+S docs/hazmat/primitives/asymmetric/ec.rst:533 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/ec.rst:561 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey -
+S docs/hazmat/primitives/asymmetric/ec.rst:573 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey.public_numbers -
+S docs/hazmat/primitives/asymmetric/ec.rst:579 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/ec.rst:604 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey.verify - fields=signature,signature,data,data,signature_algorithm
+S docs/hazmat/primitives/asymmetric/ec.rst:636 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey.from_encoded_point - fields=curve,data
+S docs/hazmat/primitives/asymmetric/ec.rst:722 cryptography.hazmat.primitives.asymmetric.ec.EllipticCurveOID -
+S docs/hazmat/primitives/asymmetric/ec.rst:780 cryptography.hazmat.primitives.asymmetric.ec.get_curve_for_oid - fields=oid
+S docs/hazmat/primitives/asymmetric/ed25519.rst:29 cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey -
+S docs/hazmat/primitives/asymmetric/ed25519.rst:33 cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.generate -
+S docs/hazmat/primitives/asymmetric/ed25519.rst:39 cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.from_private_bytes - fields=data,data
+S docs/hazmat/primitives/asymmetric/ed25519.rst:64 cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/ed25519.rst:68 cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.sign - fields=data,data
+S docs/hazmat/primitives/asymmetric/ed25519.rst:75 cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/ed25519.rst:107 cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.private_bytes_raw -
+S docs/hazmat/primitives/asymmetric/ed25519.rst:121 cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey -
+S docs/hazmat/primitives/asymmetric/ed25519.rst:125 cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey.from_public_bytes - fields=data
+S docs/hazmat/primitives/asymmetric/ed25519.rst:148 cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/ed25519.rst:181 cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey.public_bytes_raw -
+S docs/hazmat/primitives/asymmetric/ed25519.rst:194 cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey.verify - fields=signature,signature,data,data
+S docs/hazmat/primitives/asymmetric/ed448.rst:27 cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey -
+S docs/hazmat/primitives/asymmetric/ed448.rst:31 cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey.generate -
+S docs/hazmat/primitives/asymmetric/ed448.rst:37 cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey.from_private_bytes - fields=data,data
+S docs/hazmat/primitives/asymmetric/ed448.rst:44 cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/ed448.rst:48 cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey.sign - fields=data,data
+S docs/hazmat/primitives/asymmetric/ed448.rst:55 cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/ed448.rst:85 cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey.private_bytes_raw -
+S docs/hazmat/primitives/asymmetric/ed448.rst:99 cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey -
+S docs/hazmat/primitives/asymmetric/ed448.rst:103 cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey.from_public_bytes - fields=data
+S docs/hazmat/primitives/asymmetric/ed448.rst:109 cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/ed448.rst:135 cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey.public_bytes_raw -
+S docs/hazmat/primitives/asymmetric/ed448.rst:148 cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey.verify - fields=signature,signature,data,data
+S docs/hazmat/primitives/asymmetric/mldsa.rst:66 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PrivateKey -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:70 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PrivateKey.generate -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:79 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PrivateKey.from_seed_bytes - fields=data,data
+S docs/hazmat/primitives/asymmetric/mldsa.rst:101 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:105 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PrivateKey.sign - fields=data,data,context,context
+S docs/hazmat/primitives/asymmetric/mldsa.rst:120 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PrivateKey.sign_mu - fields=mu,mu
+S docs/hazmat/primitives/asymmetric/mldsa.rst:135 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/mldsa.rst:168 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PrivateKey.private_bytes_raw -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:182 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PublicKey -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:186 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PublicKey.from_public_bytes - fields=data
+S docs/hazmat/primitives/asymmetric/mldsa.rst:210 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/mldsa.rst:236 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PublicKey.public_bytes_raw -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:247 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PublicKey.verify - fields=signature,signature,data,data,context,context
+S docs/hazmat/primitives/asymmetric/mldsa.rst:267 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PublicKey.verify_mu - fields=signature,signature,mu,mu
+S docs/hazmat/primitives/asymmetric/mldsa.rst:286 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:290 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey.generate -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:299 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey.from_seed_bytes - fields=data,data
+S docs/hazmat/primitives/asymmetric/mldsa.rst:321 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:325 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey.sign - fields=data,data,context,context
+S docs/hazmat/primitives/asymmetric/mldsa.rst:340 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey.sign_mu - fields=mu,mu
+S docs/hazmat/primitives/asymmetric/mldsa.rst:355 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/mldsa.rst:388 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey.private_bytes_raw -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:402 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PublicKey -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:406 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PublicKey.from_public_bytes - fields=data
+S docs/hazmat/primitives/asymmetric/mldsa.rst:430 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/mldsa.rst:456 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PublicKey.public_bytes_raw -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:467 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PublicKey.verify - fields=signature,signature,data,data,context,context
+S docs/hazmat/primitives/asymmetric/mldsa.rst:487 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PublicKey.verify_mu - fields=signature,signature,mu,mu
+S docs/hazmat/primitives/asymmetric/mldsa.rst:506 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:510 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey.generate -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:519 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey.from_seed_bytes - fields=data,data
+S docs/hazmat/primitives/asymmetric/mldsa.rst:541 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:545 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey.sign - fields=data,data,context,context
+S docs/hazmat/primitives/asymmetric/mldsa.rst:560 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey.sign_mu - fields=mu,mu
+S docs/hazmat/primitives/asymmetric/mldsa.rst:575 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/mldsa.rst:608 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey.private_bytes_raw -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:622 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PublicKey -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:626 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PublicKey.from_public_bytes - fields=data
+S docs/hazmat/primitives/asymmetric/mldsa.rst:650 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/mldsa.rst:676 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PublicKey.public_bytes_raw -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:687 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PublicKey.verify - fields=signature,signature,data,data,context,context
+S docs/hazmat/primitives/asymmetric/mldsa.rst:707 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PublicKey.verify_mu - fields=signature,signature,mu,mu
+S docs/hazmat/primitives/asymmetric/mldsa.rst:726 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSAMuHasher - fields=public_key,public_key,context,context
+S docs/hazmat/primitives/asymmetric/mldsa.rst:748 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSAMuHasher.update - fields=data,data
+S docs/hazmat/primitives/asymmetric/mldsa.rst:756 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSAMuHasher.copy -
+S docs/hazmat/primitives/asymmetric/mldsa.rst:766 cryptography.hazmat.primitives.asymmetric.mldsa.MLDSAMuHasher.finalize -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:28 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PrivateKey -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:32 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PrivateKey.generate -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:41 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PrivateKey.from_seed_bytes - fields=data,data
+S docs/hazmat/primitives/asymmetric/mlkem.rst:63 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:67 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PrivateKey.decapsulate - fields=ciphertext,ciphertext
+S docs/hazmat/primitives/asymmetric/mlkem.rst:79 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/mlkem.rst:112 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PrivateKey.private_bytes_raw -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:126 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PublicKey -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:130 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PublicKey.from_public_bytes - fields=data
+S docs/hazmat/primitives/asymmetric/mlkem.rst:154 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PublicKey.encapsulate -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:162 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/mlkem.rst:188 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM768PublicKey.public_bytes_raw -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:199 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM1024PrivateKey -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:203 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM1024PrivateKey.generate -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:212 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM1024PrivateKey.from_seed_bytes - fields=data,data
+S docs/hazmat/primitives/asymmetric/mlkem.rst:234 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM1024PrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:238 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM1024PrivateKey.decapsulate - fields=ciphertext,ciphertext
+S docs/hazmat/primitives/asymmetric/mlkem.rst:250 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM1024PrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/mlkem.rst:283 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM1024PrivateKey.private_bytes_raw -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:297 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM1024PublicKey -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:301 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM1024PublicKey.from_public_bytes - fields=data
+S docs/hazmat/primitives/asymmetric/mlkem.rst:325 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM1024PublicKey.encapsulate -
+S docs/hazmat/primitives/asymmetric/mlkem.rst:333 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM1024PublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/mlkem.rst:359 cryptography.hazmat.primitives.asymmetric.mlkem.MLKEM1024PublicKey.public_bytes_raw -
+S docs/hazmat/primitives/asymmetric/rsa.rst:17 cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key - fields=public_exponent,key_size
+S docs/hazmat/primitives/asymmetric/rsa.rst:276 cryptography.hazmat.primitives.asymmetric.padding.AsymmetricPadding -
+S docs/hazmat/primitives/asymmetric/rsa.rst:282 cryptography.hazmat.primitives.asymmetric.padding.PSS - fields=mgf,salt_length
+S docs/hazmat/primitives/asymmetric/rsa.rst:328 cryptography.hazmat.primitives.asymmetric.padding.OAEP - fields=mgf,algorithm,label
+S docs/hazmat/primitives/asymmetric/rsa.rst:362 cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15 -
+S docs/hazmat/primitives/asymmetric/rsa.rst:380 cryptography.hazmat.primitives.asymmetric.padding.calculate_max_pss_salt_length - fields=key,hash_algorithm
+S docs/hazmat/primitives/asymmetric/rsa.rst:396 cryptography.hazmat.primitives.asymmetric.padding.MGF -
+S docs/hazmat/primitives/asymmetric/rsa.rst:401 cryptography.hazmat.primitives.asymmetric.padding.MGF1 - fields=algorithm
+S docs/hazmat/primitives/asymmetric/rsa.rst:423 cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicNumbers -
+S docs/hazmat/primitives/asymmetric/rsa.rst:441 cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicNumbers.public_key -
+S docs/hazmat/primitives/asymmetric/rsa.rst:446 cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateNumbers -
+S docs/hazmat/primitives/asymmetric/rsa.rst:505 cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateNumbers.private_key - fields=unsafe_skip_rsa_key_validation,unsafe_skip_rsa_key_validation
+S docs/hazmat/primitives/asymmetric/rsa.rst:536 cryptography.hazmat.primitives.asymmetric.rsa.rsa_crt_iqmp -
+S docs/hazmat/primitives/asymmetric/rsa.rst:543 cryptography.hazmat.primitives.asymmetric.rsa.rsa_crt_dmp1 -
+S docs/hazmat/primitives/asymmetric/rsa.rst:550 cryptography.hazmat.primitives.asymmetric.rsa.rsa_crt_dmq1 -
+S docs/hazmat/primitives/asymmetric/rsa.rst:557 cryptography.hazmat.primitives.asymmetric.rsa.rsa_recover_private_exponent -
+S docs/hazmat/primitives/asymmetric/rsa.rst:574 cryptography.hazmat.primitives.asymmetric.rsa.rsa_recover_prime_factors -
+S docs/hazmat/primitives/asymmetric/rsa.rst:594 cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey -
+S docs/hazmat/primitives/asymmetric/rsa.rst:600 cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey.decrypt - fields=ciphertext,padding
+S docs/hazmat/primitives/asymmetric/rsa.rst:618 cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/rsa.rst:630 cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey.sign - fields=data,data,padding,algorithm
+S docs/hazmat/primitives/asymmetric/rsa.rst:653 cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey.private_numbers -
+S docs/hazmat/primitives/asymmetric/rsa.rst:663 cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/rsa.rst:692 cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey -
+S docs/hazmat/primitives/asymmetric/rsa.rst:698 cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey.encrypt - fields=plaintext,padding
+S docs/hazmat/primitives/asymmetric/rsa.rst:721 cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey.public_numbers -
+S docs/hazmat/primitives/asymmetric/rsa.rst:731 cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/rsa.rst:750 cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey.verify - fields=signature,signature,data,data,padding,algorithm
+S docs/hazmat/primitives/asymmetric/rsa.rst:778 cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey.recover_data_from_signature - fields=signature,padding,algorithm
+S docs/hazmat/primitives/asymmetric/serialization.rst:128 cryptography.hazmat.primitives.serialization.load_pem_private_key - fields=data,data,password,password,unsafe_skip_rsa_key_validation,unsafe_skip_rsa_key_validation
+S docs/hazmat/primitives/asymmetric/serialization.rst:181 cryptography.hazmat.primitives.serialization.load_pem_public_key - fields=data
+S docs/hazmat/primitives/asymmetric/serialization.rst:216 cryptography.hazmat.primitives.serialization.load_pem_parameters - fields=data
+S docs/hazmat/primitives/asymmetric/serialization.rst:254 cryptography.hazmat.primitives.serialization.load_der_private_key - fields=data,data,password,password,unsafe_skip_rsa_key_validation,unsafe_skip_rsa_key_validation
+S docs/hazmat/primitives/asymmetric/serialization.rst:311 cryptography.hazmat.primitives.serialization.load_der_public_key - fields=data
+S docs/hazmat/primitives/asymmetric/serialization.rst:347 cryptography.hazmat.primitives.serialization.load_der_parameters - fields=data
+S docs/hazmat/primitives/asymmetric/serialization.rst:417 cryptography.hazmat.primitives.serialization.load_ssh_public_key - fields=data,data
+S docs/hazmat/primitives/asymmetric/serialization.rst:443 cryptography.hazmat.primitives.serialization.ssh_key_fingerprint - fields=key,key,hash_algorithm
+S docs/hazmat/primitives/asymmetric/serialization.rst:508 cryptography.hazmat.primitives.serialization.load_ssh_private_key - fields=data,data,password,unsafe_skip_rsa_key_validation,unsafe_skip_rsa_key_validation
+S docs/hazmat/primitives/asymmetric/serialization.rst:549 cryptography.hazmat.primitives.serialization.MLDSA44Ed25519PrivateKey - fields=mldsa_key,mldsa_key,ed25519_key,ed25519_key
+S docs/hazmat/primitives/asymmetric/serialization.rst:565 cryptography.hazmat.primitives.serialization.MLDSA44Ed25519PrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/serialization.rst:569 cryptography.hazmat.primitives.serialization.MLDSA44Ed25519PrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/serialization.rst:579 cryptography.hazmat.primitives.serialization.MLDSA44Ed25519PublicKey - fields=mldsa_key,mldsa_key,ed25519_key,ed25519_key
+S docs/hazmat/primitives/asymmetric/serialization.rst:595 cryptography.hazmat.primitives.serialization.MLDSA44Ed25519PublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/serialization.rst:632 cryptography.hazmat.primitives.serialization.load_ssh_public_identity - fields=data,data
+S docs/hazmat/primitives/asymmetric/serialization.rst:658 cryptography.hazmat.primitives.serialization.SSHCertificate -
+S docs/hazmat/primitives/asymmetric/serialization.rst:670 cryptography.hazmat.primitives.serialization.SSHCertificate.public_key -
+S docs/hazmat/primitives/asymmetric/serialization.rst:742 cryptography.hazmat.primitives.serialization.SSHCertificate.signature_key -
+S docs/hazmat/primitives/asymmetric/serialization.rst:747 cryptography.hazmat.primitives.serialization.SSHCertificate.verify_cert_signature -
+S docs/hazmat/primitives/asymmetric/serialization.rst:763 cryptography.hazmat.primitives.serialization.SSHCertificate.public_bytes -
+S docs/hazmat/primitives/asymmetric/serialization.rst:769 cryptography.hazmat.primitives.serialization.SSHCertificateType -
+S docs/hazmat/primitives/asymmetric/serialization.rst:788 cryptography.hazmat.primitives.serialization.SSHCertificateBuilder -
+S docs/hazmat/primitives/asymmetric/serialization.rst:828 cryptography.hazmat.primitives.serialization.SSHCertificateBuilder.public_key - fields=public_key,public_key
+S docs/hazmat/primitives/asymmetric/serialization.rst:834 cryptography.hazmat.primitives.serialization.SSHCertificateBuilder.serial - fields=serial
+S docs/hazmat/primitives/asymmetric/serialization.rst:840 cryptography.hazmat.primitives.serialization.SSHCertificateBuilder.type - fields=type,type
+S docs/hazmat/primitives/asymmetric/serialization.rst:846 cryptography.hazmat.primitives.serialization.SSHCertificateBuilder.key_id - fields=key_id,key_id
+S docs/hazmat/primitives/asymmetric/serialization.rst:852 cryptography.hazmat.primitives.serialization.SSHCertificateBuilder.valid_principals - fields=valid_principals,valid_principals
+S docs/hazmat/primitives/asymmetric/serialization.rst:859 cryptography.hazmat.primitives.serialization.SSHCertificateBuilder.valid_for_all_principals -
+S docs/hazmat/primitives/asymmetric/serialization.rst:864 cryptography.hazmat.primitives.serialization.SSHCertificateBuilder.valid_after - fields=valid_after
+S docs/hazmat/primitives/asymmetric/serialization.rst:869 cryptography.hazmat.primitives.serialization.SSHCertificateBuilder.valid_before - fields=valid_before
+S docs/hazmat/primitives/asymmetric/serialization.rst:874 cryptography.hazmat.primitives.serialization.SSHCertificateBuilder.add_critical_option - fields=name,name,value,value
+S docs/hazmat/primitives/asymmetric/serialization.rst:883 cryptography.hazmat.primitives.serialization.SSHCertificateBuilder.add_extension - fields=name,name,value,value
+S docs/hazmat/primitives/asymmetric/serialization.rst:891 cryptography.hazmat.primitives.serialization.SSHCertificateBuilder.sign - fields=private_key,private_key
+S docs/hazmat/primitives/asymmetric/serialization.rst:931 cryptography.hazmat.primitives.serialization.pkcs12.load_key_and_certificates - fields=data,data,password,password
+S docs/hazmat/primitives/asymmetric/serialization.rst:952 cryptography.hazmat.primitives.serialization.pkcs12.load_pkcs12 - fields=data,data,password,password
+S docs/hazmat/primitives/asymmetric/serialization.rst:971 cryptography.hazmat.primitives.serialization.pkcs12.serialize_key_and_certificates - fields=name,name,key,key,cert,cert,cas,cas,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/serialization.rst:1052 cryptography.hazmat.primitives.serialization.pkcs12.serialize_java_truststore - fields=certs,certs,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/serialization.rst:1088 cryptography.hazmat.primitives.serialization.pkcs12.PKCS12Certificate - fields=cert,cert,friendly_name,friendly_name
+S docs/hazmat/primitives/asymmetric/serialization.rst:1110 cryptography.hazmat.primitives.serialization.pkcs12.PKCS12KeyAndCertificates -
+S docs/hazmat/primitives/asymmetric/serialization.rst:1134 cryptography.hazmat.primitives.serialization.pkcs12.PBES -
+S docs/hazmat/primitives/asymmetric/serialization.rst:1181 cryptography.hazmat.primitives.serialization.pkcs7.load_pem_pkcs7_certificates - fields=data,data
+S docs/hazmat/primitives/asymmetric/serialization.rst:1199 cryptography.hazmat.primitives.serialization.pkcs7.load_der_pkcs7_certificates - fields=data,data
+S docs/hazmat/primitives/asymmetric/serialization.rst:1217 cryptography.hazmat.primitives.serialization.pkcs7.serialize_certificates - fields=certs,encoding
+S docs/hazmat/primitives/asymmetric/serialization.rst:1337 cryptography.hazmat.primitives.serialization.pkcs7.PKCS7SignatureBuilder -
+S docs/hazmat/primitives/asymmetric/serialization.rst:1363 cryptography.hazmat.primitives.serialization.pkcs7.PKCS7SignatureBuilder.set_data - fields=data,data
+S docs/hazmat/primitives/asymmetric/serialization.rst:1368 cryptography.hazmat.primitives.serialization.pkcs7.PKCS7SignatureBuilder.add_signer - fields=certificate,private_key,hash_algorithm,rsa_padding
+S docs/hazmat/primitives/asymmetric/serialization.rst:1395 cryptography.hazmat.primitives.serialization.pkcs7.PKCS7SignatureBuilder.add_certificate - fields=certificate
+S docs/hazmat/primitives/asymmetric/serialization.rst:1403 cryptography.hazmat.primitives.serialization.pkcs7.PKCS7SignatureBuilder.sign - fields=encoding,options
+S docs/hazmat/primitives/asymmetric/serialization.rst:1415 cryptography.hazmat.primitives.serialization.pkcs7.PKCS7EnvelopeBuilder -
+S docs/hazmat/primitives/asymmetric/serialization.rst:1443 cryptography.hazmat.primitives.serialization.pkcs7.PKCS7EnvelopeBuilder.set_data - fields=data,data
+S docs/hazmat/primitives/asymmetric/serialization.rst:1448 cryptography.hazmat.primitives.serialization.pkcs7.PKCS7EnvelopeBuilder.set_content_encryption_algorithm - fields=content_encryption_algorithm,content_encryption_algorithm
+S docs/hazmat/primitives/asymmetric/serialization.rst:1456 cryptography.hazmat.primitives.serialization.pkcs7.PKCS7EnvelopeBuilder.add_recipient - fields=certificate
+S docs/hazmat/primitives/asymmetric/serialization.rst:1466 cryptography.hazmat.primitives.serialization.pkcs7.PKCS7EnvelopeBuilder.encrypt - fields=encoding,options
+S docs/hazmat/primitives/asymmetric/serialization.rst:1486 cryptography.hazmat.primitives.serialization.pkcs7.pkcs7_decrypt_der - fields=data,data,certificate,private_key,options
+S docs/hazmat/primitives/asymmetric/serialization.rst:1552 cryptography.hazmat.primitives.serialization.pkcs7.pkcs7_decrypt_pem - fields=data,data,certificate,private_key,options
+S docs/hazmat/primitives/asymmetric/serialization.rst:1616 cryptography.hazmat.primitives.serialization.pkcs7.pkcs7_decrypt_smime - fields=data,data,certificate,private_key,options
+S docs/hazmat/primitives/asymmetric/serialization.rst:1682 cryptography.hazmat.primitives.serialization.pkcs7.PKCS7Options -
+S docs/hazmat/primitives/asymmetric/serialization.rst:1738 cryptography.hazmat.primitives.serialization.PrivateFormat -
+S docs/hazmat/primitives/asymmetric/serialization.rst:1823 cryptography.hazmat.primitives.serialization.PrivateFormat.encryption_builder -
+S docs/hazmat/primitives/asymmetric/serialization.rst:1849 cryptography.hazmat.primitives.serialization.PublicFormat -
+S docs/hazmat/primitives/asymmetric/serialization.rst:1916 cryptography.hazmat.primitives.serialization.ParameterFormat -
+S docs/hazmat/primitives/asymmetric/serialization.rst:1931 cryptography.hazmat.primitives.serialization.Encoding -
+S docs/hazmat/primitives/asymmetric/serialization.rst:1995 cryptography.hazmat.primitives.serialization.KeySerializationEncryption -
+S docs/hazmat/primitives/asymmetric/serialization.rst:2009 cryptography.hazmat.primitives.serialization.BestAvailableEncryption - fields=password
+S docs/hazmat/primitives/asymmetric/serialization.rst:2019 cryptography.hazmat.primitives.serialization.NoEncryption -
+S docs/hazmat/primitives/asymmetric/serialization.rst:2025 cryptography.hazmat.primitives.serialization.KeySerializationEncryptionBuilder -
+S docs/hazmat/primitives/asymmetric/serialization.rst:2033 cryptography.hazmat.primitives.serialization.KeySerializationEncryptionBuilder.kdf_rounds unresolved fields=rounds
+S docs/hazmat/primitives/asymmetric/serialization.rst:2040 cryptography.hazmat.primitives.serialization.KeySerializationEncryptionBuilder.key_cert_algorithm unresolved fields=algorithm
+S docs/hazmat/primitives/asymmetric/serialization.rst:2048 cryptography.hazmat.primitives.serialization.KeySerializationEncryptionBuilder.hmac_hash unresolved fields=algorithm
+S docs/hazmat/primitives/asymmetric/serialization.rst:2055 cryptography.hazmat.primitives.serialization.KeySerializationEncryptionBuilder.build unresolved fields=password
+S docs/hazmat/primitives/asymmetric/utils.rst:9 cryptography.hazmat.primitives.asymmetric.utils.decode_dss_signature - fields=signature
+S docs/hazmat/primitives/asymmetric/utils.rst:21 cryptography.hazmat.primitives.asymmetric.utils.encode_dss_signature - fields=r,s
+S docs/hazmat/primitives/asymmetric/utils.rst:32 cryptography.hazmat.primitives.asymmetric.utils.NoDigestInfo -
+S docs/hazmat/primitives/asymmetric/utils.rst:45 cryptography.hazmat.primitives.asymmetric.utils.Prehashed - fields=algorithm
+S docs/hazmat/primitives/asymmetric/x25519.rst:56 cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey -
+S docs/hazmat/primitives/asymmetric/x25519.rst:60 cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey.generate -
+S docs/hazmat/primitives/asymmetric/x25519.rst:66 cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey.from_private_bytes - fields=data
+S docs/hazmat/primitives/asymmetric/x25519.rst:89 cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/x25519.rst:93 cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey.exchange - fields=peer_public_key
+S docs/hazmat/primitives/asymmetric/x25519.rst:100 cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/x25519.rst:132 cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey.private_bytes_raw -
+S docs/hazmat/primitives/asymmetric/x25519.rst:146 cryptography.hazmat.primitives.asymmetric.x25519.X25519PublicKey -
+S docs/hazmat/primitives/asymmetric/x25519.rst:150 cryptography.hazmat.primitives.asymmetric.x25519.X25519PublicKey.from_public_bytes - fields=data
+S docs/hazmat/primitives/asymmetric/x25519.rst:167 cryptography.hazmat.primitives.asymmetric.x25519.X25519PublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/x25519.rst:193 cryptography.hazmat.primitives.asymmetric.x25519.X25519PublicKey.public_bytes_raw -
+S docs/hazmat/primitives/asymmetric/x448.rst:56 cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey -
+S docs/hazmat/primitives/asymmetric/x448.rst:60 cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.generate -
+S docs/hazmat/primitives/asymmetric/x448.rst:66 cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.from_private_bytes - fields=data,data
+S docs/hazmat/primitives/asymmetric/x448.rst:85 cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.public_key -
+S docs/hazmat/primitives/asymmetric/x448.rst:89 cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.exchange - fields=peer_public_key
+S docs/hazmat/primitives/asymmetric/x448.rst:96 cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.private_bytes - fields=encoding,format,encryption_algorithm
+S docs/hazmat/primitives/asymmetric/x448.rst:126 cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.private_bytes_raw -
+S docs/hazmat/primitives/asymmetric/x448.rst:140 cryptography.hazmat.primitives.asymmetric.x448.X448PublicKey -
+S docs/hazmat/primitives/asymmetric/x448.rst:144 cryptography.hazmat.primitives.asymmetric.x448.X448PublicKey.from_public_bytes - fields=data
+S docs/hazmat/primitives/asymmetric/x448.rst:162 cryptography.hazmat.primitives.asymmetric.x448.X448PublicKey.public_bytes - fields=encoding,format
+S docs/hazmat/primitives/asymmetric/x448.rst:188 cryptography.hazmat.primitives.asymmetric.x448.X448PublicKey.public_bytes_raw -
+S docs/hazmat/primitives/constant-time.rst:20 cryptography.hazmat.primitives.constant_time.bytes_eq - fields=a,b
+S docs/hazmat/primitives/cryptographic-hashes.rst:8 cryptography.hazmat.primitives.hashes.Hash - fields=algorithm
+S docs/hazmat/primitives/cryptographic-hashes.rst:44 cryptography.hazmat.primitives.hashes.Hash.update - fields=data
+S docs/hazmat/primitives/cryptographic-hashes.rst:50 cryptography.hazmat.primitives.hashes.Hash.copy -
+S docs/hazmat/primitives/cryptographic-hashes.rst:60 cryptography.hazmat.primitives.hashes.Hash.finalize -
+S docs/hazmat/primitives/cryptographic-hashes.rst:70 cryptography.hazmat.primitives.hashes.Hash.hash - fields=algorithm,data
+S docs/hazmat/primitives/cryptographic-hashes.rst:92 cryptography.hazmat.primitives.hashes.XOFHash - fields=algorithm
+S docs/hazmat/primitives/cryptographic-hashes.rst:120 cryptography.hazmat.primitives.hashes.XOFHash.update - fields=data
+S docs/hazmat/primitives/cryptographic-hashes.rst:126 cryptography.hazmat.primitives.hashes.XOFHash.copy -
+S docs/hazmat/primitives/cryptographic-hashes.rst:138 cryptography.hazmat.primitives.hashes.XOFHash.squeeze - fields=length
+S docs/hazmat/primitives/cryptographic-hashes.rst:156 cryptography.hazmat.primitives.hashes.SHA224 -
+S docs/hazmat/primitives/cryptographic-hashes.rst:161 cryptography.hazmat.primitives.hashes.SHA256 -
+S docs/hazmat/primitives/cryptographic-hashes.rst:166 cryptography.hazmat.primitives.hashes.SHA384 -
+S docs/hazmat/primitives/cryptographic-hashes.rst:171 cryptography.hazmat.primitives.hashes.SHA512 -
+S docs/hazmat/primitives/cryptographic-hashes.rst:176 cryptography.hazmat.primitives.hashes.SHA512_224 -
+S docs/hazmat/primitives/cryptographic-hashes.rst:183 cryptography.hazmat.primitives.hashes.SHA512_256 -
+S docs/hazmat/primitives/cryptographic-hashes.rst:202 cryptography.hazmat.primitives.hashes.BLAKE2b - fields=digest_size
+S docs/hazmat/primitives/cryptographic-hashes.rst:212 cryptography.hazmat.primitives.hashes.BLAKE2s - fields=digest_size
+S docs/hazmat/primitives/cryptographic-hashes.rst:231 cryptography.hazmat.primitives.hashes.SHA3_224 -
+S docs/hazmat/primitives/cryptographic-hashes.rst:238 cryptography.hazmat.primitives.hashes.SHA3_256 -
+S docs/hazmat/primitives/cryptographic-hashes.rst:245 cryptography.hazmat.primitives.hashes.SHA3_384 -
+S docs/hazmat/primitives/cryptographic-hashes.rst:252 cryptography.hazmat.primitives.hashes.SHA3_512 -
+S docs/hazmat/primitives/cryptographic-hashes.rst:268 cryptography.hazmat.primitives.hashes.SHA1 -
+S docs/hazmat/primitives/cryptographic-hashes.rst:284 cryptography.hazmat.primitives.hashes.MD5 -
+S docs/hazmat/primitives/cryptographic-hashes.rst:293 cryptography.hazmat.primitives.hashes.SM3 -
+S docs/hazmat/primitives/cryptographic-hashes.rst:308 cryptography.hazmat.primitives.hashes.SHAKE128 - fields=digest_size
+S docs/hazmat/primitives/cryptographic-hashes.rst:328 cryptography.hazmat.primitives.hashes.SHAKE128.xof -
+S docs/hazmat/primitives/cryptographic-hashes.rst:333 cryptography.hazmat.primitives.hashes.SHAKE256 - fields=digest_size
+S docs/hazmat/primitives/cryptographic-hashes.rst:353 cryptography.hazmat.primitives.hashes.SHAKE256.xof -
+S docs/hazmat/primitives/cryptographic-hashes.rst:363 cryptography.hazmat.primitives.hashes.HashAlgorithm -
+S docs/hazmat/primitives/cryptographic-hashes.rst:378 cryptography.hazmat.primitives.hashes.ExtendableOutputFunction -
+S docs/hazmat/primitives/cryptographic-hashes.rst:383 cryptography.hazmat.primitives.hashes.HashContext -
+S docs/hazmat/primitives/cryptographic-hashes.rst:389 cryptography.hazmat.primitives.hashes.HashContext.update - fields=data
+S docs/hazmat/primitives/cryptographic-hashes.rst:393 cryptography.hazmat.primitives.hashes.HashContext.finalize -
+S docs/hazmat/primitives/cryptographic-hashes.rst:397 cryptography.hazmat.primitives.hashes.HashContext.copy -
+S docs/hazmat/primitives/hpke.rst:42 cryptography.hazmat.primitives.hpke.Suite - fields=kem,kem,kdf,kdf,aead,aead
+S docs/hazmat/primitives/hpke.rst:53 cryptography.hazmat.primitives.hpke.Suite.encrypt - fields=plaintext,public_key,info
+S docs/hazmat/primitives/hpke.rst:76 cryptography.hazmat.primitives.hpke.Suite.decrypt - fields=ciphertext,private_key,info
+S docs/hazmat/primitives/hpke.rst:100 cryptography.hazmat.primitives.hpke.KEM -
+S docs/hazmat/primitives/hpke.rst:104 cryptography.hazmat.primitives.hpke.KEM.enc_length -
+S docs/hazmat/primitives/hpke.rst:159 cryptography.hazmat.primitives.hpke.MLKEM768X25519PrivateKey - fields=mlkem_key,mlkem_key,x25519_key,x25519_key
+S docs/hazmat/primitives/hpke.rst:174 cryptography.hazmat.primitives.hpke.MLKEM768X25519PrivateKey.public_key -
+S docs/hazmat/primitives/hpke.rst:178 cryptography.hazmat.primitives.hpke.MLKEM768X25519PublicKey - fields=mlkem_key,mlkem_key,x25519_key,x25519_key
+S docs/hazmat/primitives/hpke.rst:193 cryptography.hazmat.primitives.hpke.MLKEM1024P384PrivateKey - fields=mlkem_key,mlkem_key,p384_key,p384_key
+S docs/hazmat/primitives/hpke.rst:208 cryptography.hazmat.primitives.hpke.MLKEM1024P384PrivateKey.public_key -
+S docs/hazmat/primitives/hpke.rst:212 cryptography.hazmat.primitives.hpke.MLKEM1024P384PublicKey - fields=mlkem_key,mlkem_key,p384_key,p384_key
+S docs/hazmat/primitives/hpke.rst:227 cryptography.hazmat.primitives.hpke.KDF -
+S docs/hazmat/primitives/hpke.rst:251 cryptography.hazmat.primitives.hpke.AEAD -
+S docs/hazmat/primitives/key-derivation-functions.rst:44 cryptography.hazmat.primitives.kdf.argon2.Argon2d -
+S docs/hazmat/primitives/key-derivation-functions.rst:51 cryptography.hazmat.primitives.kdf.argon2.Argon2i -
+S docs/hazmat/primitives/key-derivation-functions.rst:58 cryptography.hazmat.primitives.kdf.argon2.Argon2id - fields=salt,length,iterations,lanes,memory_cost,ad,secret
+S docs/hazmat/primitives/key-derivation-functions.rst:115 cryptography.hazmat.primitives.kdf.argon2.Argon2id.derive - fields=key_material,key_material
+S docs/hazmat/primitives/key-derivation-functions.rst:134 cryptography.hazmat.primitives.kdf.argon2.Argon2id.derive_into - fields=key_material,key_material,buffer
+S docs/hazmat/primitives/key-derivation-functions.rst:162 cryptography.hazmat.primitives.kdf.argon2.Argon2id.verify - fields=key_material,expected_key
+S docs/hazmat/primitives/key-derivation-functions.rst:185 cryptography.hazmat.primitives.kdf.argon2.Argon2id.derive_phc_encoded - fields=key_material,key_material
+S docs/hazmat/primitives/key-derivation-functions.rst:206 cryptography.hazmat.primitives.kdf.argon2.Argon2id.verify_phc_encoded - fields=key_material,phc_encoded,secret
+S docs/hazmat/primitives/key-derivation-functions.rst:252 cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC - fields=algorithm,length,salt,iterations
+S docs/hazmat/primitives/key-derivation-functions.rst:304 cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC.derive - fields=key_material,key_material
+S docs/hazmat/primitives/key-derivation-functions.rst:322 cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC.derive_into - fields=key_material,key_material,buffer
+S docs/hazmat/primitives/key-derivation-functions.rst:348 cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC.verify - fields=key_material,expected_key
+S docs/hazmat/primitives/key-derivation-functions.rst:377 cryptography.hazmat.primitives.kdf.scrypt.Scrypt - fields=salt,length,n,r,p
+S docs/hazmat/primitives/key-derivation-functions.rst:440 cryptography.hazmat.primitives.kdf.scrypt.Scrypt.derive - fields=key_material,key_material
+S docs/hazmat/primitives/key-derivation-functions.rst:456 cryptography.hazmat.primitives.kdf.scrypt.Scrypt.derive_into - fields=key_material,key_material,buffer,buffer
+S docs/hazmat/primitives/key-derivation-functions.rst:483 cryptography.hazmat.primitives.kdf.scrypt.Scrypt.verify - fields=key_material,expected_key
+S docs/hazmat/primitives/key-derivation-functions.rst:515 cryptography.hazmat.primitives.kdf.concatkdf.ConcatKDFHash - fields=algorithm,length,otherinfo
+S docs/hazmat/primitives/key-derivation-functions.rst:558 cryptography.hazmat.primitives.kdf.concatkdf.ConcatKDFHash.derive - fields=key_material,key_material
+S docs/hazmat/primitives/key-derivation-functions.rst:574 cryptography.hazmat.primitives.kdf.concatkdf.ConcatKDFHash.derive_into - fields=key_material,key_material,buffer,buffer
+S docs/hazmat/primitives/key-derivation-functions.rst:601 cryptography.hazmat.primitives.kdf.concatkdf.ConcatKDFHash.verify - fields=key_material,expected_key
+S docs/hazmat/primitives/key-derivation-functions.rst:623 cryptography.hazmat.primitives.kdf.concatkdf.ConcatKDFHMAC - fields=algorithm,length,salt,otherinfo
+S docs/hazmat/primitives/key-derivation-functions.rst:675 cryptography.hazmat.primitives.kdf.concatkdf.ConcatKDFHMAC.derive - fields=key_material
+S docs/hazmat/primitives/key-derivation-functions.rst:690 cryptography.hazmat.primitives.kdf.concatkdf.ConcatKDFHMAC.derive_into - fields=key_material,key_material,buffer,buffer
+S docs/hazmat/primitives/key-derivation-functions.rst:717 cryptography.hazmat.primitives.kdf.concatkdf.ConcatKDFHMAC.verify - fields=key_material,expected_key
+S docs/hazmat/primitives/key-derivation-functions.rst:744 cryptography.hazmat.primitives.kdf.hkdf.HKDF - fields=algorithm,length,salt,info
+S docs/hazmat/primitives/key-derivation-functions.rst:800 cryptography.hazmat.primitives.kdf.hkdf.HKDF.extract - fields=algorithm,salt,key_material,key_material
+S docs/hazmat/primitives/key-derivation-functions.rst:827 cryptography.hazmat.primitives.kdf.hkdf.HKDF.derive - fields=key_material,key_material
+S docs/hazmat/primitives/key-derivation-functions.rst:844 cryptography.hazmat.primitives.kdf.hkdf.HKDF.derive_into - fields=key_material,key_material,buffer
+S docs/hazmat/primitives/key-derivation-functions.rst:870 cryptography.hazmat.primitives.kdf.hkdf.HKDF.verify - fields=key_material,expected_key
+S docs/hazmat/primitives/key-derivation-functions.rst:892 cryptography.hazmat.primitives.kdf.hkdf.HKDFExpand - fields=algorithm,length,info
+S docs/hazmat/primitives/key-derivation-functions.rst:938 cryptography.hazmat.primitives.kdf.hkdf.HKDFExpand.derive - fields=key_material
+S docs/hazmat/primitives/key-derivation-functions.rst:955 cryptography.hazmat.primitives.kdf.hkdf.HKDFExpand.derive_into - fields=key_material,buffer
+S docs/hazmat/primitives/key-derivation-functions.rst:979 cryptography.hazmat.primitives.kdf.hkdf.HKDFExpand.verify - fields=key_material,expected_key
+S docs/hazmat/primitives/key-derivation-functions.rst:1008 cryptography.hazmat.primitives.kdf.kbkdf.KBKDFHMAC - fields=algorithm,mode,length,rlen,llen,location,label,context,fixed,break_location
+S docs/hazmat/primitives/key-derivation-functions.rst:1098 cryptography.hazmat.primitives.kdf.kbkdf.KBKDFHMAC.derive - fields=key_material,key_material
+S docs/hazmat/primitives/key-derivation-functions.rst:1114 cryptography.hazmat.primitives.kdf.kbkdf.KBKDFHMAC.derive_into - fields=key_material,key_material,buffer,buffer
+S docs/hazmat/primitives/key-derivation-functions.rst:1141 cryptography.hazmat.primitives.kdf.kbkdf.KBKDFHMAC.verify - fields=key_material,expected_key
+S docs/hazmat/primitives/key-derivation-functions.rst:1162 cryptography.hazmat.primitives.kdf.kbkdf.KBKDFCMAC - fields=algorithm,mode,length,rlen,llen,location,label,context,fixed,break_location
+S docs/hazmat/primitives/key-derivation-functions.rst:1261 cryptography.hazmat.primitives.kdf.kbkdf.KBKDFCMAC.derive - fields=key_material,key_material
+S docs/hazmat/primitives/key-derivation-functions.rst:1281 cryptography.hazmat.primitives.kdf.kbkdf.KBKDFCMAC.derive_into - fields=key_material,key_material,buffer
+S docs/hazmat/primitives/key-derivation-functions.rst:1310 cryptography.hazmat.primitives.kdf.kbkdf.KBKDFCMAC.verify - fields=key_material,expected_key
+S docs/hazmat/primitives/key-derivation-functions.rst:1331 cryptography.hazmat.primitives.kdf.kbkdf.Mode -
+S docs/hazmat/primitives/key-derivation-functions.rst:1340 cryptography.hazmat.primitives.kdf.kbkdf.CounterLocation -
+S docs/hazmat/primitives/key-derivation-functions.rst:1367 cryptography.hazmat.primitives.kdf.x963kdf.X963KDF - fields=algorithm,length,sharedinfo
+S docs/hazmat/primitives/key-derivation-functions.rst:1416 cryptography.hazmat.primitives.kdf.x963kdf.X963KDF.derive - fields=key_material,key_material
+S docs/hazmat/primitives/key-derivation-functions.rst:1432 cryptography.hazmat.primitives.kdf.x963kdf.X963KDF.derive_into - fields=key_material,key_material,buffer,buffer
+S docs/hazmat/primitives/key-derivation-functions.rst:1459 cryptography.hazmat.primitives.kdf.x963kdf.X963KDF.verify - fields=key_material,expected_key
+S docs/hazmat/primitives/key-derivation-functions.rst:1486 cryptography.hazmat.primitives.kdf.KeyDerivationFunction -
+S docs/hazmat/primitives/key-derivation-functions.rst:1490 cryptography.hazmat.primitives.kdf.KeyDerivationFunction.derive - fields=key_material
+S docs/hazmat/primitives/key-derivation-functions.rst:1506 cryptography.hazmat.primitives.kdf.KeyDerivationFunction.derive_into - fields=key_material,key_material,buffer
+S docs/hazmat/primitives/key-derivation-functions.rst:1533 cryptography.hazmat.primitives.kdf.KeyDerivationFunction.verify - fields=key_material,expected_key
+S docs/hazmat/primitives/keywrap.rst:14 cryptography.hazmat.primitives.keywrap.aes_key_wrap - fields=wrapping_key,key_to_wrap
+S docs/hazmat/primitives/keywrap.rst:27 cryptography.hazmat.primitives.keywrap.aes_key_unwrap - fields=wrapping_key,wrapped_key
+S docs/hazmat/primitives/keywrap.rst:43 cryptography.hazmat.primitives.keywrap.aes_key_wrap_with_padding - fields=wrapping_key,key_to_wrap
+S docs/hazmat/primitives/keywrap.rst:56 cryptography.hazmat.primitives.keywrap.aes_key_unwrap_with_padding - fields=wrapping_key,wrapped_key
+S docs/hazmat/primitives/keywrap.rst:75 cryptography.hazmat.primitives.keywrap.InvalidUnwrap -
+S docs/hazmat/primitives/mac/cmac.rst:20 cryptography.hazmat.primitives.cmac.CMAC - fields=algorithm
+S docs/hazmat/primitives/mac/cmac.rst:60 cryptography.hazmat.primitives.cmac.CMAC.update - fields=data
+S docs/hazmat/primitives/mac/cmac.rst:66 cryptography.hazmat.primitives.cmac.CMAC.copy -
+S docs/hazmat/primitives/mac/cmac.rst:76 cryptography.hazmat.primitives.cmac.CMAC.verify - fields=signature
+S docs/hazmat/primitives/mac/cmac.rst:89 cryptography.hazmat.primitives.cmac.CMAC.finalize -
+S docs/hazmat/primitives/mac/hmac.rst:18 cryptography.hazmat.primitives.hmac.HMAC - fields=key,key,algorithm
+S docs/hazmat/primitives/mac/hmac.rst:67 cryptography.hazmat.primitives.hmac.HMAC.update - fields=msg,msg
+S docs/hazmat/primitives/mac/hmac.rst:74 cryptography.hazmat.primitives.hmac.HMAC.copy -
+S docs/hazmat/primitives/mac/hmac.rst:84 cryptography.hazmat.primitives.hmac.HMAC.verify - fields=signature
+S docs/hazmat/primitives/mac/hmac.rst:97 cryptography.hazmat.primitives.hmac.HMAC.finalize -
+S docs/hazmat/primitives/mac/poly1305.rst:18 cryptography.hazmat.primitives.poly1305.Poly1305 - fields=key,key
+S docs/hazmat/primitives/mac/poly1305.rst:58 cryptography.hazmat.primitives.poly1305.Poly1305.update - fields=data,data
+S docs/hazmat/primitives/mac/poly1305.rst:65 cryptography.hazmat.primitives.poly1305.Poly1305.verify - fields=tag
+S docs/hazmat/primitives/mac/poly1305.rst:77 cryptography.hazmat.primitives.poly1305.Poly1305.finalize -
+S docs/hazmat/primitives/mac/poly1305.rst:90 cryptography.hazmat.primitives.poly1305.Poly1305.generate_tag - fields=key,key,data,data
+S docs/hazmat/primitives/mac/poly1305.rst:111 cryptography.hazmat.primitives.poly1305.Poly1305.verify_tag - fields=key,key,data,data,tag
+S docs/hazmat/primitives/padding.rst:14 cryptography.hazmat.primitives.padding.PKCS7 - fields=block_size
+S docs/hazmat/primitives/padding.rst:41 cryptography.hazmat.primitives.padding.PKCS7.padder -
+S docs/hazmat/primitives/padding.rst:47 cryptography.hazmat.primitives.padding.PKCS7.unpadder -
+S docs/hazmat/primitives/padding.rst:54 cryptography.hazmat.primitives.padding.ANSIX923 - fields=block_size
+S docs/hazmat/primitives/padding.rst:81 cryptography.hazmat.primitives.padding.ANSIX923.padder -
+S docs/hazmat/primitives/padding.rst:87 cryptography.hazmat.primitives.padding.ANSIX923.unpadder -
+S docs/hazmat/primitives/padding.rst:94 cryptography.hazmat.primitives.padding.PaddingContext -
+S docs/hazmat/primitives/padding.rst:102 cryptography.hazmat.primitives.padding.PaddingContext.update - fields=data,data
+S docs/hazmat/primitives/padding.rst:111 cryptography.hazmat.primitives.padding.PaddingContext.finalize -
+S docs/hazmat/primitives/symmetric-encryption.rst:28 cryptography.hazmat.primitives.ciphers.Cipher - fields=algorithm,mode
+S docs/hazmat/primitives/symmetric-encryption.rst:61 cryptography.hazmat.primitives.ciphers.Cipher.encryptor -
+S docs/hazmat/primitives/symmetric-encryption.rst:71 cryptography.hazmat.primitives.ciphers.Cipher.decryptor -
+S docs/hazmat/primitives/symmetric-encryption.rst:88 cryptography.hazmat.primitives.ciphers.algorithms.AES - fields=key,key
+S docs/hazmat/primitives/symmetric-encryption.rst:98 cryptography.hazmat.primitives.ciphers.algorithms.AES128 - fields=key,key
+S docs/hazmat/primitives/symmetric-encryption.rst:109 cryptography.hazmat.primitives.ciphers.algorithms.AES256 - fields=key,key
+S docs/hazmat/primitives/symmetric-encryption.rst:120 cryptography.hazmat.primitives.ciphers.algorithms.Camellia - fields=key,key
+S docs/hazmat/primitives/symmetric-encryption.rst:136 cryptography.hazmat.primitives.ciphers.algorithms.ChaCha20 - fields=key,key,nonce,nonce
+S docs/hazmat/primitives/symmetric-encryption.rst:194 cryptography.hazmat.primitives.ciphers.algorithms.TripleDES - fields=key,key
+S docs/hazmat/primitives/symmetric-encryption.rst:216 cryptography.hazmat.primitives.ciphers.algorithms.SM4 - fields=key,key
+S docs/hazmat/primitives/symmetric-encryption.rst:240 cryptography.hazmat.primitives.ciphers.algorithms.ARC4 - fields=key,key
+S docs/hazmat/primitives/symmetric-encryption.rst:275 cryptography.hazmat.primitives.ciphers.modes.CBC - fields=initialization_vector,initialization_vector
+S docs/hazmat/primitives/symmetric-encryption.rst:309 cryptography.hazmat.primitives.ciphers.modes.CTR - fields=nonce,nonce
+S docs/hazmat/primitives/symmetric-encryption.rst:330 cryptography.hazmat.primitives.ciphers.modes.OFB - fields=initialization_vector,initialization_vector
+S docs/hazmat/primitives/symmetric-encryption.rst:350 cryptography.hazmat.primitives.ciphers.modes.CFB - fields=initialization_vector,initialization_vector
+S docs/hazmat/primitives/symmetric-encryption.rst:370 cryptography.hazmat.primitives.ciphers.modes.CFB8 - fields=initialization_vector,initialization_vector
+S docs/hazmat/primitives/symmetric-encryption.rst:391 cryptography.hazmat.primitives.ciphers.modes.GCM - fields=initialization_vector,initialization_vector,tag,min_tag_length
+S docs/hazmat/primitives/symmetric-encryption.rst:518 cryptography.hazmat.primitives.ciphers.modes.XTS - fields=tweak,tweak
+S docs/hazmat/primitives/symmetric-encryption.rst:554 cryptography.hazmat.primitives.ciphers.modes.ECB -
+S docs/hazmat/primitives/symmetric-encryption.rst:568 cryptography.hazmat.primitives.ciphers.CipherContext -
+S docs/hazmat/primitives/symmetric-encryption.rst:586 cryptography.hazmat.primitives.ciphers.CipherContext.update - fields=data,data
+S docs/hazmat/primitives/symmetric-encryption.rst:599 cryptography.hazmat.primitives.ciphers.CipherContext.update_into - fields=data,data,buf
+S docs/hazmat/primitives/symmetric-encryption.rst:641 cryptography.hazmat.primitives.ciphers.CipherContext.finalize -
+S docs/hazmat/primitives/symmetric-encryption.rst:651 cryptography.hazmat.primitives.ciphers.CipherContext.reset_nonce - fields=nonce,data
+S docs/hazmat/primitives/symmetric-encryption.rst:672 cryptography.hazmat.primitives.ciphers.AEADCipherContext -
+S docs/hazmat/primitives/symmetric-encryption.rst:692 cryptography.hazmat.primitives.ciphers.AEADCipherContext.authenticate_additional_data - fields=data,data
+S docs/hazmat/primitives/symmetric-encryption.rst:698 cryptography.hazmat.primitives.ciphers.AEADEncryptionContext -
+S docs/hazmat/primitives/symmetric-encryption.rst:714 cryptography.hazmat.primitives.ciphers.AEADDecryptionContext -
+S docs/hazmat/primitives/symmetric-encryption.rst:726 cryptography.hazmat.primitives.ciphers.AEADDecryptionContext.finalize_with_tag - fields=tag
+S docs/hazmat/primitives/symmetric-encryption.rst:740 cryptography.hazmat.primitives.ciphers.CipherAlgorithm -
+S docs/hazmat/primitives/symmetric-encryption.rst:758 cryptography.hazmat.primitives.ciphers.BlockCipherAlgorithm -
+S docs/hazmat/primitives/symmetric-encryption.rst:773 cryptography.hazmat.primitives.ciphers.modes.Mode -
+S docs/hazmat/primitives/symmetric-encryption.rst:784 cryptography.hazmat.primitives.ciphers.modes.Mode.validate_for_algorithm - fields=algorithm
+S docs/hazmat/primitives/symmetric-encryption.rst:798 cryptography.hazmat.primitives.ciphers.modes.ModeWithInitializationVector -
+S docs/hazmat/primitives/symmetric-encryption.rst:810 cryptography.hazmat.primitives.ciphers.modes.ModeWithNonce -
+S docs/hazmat/primitives/symmetric-encryption.rst:822 cryptography.hazmat.primitives.ciphers.modes.ModeWithAuthenticationTag -
+S docs/hazmat/primitives/symmetric-encryption.rst:834 cryptography.hazmat.primitives.ciphers.modes.ModeWithTweak -
+S docs/hazmat/primitives/symmetric-encryption.rst:853 cryptography.exceptions.InvalidTag -
+S docs/hazmat/primitives/twofactor.rst:18 cryptography.hazmat.primitives.twofactor.InvalidToken -
+S docs/hazmat/primitives/twofactor.rst:37 cryptography.hazmat.primitives.twofactor.hotp.HOTP - fields=key,key,length,algorithm,enforce_key_length
+S docs/hazmat/primitives/twofactor.rst:85 cryptography.hazmat.primitives.twofactor.hotp.HOTP.generate - fields=counter
+S docs/hazmat/primitives/twofactor.rst:91 cryptography.hazmat.primitives.twofactor.hotp.HOTP.verify - fields=hotp,counter
+S docs/hazmat/primitives/twofactor.rst:98 cryptography.hazmat.primitives.twofactor.hotp.HOTP.get_provisioning_uri - fields=account_name,account_name,issuer,issuer,counter
+S docs/hazmat/primitives/twofactor.rst:156 cryptography.hazmat.primitives.twofactor.totp.TOTP - fields=key,key,length,algorithm,time_step,enforce_key_length
+S docs/hazmat/primitives/twofactor.rst:204 cryptography.hazmat.primitives.twofactor.totp.TOTP.generate - fields=time
+S docs/hazmat/primitives/twofactor.rst:209 cryptography.hazmat.primitives.twofactor.totp.TOTP.verify - fields=totp,time
+S docs/hazmat/primitives/twofactor.rst:216 cryptography.hazmat.primitives.twofactor.totp.TOTP.get_provisioning_uri - fields=account_name,account_name,issuer,issuer
+S docs/openssl.rst:18 openssl_version_text -
+S docs/openssl.rst:23 openssl_version_number -
+S docs/x509/certificate-transparency.rst:12 cryptography.x509.certificate_transparency.SignedCertificateTimestamp -
+S docs/x509/certificate-transparency.rst:88 cryptography.x509.certificate_transparency.Version -
+S docs/x509/certificate-transparency.rst:98 cryptography.x509.certificate_transparency.LogEntryType -
+S docs/x509/certificate-transparency.rst:112 cryptography.x509.certificate_transparency.SignatureAlgorithm -
+S docs/x509/ocsp.rst:105 cryptography.x509.ocsp.load_der_ocsp_request - fields=data
+S docs/x509/ocsp.rst:126 cryptography.x509.ocsp.OCSPRequestBuilder -
+S docs/x509/ocsp.rst:134 cryptography.x509.ocsp.OCSPRequestBuilder.add_certificate - fields=cert,issuer,algorithm
+S docs/x509/ocsp.rst:155 cryptography.x509.ocsp.OCSPRequestBuilder.add_certificate_by_hash - fields=issuer_name_hash,issuer_name_hash,issuer_key_hash,issuer_key_hash,serial_number,serial_number,algorithm
+S docs/x509/ocsp.rst:184 cryptography.x509.ocsp.OCSPRequestBuilder.add_extension - fields=extval,critical
+S docs/x509/ocsp.rst:194 cryptography.x509.ocsp.OCSPRequestBuilder.build -
+S docs/x509/ocsp.rst:218 cryptography.x509.ocsp.load_der_ocsp_response - fields=data
+S docs/x509/ocsp.rst:239 cryptography.x509.ocsp.OCSPResponseBuilder -
+S docs/x509/ocsp.rst:249 cryptography.x509.ocsp.OCSPResponseBuilder.add_response - fields=cert,issuer,algorithm,cert_status,this_update,next_update,revocation_time,revocation_reason
+S docs/x509/ocsp.rst:292 cryptography.x509.ocsp.OCSPResponseBuilder.add_response_by_hash - fields=issuer_name_hash,issuer_name_hash,issuer_key_hash,issuer_key_hash,serial_number,serial_number,algorithm,cert_status,this_update,next_update,revocation_time,revocation_reason
+S docs/x509/ocsp.rst:344 cryptography.x509.ocsp.OCSPResponseBuilder.certificates - fields=certs
+S docs/x509/ocsp.rst:353 cryptography.x509.ocsp.OCSPResponseBuilder.responder_id - fields=responder_cert,encoding
+S docs/x509/ocsp.rst:366 cryptography.x509.ocsp.OCSPResponseBuilder.add_extension - fields=extval,critical
+S docs/x509/ocsp.rst:376 cryptography.x509.ocsp.OCSPResponseBuilder.sign - fields=private_key,algorithm
+S docs/x509/ocsp.rst:434 cryptography.x509.ocsp.OCSPResponseBuilder.build_unsuccessful -
+S docs/x509/ocsp.rst:459 cryptography.x509.ocsp.OCSPRequest -
+S docs/x509/ocsp.rst:499 cryptography.x509.ocsp.OCSPRequest.public_bytes - fields=encoding
+S docs/x509/ocsp.rst:507 cryptography.x509.ocsp.OCSPResponse -
+S docs/x509/ocsp.rst:799 cryptography.x509.ocsp.OCSPResponse.public_bytes - fields=encoding
+S docs/x509/ocsp.rst:807 cryptography.x509.ocsp.OCSPResponseStatus -
+S docs/x509/ocsp.rst:843 cryptography.x509.ocsp.OCSPCertStatus -
+S docs/x509/ocsp.rst:861 cryptography.x509.ocsp.OCSPResponderEncoding -
+S docs/x509/ocsp.rst:878 cryptography.x509.ocsp.OCSPSingleResponse -
+S docs/x509/reference.rst:176 cryptography.x509.load_pem_x509_certificate - fields=data
+S docs/x509/reference.rst:196 cryptography.x509.load_pem_x509_certificates - fields=data
+S docs/x509/reference.rst:213 cryptography.x509.load_der_x509_certificate - fields=data
+S docs/x509/reference.rst:232 cryptography.x509.load_pem_x509_crl - fields=data
+S docs/x509/reference.rst:254 cryptography.x509.load_der_x509_crl - fields=data
+S docs/x509/reference.rst:270 cryptography.x509.load_pem_x509_csr - fields=data
+S docs/x509/reference.rst:293 cryptography.x509.load_der_x509_csr - fields=data
+S docs/x509/reference.rst:309 cryptography.x509.Certificate -
+S docs/x509/reference.rst:330 cryptography.x509.Certificate.fingerprint - fields=algorithm
+S docs/x509/reference.rst:356 cryptography.x509.Certificate.public_key -
+S docs/x509/reference.rst:594 cryptography.x509.Certificate.verify_directly_issued_by - fields=issuer,issuer
+S docs/x509/reference.rst:647 cryptography.x509.Certificate.public_bytes - fields=encoding
+S docs/x509/reference.rst:661 cryptography.x509.CertificateRevocationList -
+S docs/x509/reference.rst:681 cryptography.x509.CertificateRevocationList.fingerprint - fields=algorithm
+S docs/x509/reference.rst:696 cryptography.x509.CertificateRevocationList.get_revoked_certificate_by_serial_number - fields=serial_number
+S docs/x509/reference.rst:856 cryptography.x509.CertificateRevocationList.public_bytes - fields=encoding
+S docs/x509/reference.rst:868 cryptography.x509.CertificateRevocationList.is_signature_valid -
+S docs/x509/reference.rst:884 cryptography.x509.CertificateBuilder -
+S docs/x509/reference.rst:933 cryptography.x509.CertificateBuilder.issuer_name - fields=name
+S docs/x509/reference.rst:942 cryptography.x509.CertificateBuilder.subject_name - fields=name
+S docs/x509/reference.rst:951 cryptography.x509.CertificateBuilder.public_key - fields=public_key,rsa_padding
+S docs/x509/reference.rst:974 cryptography.x509.CertificateBuilder.serial_number - fields=serial_number
+S docs/x509/reference.rst:991 cryptography.x509.CertificateBuilder.not_valid_before - fields=time
+S docs/x509/reference.rst:1003 cryptography.x509.CertificateBuilder.not_valid_after - fields=time
+S docs/x509/reference.rst:1015 cryptography.x509.CertificateBuilder.add_extension - fields=extval,critical
+S docs/x509/reference.rst:1027 cryptography.x509.CertificateBuilder.sign - fields=private_key,algorithm,rsa_padding,rsa_padding,ecdsa_deterministic,ecdsa_deterministic
+S docs/x509/reference.rst:1083 cryptography.x509.CertificateBuilder.create_unsigned -
+S docs/x509/reference.rst:1095 cryptography.x509.CertificateSigningRequest -
+S docs/x509/reference.rst:1100 cryptography.x509.CertificateSigningRequest.public_key -
+S docs/x509/reference.rst:1208 cryptography.x509.CertificateSigningRequest.public_bytes - fields=encoding
+S docs/x509/reference.rst:1248 cryptography.x509.CertificateRevocationListBuilder -
+S docs/x509/reference.rst:1283 cryptography.x509.CertificateRevocationListBuilder.issuer_name - fields=name
+S docs/x509/reference.rst:1290 cryptography.x509.CertificateRevocationListBuilder.last_update - fields=time
+S docs/x509/reference.rst:1301 cryptography.x509.CertificateRevocationListBuilder.next_update - fields=time
+S docs/x509/reference.rst:1310 cryptography.x509.CertificateRevocationListBuilder.add_extension - fields=extval,critical
+S docs/x509/reference.rst:1320 cryptography.x509.CertificateRevocationListBuilder.add_revoked_certificate - fields=revoked_certificate
+S docs/x509/reference.rst:1329 cryptography.x509.CertificateRevocationListBuilder.sign - fields=private_key,algorithm,rsa_padding,rsa_padding,ecdsa_deterministic,ecdsa_deterministic
+S docs/x509/reference.rst:1388 cryptography.x509.RevokedCertificate -
+S docs/x509/reference.rst:1451 cryptography.x509.RevokedCertificateBuilder -
+S docs/x509/reference.rst:1471 cryptography.x509.RevokedCertificateBuilder.serial_number - fields=serial_number
+S docs/x509/reference.rst:1478 cryptography.x509.RevokedCertificateBuilder.revocation_date - fields=time
+S docs/x509/reference.rst:1485 cryptography.x509.RevokedCertificateBuilder.add_extension - fields=extval,critical
+S docs/x509/reference.rst:1495 cryptography.x509.RevokedCertificateBuilder.build -
+S docs/x509/reference.rst:1504 cryptography.x509.CertificateSigningRequestBuilder -
+S docs/x509/reference.rst:1535 cryptography.x509.CertificateSigningRequestBuilder.subject_name - fields=name
+S docs/x509/reference.rst:1542 cryptography.x509.CertificateSigningRequestBuilder.add_extension - fields=extension,critical
+S docs/x509/reference.rst:1551 cryptography.x509.CertificateSigningRequestBuilder.add_attribute - fields=oid,value,value
+S docs/x509/reference.rst:1561 cryptography.x509.CertificateSigningRequestBuilder.sign - fields=private_key,algorithm,rsa_padding,rsa_padding,ecdsa_deterministic,ecdsa_deterministic
+S docs/x509/reference.rst:1619 cryptography.x509.Name -
+S docs/x509/reference.rst:1658 cryptography.x509.Name.from_bytes - fields=data
+S docs/x509/reference.rst:1675 cryptography.x509.Name.from_rfc4514_string - fields=data,attr_name_overrides
+S docs/x509/reference.rst:1695 cryptography.x509.Name.get_attributes_for_oid - fields=oid
+S docs/x509/reference.rst:1707 cryptography.x509.Name.public_bytes -
+S docs/x509/reference.rst:1713 cryptography.x509.Name.rfc4514_string - fields=attr_name_overrides,attr_name_overrides
+S docs/x509/reference.rst:1751 cryptography.x509.Version -
+S docs/x509/reference.rst:1766 cryptography.x509.NameAttribute -
+S docs/x509/reference.rst:1797 cryptography.x509.NameAttribute.rfc4514_string - fields=attr_name_overrides,attr_name_overrides
+S docs/x509/reference.rst:1814 cryptography.x509.RelativeDistinguishedName -
+S docs/x509/reference.rst:1823 cryptography.x509.RelativeDistinguishedName.get_attributes_for_oid - fields=oid
+S docs/x509/reference.rst:1830 cryptography.x509.RelativeDistinguishedName.rfc4514_string - fields=attr_name_overrides,attr_name_overrides
+S docs/x509/reference.rst:1847 cryptography.x509.ObjectIdentifier -
+S docs/x509/reference.rst:1867 cryptography.x509.GeneralName -
+S docs/x509/reference.rst:1875 cryptography.x509.RFC822Name - fields=value
+S docs/x509/reference.rst:1897 cryptography.x509.DNSName - fields=value
+S docs/x509/reference.rst:1921 cryptography.x509.DirectoryName -
+S docs/x509/reference.rst:1932 cryptography.x509.UniformResourceIdentifier - fields=value
+S docs/x509/reference.rst:1955 cryptography.x509.IPAddress -
+S docs/x509/reference.rst:1968 cryptography.x509.RegisteredID -
+S docs/x509/reference.rst:1979 cryptography.x509.OtherName -
+S docs/x509/reference.rst:1997 cryptography.x509.Extensions -
+S docs/x509/reference.rst:2005 cryptography.x509.Extensions.get_extension_for_oid - fields=oid
+S docs/x509/reference.rst:2029 cryptography.x509.Extensions.get_extension_for_class - fields=extclass
+S docs/x509/reference.rst:2046 cryptography.x509.Extension -
+S docs/x509/reference.rst:2070 cryptography.x509.ExtensionType -
+S docs/x509/reference.rst:2084 cryptography.x509.ExtensionType.public_bytes -
+S docs/x509/reference.rst:2092 cryptography.x509.CustomExtensionType - fields=value
+S docs/x509/reference.rst:2144 cryptography.x509.CustomExtensionType.public_bytes -
+S docs/x509/reference.rst:2150 cryptography.x509.KeyUsage -
+S docs/x509/reference.rst:2250 cryptography.x509.BasicConstraints -
+S docs/x509/reference.rst:2286 cryptography.x509.ExtendedKeyUsage - fields=usages
+S docs/x509/reference.rst:2309 cryptography.x509.OCSPNoCheck -
+S docs/x509/reference.rst:2332 cryptography.x509.TLSFeature - fields=features
+S docs/x509/reference.rst:2351 cryptography.x509.TLSFeatureType -
+S docs/x509/reference.rst:2372 cryptography.x509.NameConstraints -
+S docs/x509/reference.rst:2407 cryptography.x509.AuthorityKeyIdentifier -
+S docs/x509/reference.rst:2446 cryptography.x509.AuthorityKeyIdentifier.from_issuer_public_key - fields=public_key
+S docs/x509/reference.rst:2479 cryptography.x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier - fields=ski
+S docs/x509/reference.rst:2509 cryptography.x509.SubjectKeyIdentifier -
+S docs/x509/reference.rst:2540 cryptography.x509.SubjectKeyIdentifier.from_public_key - fields=public_key
+S docs/x509/reference.rst:2560 cryptography.x509.SubjectAlternativeName - fields=general_names
+S docs/x509/reference.rst:2581 cryptography.x509.SubjectAlternativeName.get_values_for_type - fields=type
+S docs/x509/reference.rst:2602 cryptography.x509.IssuerAlternativeName - fields=general_names
+S docs/x509/reference.rst:2623 cryptography.x509.IssuerAlternativeName.get_values_for_type - fields=type
+S docs/x509/reference.rst:2631 cryptography.x509.PrecertificateSignedCertificateTimestamps - fields=scts
+S docs/x509/reference.rst:2658 cryptography.x509.PrecertPoison -
+S docs/x509/reference.rst:2676 cryptography.x509.PrivateKeyUsagePeriod - fields=not_before,not_after
+S docs/x509/reference.rst:2700 cryptography.x509.PrivateKeyUsagePeriod.public_bytes -
+S docs/x509/reference.rst:2714 cryptography.x509.SignedCertificateTimestamps - fields=scts
+S docs/x509/reference.rst:2742 cryptography.x509.DeltaCRLIndicator - fields=crl_number
+S docs/x509/reference.rst:2767 cryptography.x509.AuthorityInformationAccess - fields=descriptions
+S docs/x509/reference.rst:2791 cryptography.x509.SubjectInformationAccess - fields=descriptions
+S docs/x509/reference.rst:2815 cryptography.x509.AccessDescription -
+S docs/x509/reference.rst:2849 cryptography.x509.FreshestCRL - fields=distribution_points
+S docs/x509/reference.rst:2868 cryptography.x509.CRLDistributionPoints - fields=distribution_points
+S docs/x509/reference.rst:2889 cryptography.x509.DistributionPoint -
+S docs/x509/reference.rst:2925 cryptography.x509.ReasonFlags -
+S docs/x509/reference.rst:2978 cryptography.x509.InhibitAnyPolicy -
+S docs/x509/reference.rst:3008 cryptography.x509.PolicyConstraints -
+S docs/x509/reference.rst:3047 cryptography.x509.CRLNumber -
+S docs/x509/reference.rst:3068 cryptography.x509.IssuingDistributionPoint -
+S docs/x509/reference.rst:3140 cryptography.x509.UnrecognizedExtension -
+S docs/x509/reference.rst:3162 cryptography.x509.MSCertificateTemplate -
+S docs/x509/reference.rst:3190 cryptography.x509.CertificatePolicies - fields=policies
+S docs/x509/reference.rst:3221 cryptography.x509.Admissions -
+S docs/x509/reference.rst:3248 cryptography.x509.PolicyInformation -
+S docs/x509/reference.rst:3268 cryptography.x509.UserNotice -
+S docs/x509/reference.rst:3291 cryptography.x509.NoticeReference -
+S docs/x509/reference.rst:3318 cryptography.x509.Admission -
+S docs/x509/reference.rst:3345 cryptography.x509.ProfessionInfo -
+S docs/x509/reference.rst:3383 cryptography.x509.NamingAuthority -
+S docs/x509/reference.rst:3412 cryptography.x509.CertificateIssuer - fields=general_names
+S docs/x509/reference.rst:3433 cryptography.x509.CertificateIssuer.get_values_for_type - fields=type
+S docs/x509/reference.rst:3441 cryptography.x509.CRLReason - fields=reason
+S docs/x509/reference.rst:3463 cryptography.x509.InvalidityDate - fields=invalidity_date
+S docs/x509/reference.rst:3500 cryptography.x509.OCSPNonce -
+S docs/x509/reference.rst:3523 cryptography.x509.OCSPAcceptableResponses -
+S docs/x509/reference.rst:3549 cryptography.x509.Attributes -
+S docs/x509/reference.rst:3558 cryptography.x509.Attributes.get_attribute_for_oid - fields=oid
+S docs/x509/reference.rst:3570 cryptography.x509.Attribute -
+S docs/x509/reference.rst:3597 cryptography.x509.oid.NameOID -
+S docs/x509/reference.rst:3744 cryptography.x509.oid.SignatureAlgorithmOID -
+S docs/x509/reference.rst:3925 cryptography.x509.oid.ExtendedKeyUsageOID -
+S docs/x509/reference.rst:4020 cryptography.x509.oid.OtherNameFormOID -
+S docs/x509/reference.rst:4084 cryptography.x509.oid.AuthorityInformationAccessOID -
+S docs/x509/reference.rst:4102 cryptography.x509.oid.SubjectInformationAccessOID -
+S docs/x509/reference.rst:4114 cryptography.x509.oid.CertificatePoliciesOID -
+S docs/x509/reference.rst:4132 cryptography.x509.oid.ExtensionOID -
+S docs/x509/reference.rst:4293 cryptography.x509.oid.CRLEntryExtensionOID -
+S docs/x509/reference.rst:4311 cryptography.x509.oid.OCSPExtensionOID -
+S docs/x509/reference.rst:4327 cryptography.x509.oid.AttributeOID -
+S docs/x509/reference.rst:4341 cryptography.x509.oid.PublicKeyAlgorithmOID -
+S docs/x509/reference.rst:4427 cryptography.x509.random_serial_number -
+S docs/x509/reference.rst:4439 cryptography.x509.InvalidVersion -
+S docs/x509/reference.rst:4450 cryptography.x509.DuplicateExtension -
+S docs/x509/reference.rst:4462 cryptography.x509.ExtensionNotFound -
+S docs/x509/reference.rst:4474 cryptography.x509.AttributeNotFound -
+S docs/x509/reference.rst:4487 cryptography.x509.UnsupportedGeneralNameType -
+S docs/x509/verification.rst:87 cryptography.x509.verification.Store - fields=certs
+S docs/x509/verification.rst:99 cryptography.x509.verification.Subject -
+S docs/x509/verification.rst:107 cryptography.x509.verification.VerifiedClient -
+S docs/x509/verification.rst:129 cryptography.x509.verification.ClientVerifier -
+S docs/x509/verification.rst:154 cryptography.x509.verification.ClientVerifier.verify - fields=leaf,intermediates
+S docs/x509/verification.rst:171 cryptography.x509.verification.ServerVerifier -
+S docs/x509/verification.rst:197 cryptography.x509.verification.ServerVerifier.verify - fields=leaf,intermediates
+S docs/x509/verification.rst:211 cryptography.x509.verification.VerificationError -
+S docs/x509/verification.rst:217 cryptography.x509.verification.PolicyBuilder -
+S docs/x509/verification.rst:228 cryptography.x509.verification.PolicyBuilder.time - fields=time
+S docs/x509/verification.rst:240 cryptography.x509.verification.PolicyBuilder.store - fields=store
+S docs/x509/verification.rst:248 cryptography.x509.verification.PolicyBuilder.max_chain_depth - fields=max_chain_depth
+S docs/x509/verification.rst:262 cryptography.x509.verification.PolicyBuilder.extension_policies - fields=ca_policy,ee_policy
+S docs/x509/verification.rst:282 cryptography.x509.verification.PolicyBuilder.build_server_verifier - fields=subject
+S docs/x509/verification.rst:290 cryptography.x509.verification.PolicyBuilder.build_client_verifier -
+S docs/x509/verification.rst:304 cryptography.x509.verification.ExtensionPolicy -
+S docs/x509/verification.rst:321 cryptography.x509.verification.ExtensionPolicy.permit_all -
+S docs/x509/verification.rst:328 cryptography.x509.verification.ExtensionPolicy.webpki_defaults_ca -
+S docs/x509/verification.rst:337 cryptography.x509.verification.ExtensionPolicy.webpki_defaults_ee -
+S docs/x509/verification.rst:346 cryptography.x509.verification.ExtensionPolicy.require_not_present - fields=extension_type
+S docs/x509/verification.rst:354 cryptography.x509.verification.ExtensionPolicy.may_be_present - fields=extension_type,criticality,validator_cb,validator_cb
+S docs/x509/verification.rst:373 cryptography.x509.verification.ExtensionPolicy.require_present - fields=extension_type,criticality,validator_cb,validator_cb
+S docs/x509/verification.rst:391 cryptography.x509.verification.Criticality -
+S docs/x509/verification.rst:409 cryptography.x509.verification.Policy -
+F docs/hazmat/asn1/reference.rst:198 SD001 cryptography.hazmat.asn1.PrintableString value | 'value' is not accepted as a keyword; the real name is 'inner'
+F docs/hazmat/asn1/reference.rst:212 SD001 cryptography.hazmat.asn1.IA5String value | 'value' is not accepted as a keyword; the real name is 'inner'
+F docs/hazmat/asn1/reference.rst:224 SD001 cryptography.hazmat.asn1.UTCTime value | 'value' is not accepted as a keyword; the real name is 'inner'
+F docs/hazmat/asn1/reference.rst:240 SD001 cryptography.hazmat.asn1.GeneralizedTime value | 'value' is not accepted as a keyword; the real name is 'inner'
+F docs/hazmat/asn1/reference.rst:323 SD001 cryptography.hazmat.asn1.SetOf values | 'values' is not accepted as a keyword; the real name is 'inner'
+F docs/hazmat/asn1/reference.rst:423 SD001 cryptography.hazmat.asn1.Explicit tag | 'tag' is not accepted as a keyword; the real name is '_0'
+F docs/hazmat/asn1/reference.rst:440 SD001 cryptography.hazmat.asn1.Implicit tag | 'tag' is not accepted as a keyword; the real name is '_0'
+F docs/hazmat/primitives/asymmetric/serialization.rst:1052 SD001 cryptography.hazmat.primitives.serialization.pkcs12.serialize_java_truststore pkcs12_certs | 'pkcs12_certs' is not accepted as a keyword; the real name is 'certs'
+F docs/hazmat/primitives/asymmetric/serialization.rst:1217 SD001 cryptography.hazmat.primitives.serialization.pkcs7.serialize_certificates certs | 'certs' is not accepted as a keyword; the real name is 'py_certs'
+F docs/hazmat/primitives/asymmetric/utils.rst:9 SD001 cryptography.hazmat.primitives.asymmetric.utils.decode_dss_signature signature | 'signature' is not accepted as a keyword; the real name is 'data'
+F docs/hazmat/primitives/key-derivation-functions.rst:134 SD001 cryptography.hazmat.primitives.kdf.argon2.Argon2id.derive_into buffer | 'buffer' is not accepted as a keyword; the real name is 'buf'
+F docs/hazmat/primitives/key-derivation-functions.rst:322 SD001 cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC.derive_into buffer | 'buffer' is not accepted as a keyword; the real name is 'buf'
+F docs/hazmat/primitives/key-derivation-functions.rst:456 SD001 cryptography.hazmat.primitives.kdf.scrypt.Scrypt.derive_into buffer | 'buffer' is not accepted as a keyword; the real name is 'buf'
+F docs/hazmat/primitives/key-derivation-functions.rst:574 SD001 cryptography.hazmat.primitives.kdf.concatkdf.ConcatKDFHash.derive_into buffer | 'buffer' is not accepted as a keyword; the real name is 'buf'
+F docs/hazmat/primitives/key-derivation-functions.rst:690 SD001 cryptography.hazmat.primitives.kdf.concatkdf.ConcatKDFHMAC.derive_into buffer | 'buffer' is not accepted as a keyword; the real name is 'buf'
+F docs/hazmat/primitives/key-derivation-functions.rst:844 SD001 cryptography.hazmat.primitives.kdf.hkdf.HKDF.derive_into buffer | 'buffer' is not accepted as a keyword; the real name is 'buf'
+F docs/hazmat/primitives/key-derivation-functions.rst:955 SD001 cryptography.hazmat.primitives.kdf.hkdf.HKDFExpand.derive_into buffer | 'buffer' is not accepted as a keyword; the real name is 'buf'
+F docs/hazmat/primitives/key-derivation-functions.rst:1114 SD001 cryptography.hazmat.primitives.kdf.kbkdf.KBKDFHMAC.derive_into buffer | 'buffer' is not accepted as a keyword; the real name is 'buf'
+F docs/hazmat/primitives/key-derivation-functions.rst:1281 SD001 cryptography.hazmat.primitives.kdf.kbkdf.KBKDFCMAC.derive_into buffer | 'buffer' is not accepted as a keyword; the real name is 'buf'
+F docs/hazmat/primitives/key-derivation-functions.rst:1367 SD001 cryptography.hazmat.primitives.kdf.x963kdf.X963KDF otherinfo | 'otherinfo' is not accepted as a keyword; the real name is 'sharedinfo'
+F docs/hazmat/primitives/key-derivation-functions.rst:1432 SD001 cryptography.hazmat.primitives.kdf.x963kdf.X963KDF.derive_into buffer | 'buffer' is not accepted as a keyword; the real name is 'buf'
+F docs/hazmat/primitives/mac/hmac.rst:67 SD001 cryptography.hazmat.primitives.hmac.HMAC.update msg | 'msg' is not accepted as a keyword; the real name is 'data'
+F docs/hazmat/primitives/mac/poly1305.rst:65 SD001 cryptography.hazmat.primitives.poly1305.Poly1305.verify tag | 'tag' is not accepted as a keyword; the real name is 'signature'
+F docs/hazmat/primitives/symmetric-encryption.rst:666 SD004 cryptography.hazmat.primitives.ciphers.CipherContext.reset_nonce data | ':type data:' names no parameter of the callable
+F docs/x509/reference.rst:696 SD001 cryptography.x509.CertificateRevocationList.get_revoked_certificate_by_serial_number serial_number | 'serial_number' is not accepted as a keyword; the real name is 'serial'
+F docs/x509/reference.rst:951 SD001 cryptography.x509.CertificateBuilder.public_key public_key | 'public_key' is not accepted as a keyword; the real name is 'key'
+F docs/x509/reference.rst:974 SD001 cryptography.x509.CertificateBuilder.serial_number serial_number | 'serial_number' is not accepted as a keyword; the real name is 'number'
+F docs/x509/reference.rst:1283 SD001 cryptography.x509.CertificateRevocationListBuilder.issuer_name name | 'name' is not accepted as a keyword; the real name is 'issuer_name'
+F docs/x509/reference.rst:1290 SD001 cryptography.x509.CertificateRevocationListBuilder.last_update time | 'time' is not accepted as a keyword; the real name is 'last_update'
+F docs/x509/reference.rst:1301 SD001 cryptography.x509.CertificateRevocationListBuilder.next_update time | 'time' is not accepted as a keyword; the real name is 'next_update'
+F docs/x509/reference.rst:1471 SD001 cryptography.x509.RevokedCertificateBuilder.serial_number serial_number | 'serial_number' is not accepted as a keyword; the real name is 'number'
+F docs/x509/reference.rst:1542 SD001 cryptography.x509.CertificateSigningRequestBuilder.add_extension extension | 'extension' is not accepted as a keyword; the real name is 'extval'
+F docs/x509/reference.rst:2631 SD001 cryptography.x509.PrecertificateSignedCertificateTimestamps scts | 'scts' is not accepted as a keyword; the real name is 'signed_certificate_timestamps'
+F docs/x509/reference.rst:2714 SD001 cryptography.x509.SignedCertificateTimestamps scts | 'scts' is not accepted as a keyword; the real name is 'signed_certificate_timestamps'
+F docs/x509/reference.rst:3523 SD001 cryptography.x509.OCSPAcceptableResponses response | 'response' is not accepted as a keyword; the real name is 'responses'
+N signatures 768
+N fields 1041
+N checked 465
+N findings 35
+N unresolved 4
+N no-signature 1
+N unparsable 0
+N builtins 0

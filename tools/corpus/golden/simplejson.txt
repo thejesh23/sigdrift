@@ -1,0 +1,21 @@
+S index.rst:155 simplejson.dump -
+S index.rst:186 simplejson.dumps -
+S index.rst:327 simplejson.load -
+S index.rst:370 simplejson.loads -
+S index.rst:464 simplejson.JSONDecoder -
+S index.rst:553 simplejson.JSONDecoder.decode -
+S index.rst:559 simplejson.JSONDecoder.raw_decode -
+S index.rst:573 simplejson.JSONEncoder -
+S index.rst:716 simplejson.JSONEncoder.default -
+S index.rst:742 simplejson.JSONEncoder.encode -
+S index.rst:752 simplejson.JSONEncoder.iterencode -
+S index.rst:763 simplejson.JSONEncoderForHTML -
+S index.rst:784 simplejson.JSONDecodeError -
+N signatures 13
+N fields 0
+N checked 13
+N findings 0
+N unresolved 0
+N no-signature 0
+N unparsable 0
+N builtins 0

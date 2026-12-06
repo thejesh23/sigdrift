@@ -1,0 +1,11 @@
+S doc/advanced-topics.rst:511 pyi_splash.is_alive -
+S doc/advanced-topics.rst:518 pyi_splash.update_text unresolved fields=msg
+S doc/advanced-topics.rst:526 pyi_splash.close -
+N signatures 3
+N fields 1
+N checked 0
+N findings 0
+N unresolved 1
+N no-signature 0
+N unparsable 0
+N builtins 0

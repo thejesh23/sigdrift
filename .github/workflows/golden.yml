@@ -1,0 +1,40 @@
+name: Golden corpus
+
+# sigdrift's output on 42 real projects and CPython's docs, compared with the
+# committed golden files. Any change fails until it is accepted with
+# `python tools/golden.py WORKDIR --update` and explained in the pull request.
+# See tools/golden.py.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  golden:
+    # The golden files are made on macOS on Apple silicon: which modules import
+    # depends on the platform, so keep this in step with the files.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # A pinned uv, so the pinned Pythons and dependency resolution are stable.
+      - run: python -m pip install "uv==0.13.13"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/golden-work
+            ~/.local/share/uv/python
+          key: golden-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/corpus/corpus.toml') }}
+      - run: python tools/golden.py ~/golden-work
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-output
+          path: ~/golden-work/out/

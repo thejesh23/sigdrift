@@ -1,0 +1,18 @@
+S doc/globals.rst:46 doit.dependency.DbmDB -
+S doc/presentation.rst:41 tiny -
+S doc/presentation.rst:117 tiny -
+S doc/presentation.rst:138 tiny -
+S doc/presentation.rst:160 tiny -
+S doc/presentation.rst:175 tiny -
+S doc/presentation.rst:192 tiny -
+S doc/presentation.rst:216 tiny -
+S doc/presentation.rst:233 tiny -
+S doc/presentation.rst:254 tiny -
+N signatures 10
+N fields 0
+N checked 0
+N findings 0
+N unresolved 0
+N no-signature 0
+N unparsable 0
+N builtins 0

@@ -1,0 +1,16 @@
+S doc/scapy/layers/kerberos.rst:615 Key.string_to_key unresolved fields=etype,string,salt,params
+S doc/scapy/layers/tuntap.rst:150 TunTapInterface unresolved
+S doc/scapy/layers/tuntap.rst:154 TunTapInterface.__init__ unresolved fields=iface,mode_tun,strip_packet_info,default_read_size
+S doc/scapy/layers/tuntap.rst:187 TunPacketInfo unresolved
+S doc/scapy/layers/tuntap.rst:194 TunPacketInfo.guess_payload_class unresolved
+S doc/scapy/layers/tuntap.rst:202 LinuxTunPacketInfo unresolved
+S doc/scapy/layers/tuntap.rst:218 LinuxTunIfReq unresolved
+S doc/scapy/usage.rst:1734 wireshark unresolved
+N signatures 8
+N fields 8
+N checked 0
+N findings 0
+N unresolved 8
+N no-signature 0
+N unparsable 0
+N builtins 0

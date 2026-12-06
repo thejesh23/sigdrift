@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Golden corpus test (`tools/golden.py`, run on every pull request): sigdrift's
+  full output on 42 pinned projects and CPython 3.15.2 must match committed
+  golden files, so no change in findings or parsing goes unnoticed.
+
 ## 0.8.0 (2026-12-06)
 
 - New check, SD004, on by default: a `:param` (or `:type`, `:keyword`) field

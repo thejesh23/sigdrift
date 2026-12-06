@@ -1,0 +1,122 @@
+S docs/topics/addons.rst:42 update_settings unresolved fields=settings,settings
+S docs/topics/addons.rst:53 update_pre_crawler_settings unresolved fields=settings,settings
+S docs/topics/components.rst:40 from_crawler unresolved
+S docs/topics/contracts.rst:102 scrapy.contracts.Contract.pre_process unresolved
+S docs/topics/contracts.rst:107 scrapy.contracts.Contract.post_process unresolved
+S docs/topics/downloader-middleware.rst:70 scrapy.downloadermiddlewares.DownloaderMiddleware -
+S docs/topics/downloader-middleware.rst:76 scrapy.downloadermiddlewares.DownloaderMiddleware.process_request unresolved fields=request,request
+S docs/topics/downloader-middleware.rst:108 scrapy.downloadermiddlewares.DownloaderMiddleware.process_response unresolved fields=request,request,response,response
+S docs/topics/downloader-middleware.rst:138 scrapy.downloadermiddlewares.DownloaderMiddleware.process_exception unresolved fields=request,request,exception,exception
+S docs/topics/downloader-middleware.rst:276 scrapy.downloadermiddlewares.defaultheaders.DefaultHeadersMiddleware -
+S docs/topics/downloader-middleware.rst:284 scrapy.downloadermiddlewares.downloadtimeout.DownloadTimeoutMiddleware -
+S docs/topics/downloader-middleware.rst:298 scrapy.downloadermiddlewares.httpauth.HttpAuthMiddleware -
+S docs/topics/downloader-middleware.rst:389 scrapy.downloadermiddlewares.httpcache.HttpCacheMiddleware -
+S docs/topics/downloader-middleware.rst:430 scrapy.extensions.httpcache.DummyPolicy -
+S docs/topics/downloader-middleware.rst:448 scrapy.extensions.httpcache.RFC2616Policy -
+S docs/topics/downloader-middleware.rst:493 scrapy.extensions.httpcache.FilesystemCacheStorage -
+S docs/topics/downloader-middleware.rst:530 scrapy.extensions.httpcache.DbmCacheStorage -
+S docs/topics/downloader-middleware.rst:550 scrapy.extensions.httpcache.CacheStorage -
+S docs/topics/downloader-middleware.rst:552 scrapy.extensions.httpcache.CacheStorage.open_spider unresolved fields=spider,spider
+S docs/topics/downloader-middleware.rst:560 scrapy.extensions.httpcache.CacheStorage.close_spider unresolved fields=spider,spider
+S docs/topics/downloader-middleware.rst:568 scrapy.extensions.httpcache.CacheStorage.retrieve_response unresolved fields=spider,spider,request,request
+S docs/topics/downloader-middleware.rst:586 scrapy.extensions.httpcache.CacheStorage.store_response unresolved fields=spider,spider,request,request,response,response
+S docs/topics/downloader-middleware.rst:790 scrapy.downloadermiddlewares.httpcompression.HttpCompressionMiddleware -
+S docs/topics/downloader-middleware.rst:838 scrapy.downloadermiddlewares.httpproxy.HttpProxyMiddleware -
+S docs/topics/downloader-middleware.rst:913 scrapy.downloadermiddlewares.redirect.RedirectMiddleware -
+S docs/topics/downloader-middleware.rst:1093 scrapy.downloadermiddlewares.redirect.MetaRefreshMiddleware -
+S docs/topics/downloader-middleware.rst:1150 scrapy.downloadermiddlewares.retry.RetryMiddleware -
+S docs/topics/downloader-middleware.rst:1399 scrapy.downloadermiddlewares.stats.DownloaderStats -
+S docs/topics/downloader-middleware.rst:1417 scrapy.downloadermiddlewares.useragent.UserAgentMiddleware -
+S docs/topics/exporters.rst:228 scrapy.exporters.BaseItemExporter -
+S docs/topics/exporters.rst:244 scrapy.exporters.BaseItemExporter.serialize_field - fields=field,field,name,name,value
+S docs/topics/exporters.rst:342 scrapy.exporters.XmlItemExporter - fields=file,root_element,root_element,item_element,item_element
+S docs/topics/exporters.rst:405 scrapy.exporters.CsvItemExporter - fields=file,include_headers_line,include_headers_line,join_multivalued,join_multivalued,errors,errors
+S docs/topics/exporters.rst:444 scrapy.exporters.PickleItemExporter - fields=file,protocol,protocol
+S docs/topics/exporters.rst:465 scrapy.exporters.PprintItemExporter - fields=file
+S docs/topics/exporters.rst:488 scrapy.exporters.JsonItemExporter - fields=file
+S docs/topics/exporters.rst:520 scrapy.exporters.JsonLinesItemExporter - fields=file
+S docs/topics/extensions.rst:122 scrapy.extensions.logstats.LogStats -
+S docs/topics/extensions.rst:136 scrapy.extensions.corestats.CoreStats -
+S docs/topics/extensions.rst:156 scrapy.extensions.memusage.MemoryUsage -
+S docs/topics/extensions.rst:178 scrapy.extensions.memdebug.MemoryDebugger -
+S docs/topics/extensions.rst:195 scrapy.extensions.spiderstate.SpiderState -
+S docs/topics/extensions.rst:216 scrapy.extensions.closespider.CloseSpider -
+S docs/topics/extensions.rst:312 scrapy.extensions.periodic_log.PeriodicLog -
+S docs/topics/extensions.rst:430 scrapy.extensions.debug.StackTraceDump -
+S docs/topics/extensions.rst:459 scrapy.extensions.debug.Debugger -
+S docs/topics/extensions.rst:474 scrapy.extensions.telnet.TelnetConsole -
+S docs/topics/feed-exports.rst:487 __init__ builtins fields=file,feed_options,feed_options
+S docs/topics/feed-exports.rst:496 write unresolved
+S docs/topics/feed-exports.rst:501 close -
+S docs/topics/feed-exports.rst:888 scrapy.extensions.feedexport.uri_params unresolved fields=params,params,spider,spider
+S docs/topics/item-pipeline.rst:29 process_item unresolved fields=item,item
+S docs/topics/item-pipeline.rst:46 open_spider -
+S docs/topics/item-pipeline.rst:57 close_spider -
+S docs/topics/media-pipeline.rst:751 scrapy.pipelines.files.FilesPipeline -
+S docs/topics/media-pipeline.rst:753 scrapy.pipelines.files.FilesPipeline.file_path -
+S docs/topics/media-pipeline.rst:789 scrapy.pipelines.files.FilesPipeline.get_media_requests -
+S docs/topics/media-pipeline.rst:865 scrapy.pipelines.files.FilesPipeline.item_completed -
+S docs/topics/media-pipeline.rst:900 scrapy.pipelines.images.ImagesPipeline -
+S docs/topics/media-pipeline.rst:905 scrapy.pipelines.images.ImagesPipeline.file_path -
+S docs/topics/media-pipeline.rst:941 scrapy.pipelines.images.ImagesPipeline.thumb_path -
+S docs/topics/media-pipeline.rst:961 scrapy.pipelines.images.ImagesPipeline.get_media_requests -
+S docs/topics/media-pipeline.rst:968 scrapy.pipelines.images.ImagesPipeline.item_completed -
+S docs/topics/request-response.rst:151 scrapy.Request.copy -
+S docs/topics/request-response.rst:292 fingerprint unresolved
+S docs/topics/request-response.rst:1212 scrapy.http.JsonRequest - fields=data,data,dumps_kwargs,dumps_kwargs
+S docs/topics/request-response.rst:1400 scrapy.http.Response.copy -
+S docs/topics/request-response.rst:1404 scrapy.http.Response.replace -
+S docs/topics/request-response.rst:1410 scrapy.http.Response.urljoin -
+S docs/topics/request-response.rst:1446 scrapy.http.TextResponse - fields=encoding,encoding
+S docs/topics/request-response.rst:1553 scrapy.http.TextResponse.jmespath -
+S docs/topics/request-response.rst:1563 scrapy.http.TextResponse.xpath -
+S docs/topics/request-response.rst:1571 scrapy.http.TextResponse.css -
+S docs/topics/request-response.rst:1587 scrapy.http.TextResponse.urljoin -
+S docs/topics/request-response.rst:1603 scrapy.http.HtmlResponse -
+S docs/topics/request-response.rst:1614 scrapy.http.XmlResponse -
+S docs/topics/request-response.rst:1625 scrapy.http.JsonResponse -
+S docs/topics/signals.rst:136 scrapy.signals.engine_started -
+S docs/topics/signals.rst:146 scrapy.signals.engine_stopped -
+S docs/topics/signals.rst:158 scrapy.signals.scheduler_empty -
+S docs/topics/signals.rst:193 scrapy.signals.item_scraped no-signature fields=item,item,spider,spider,response,response
+S docs/topics/signals.rst:214 scrapy.signals.item_dropped no-signature fields=item,item,spider,spider,response,response,exception,exception
+S docs/topics/signals.rst:240 scrapy.signals.item_error no-signature fields=item,item,response,response,spider,spider,failure,failure
+S docs/topics/signals.rst:271 scrapy.signals.spider_closed no-signature fields=spider,spider,reason,reason,error,error
+S docs/topics/signals.rst:301 scrapy.signals.spider_opened no-signature fields=spider,spider
+S docs/topics/signals.rst:323 scrapy.signals.spider_idle no-signature fields=spider,spider
+S docs/topics/signals.rst:360 scrapy.signals.spider_error no-signature fields=failure,failure,response,response,spider,spider
+S docs/topics/signals.rst:386 scrapy.signals.spider_state_loaded no-signature fields=state,state
+S docs/topics/signals.rst:403 scrapy.signals.spider_state_saving no-signature fields=state,state
+S docs/topics/signals.rst:419 scrapy.signals.feed_slot_closed no-signature fields=slot,slot
+S docs/topics/signals.rst:432 scrapy.signals.feed_exporter_closed -
+S docs/topics/signals.rst:444 scrapy.signals.feed_slots_initialized no-signature fields=slots,slots
+S docs/topics/signals.rst:465 scrapy.signals.memusage_warning_reached -
+S docs/topics/signals.rst:480 scrapy.signals.request_scheduled no-signature fields=request,request,spider,spider
+S docs/topics/signals.rst:504 scrapy.signals.request_dropped no-signature fields=request,request,spider,spider
+S docs/topics/signals.rst:521 scrapy.signals.request_reached_downloader no-signature fields=request,request,spider,spider
+S docs/topics/signals.rst:537 scrapy.signals.request_left_downloader no-signature fields=request,request,spider,spider
+S docs/topics/signals.rst:554 scrapy.signals.bytes_received no-signature fields=data,data,request,request,spider,spider
+S docs/topics/signals.rst:582 scrapy.signals.headers_received no-signature fields=headers,headers,body_length,body_length,request,request,spider,spider
+S docs/topics/signals.rst:610 scrapy.signals.robots_parsed no-signature fields=robotparser,robotparser,request,request,response,response
+S docs/topics/signals.rst:641 scrapy.signals.response_received no-signature fields=response,response,request,request,spider,spider
+S docs/topics/signals.rst:666 scrapy.signals.response_downloaded no-signature fields=response,response,request,request,spider,spider
+S docs/topics/spider-middleware.rst:71 scrapy.spidermiddlewares.SpiderMiddleware -
+S docs/topics/spider-middleware.rst:73 scrapy.spidermiddlewares.SpiderMiddleware.process_start -
+S docs/topics/spider-middleware.rst:97 scrapy.spidermiddlewares.SpiderMiddleware.process_spider_input unresolved fields=response,response
+S docs/topics/spider-middleware.rst:119 scrapy.spidermiddlewares.SpiderMiddleware.process_spider_output unresolved fields=response,response,result,result
+S docs/topics/spider-middleware.rst:149 scrapy.spidermiddlewares.SpiderMiddleware.process_spider_output_async unresolved
+S docs/topics/spider-middleware.rst:156 scrapy.spidermiddlewares.SpiderMiddleware.process_spider_exception unresolved fields=response,response,exception,exception
+S docs/topics/spider-middleware.rst:250 scrapy.spidermiddlewares.httperror.HttpErrorMiddleware -
+S docs/topics/spider-middleware.rst:325 scrapy.spidermiddlewares.metacopy.MetaCopyDetectionMiddleware -
+S docs/topics/spider-middleware.rst:353 scrapy.spidermiddlewares.referer.RefererMiddleware -
+S docs/topics/spider-middleware.rst:491 scrapy.spidermiddlewares.urllength.UrlLengthMiddleware -
+S docs/topics/spiders.rst:64 scrapy.Spider.closed unresolved
+S docs/topics/telnetconsole.rst:186 scrapy.extensions.telnet.update_telnet_vars no-signature fields=telnet_vars,telnet_vars
+N signatures 114
+N fields 172
+N checked 26
+N findings 0
+N unresolved 21
+N no-signature 21
+N unparsable 0
+N builtins 1

@@ -1,0 +1,53 @@
+S docs/capi.rst:33 multidict.get_include -
+S docs/multidict.rst:14 multidict.MultiDict -
+S docs/multidict.rst:15 multidict.MultiDict no-signature
+S docs/multidict.rst:16 multidict.MultiDict no-signature
+S docs/multidict.rst:41 multidict.MultiDict.len unresolved
+S docs/multidict.rst:48 multidict.MultiDict.d -
+S docs/multidict.rst:74 multidict.MultiDict.iter unresolved
+S docs/multidict.rst:83 multidict.MultiDict.add no-signature
+S docs/multidict.rst:87 multidict.MultiDict.clear -
+S docs/multidict.rst:91 multidict.MultiDict.copy -
+S docs/multidict.rst:95 multidict.MultiDict.to_dict -
+S docs/multidict.rst:127 multidict.MultiDict.getone no-signature
+S docs/multidict.rst:136 multidict.MultiDict.getall no-signature
+S docs/multidict.rst:143 multidict.MultiDict.get no-signature
+S docs/multidict.rst:153 multidict.MultiDict.keys -
+S docs/multidict.rst:174 multidict.MultiDict.items -
+S docs/multidict.rst:180 multidict.MultiDict.values -
+S docs/multidict.rst:186 multidict.MultiDict.popone no-signature
+S docs/multidict.rst:196 multidict.MultiDict.pop no-signature
+S docs/multidict.rst:204 multidict.MultiDict.popall no-signature
+S docs/multidict.rst:217 multidict.MultiDict.popitem -
+S docs/multidict.rst:227 multidict.MultiDict.setdefault no-signature
+S docs/multidict.rst:233 multidict.MultiDict.extend -
+S docs/multidict.rst:254 multidict.MultiDict.merge -
+S docs/multidict.rst:277 multidict.MultiDict.update -
+S docs/multidict.rst:304 multidict.CIMultiDict -
+S docs/multidict.rst:305 multidict.CIMultiDict no-signature
+S docs/multidict.rst:306 multidict.CIMultiDict no-signature
+S docs/multidict.rst:342 multidict.MultiDictProxy no-signature
+S docs/multidict.rst:352 multidict.MultiDictProxy.len unresolved
+S docs/multidict.rst:359 multidict.MultiDictProxy.d -
+S docs/multidict.rst:373 multidict.MultiDictProxy.iter unresolved
+S docs/multidict.rst:382 multidict.MultiDictProxy.copy -
+S docs/multidict.rst:386 multidict.MultiDictProxy.to_dict -
+S docs/multidict.rst:393 multidict.MultiDictProxy.getone no-signature
+S docs/multidict.rst:402 multidict.MultiDictProxy.getall no-signature
+S docs/multidict.rst:409 multidict.MultiDictProxy.get no-signature
+S docs/multidict.rst:419 multidict.MultiDictProxy.keys -
+S docs/multidict.rst:440 multidict.MultiDictProxy.items -
+S docs/multidict.rst:446 multidict.MultiDictProxy.values -
+S docs/multidict.rst:455 multidict.CIMultiDictProxy no-signature
+S docs/multidict.rst:471 multidict.getversion -
+S docs/multidict.rst:551 multidict.istr -
+S docs/multidict.rst:552 multidict.istr no-signature
+F docs/multidict.rst:471 SD002 multidict.getversion mdict | 'mdict' is positional-only (real name 'object'), but the docs do not mark it with '/'
+N signatures 44
+N fields 0
+N checked 1
+N findings 1
+N unresolved 4
+N no-signature 18
+N unparsable 0
+N builtins 0

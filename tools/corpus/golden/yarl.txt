@@ -1,0 +1,39 @@
+S docs/api.rst:17 yarl.URL -
+S docs/api.rst:582 yarl.URL.build -
+S docs/api.rst:611 yarl.URL.with_scheme -
+S docs/api.rst:623 yarl.URL.with_user -
+S docs/api.rst:638 yarl.URL.with_password -
+S docs/api.rst:651 yarl.URL.with_host -
+S docs/api.rst:665 yarl.URL.with_port -
+S docs/api.rst:678 yarl.URL.with_path -
+S docs/api.rst:694 yarl.URL.with_query -
+S docs/api.rst:695 yarl.URL.with_query -
+S docs/api.rst:762 yarl.URL.extend_query -
+S docs/api.rst:763 yarl.URL.extend_query -
+S docs/api.rst:804 yarl.URL.update_query -
+S docs/api.rst:805 yarl.URL.update_query -
+S docs/api.rst:878 yarl.URL.without_query_params -
+S docs/api.rst:888 yarl.URL.with_fragment -
+S docs/api.rst:903 yarl.URL.with_name -
+S docs/api.rst:923 yarl.URL.with_suffix -
+S docs/api.rst:953 yarl.URL.origin -
+S docs/api.rst:965 yarl.URL.relative -
+S docs/api.rst:991 yarl.URL.joinpath -
+S docs/api.rst:1015 yarl.URL.__truediv__ -
+S docs/api.rst:1029 yarl.URL.join -
+S docs/api.rst:1062 yarl.URL.human_repr -
+S docs/api.rst:1094 yarl.URL.is_default_port -
+S docs/api.rst:1118 yarl.query_to_pairs - fields=query_string,max_fields,encoding
+S docs/api.rst:1166 yarl.cache_clear -
+S docs/api.rst:1171 yarl.cache_info -
+S docs/api.rst:1190 yarl.cache_configure -
+F docs/api.rst:17 SD001 yarl.URL arg | 'arg' is not accepted as a keyword; the real name is 'val'
+F docs/api.rst:1015 SD001 yarl.URL.__truediv__ url | 'url' is not accepted as a keyword; the real name is 'name'
+N signatures 29
+N fields 3
+N checked 19
+N findings 2
+N unresolved 0
+N no-signature 0
+N unparsable 0
+N builtins 0

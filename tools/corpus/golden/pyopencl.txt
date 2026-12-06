@@ -1,0 +1,205 @@
+S doc/algorithm.rst:30 pyopencl.elementwise.WaitList -
+S doc/algorithm.rst:150 pyopencl.scan.ExclusiveScanKernel unresolved
+S doc/algorithm.rst:167 pyopencl.scan.ExclusiveScanKernel.__call__ unresolved
+S doc/algorithm.rst:169 pyopencl.scan.InclusiveScanKernel unresolved
+S doc/array.rst:61 pyopencl.tools.TypeNameNotKnown -
+S doc/array.rst:65 pyopencl.tools.register_dtype -
+S doc/array.rst:71 pyopencl.tools.dtype_to_ctype -
+S doc/array.rst:141 pyopencl.array.Allocator -
+S doc/array.rst:150 pyopencl.array.empty -
+S doc/array.rst:208 pyopencl.clmath.acos -
+S doc/array.rst:209 pyopencl.clmath.acosh -
+S doc/array.rst:210 pyopencl.clmath.acospi -
+S doc/array.rst:212 pyopencl.clmath.asin -
+S doc/array.rst:213 pyopencl.clmath.asinh -
+S doc/array.rst:214 pyopencl.clmath.asinpi -
+S doc/array.rst:216 pyopencl.clmath.atan -
+S doc/array.rst:218 pyopencl.clmath.atanh -
+S doc/array.rst:219 pyopencl.clmath.atanpi -
+S doc/array.rst:222 pyopencl.clmath.cbrt -
+S doc/array.rst:223 pyopencl.clmath.ceil -
+S doc/array.rst:226 pyopencl.clmath.cos -
+S doc/array.rst:227 pyopencl.clmath.cosh -
+S doc/array.rst:228 pyopencl.clmath.cospi -
+S doc/array.rst:230 pyopencl.clmath.erfc -
+S doc/array.rst:231 pyopencl.clmath.erf -
+S doc/array.rst:232 pyopencl.clmath.exp -
+S doc/array.rst:233 pyopencl.clmath.exp2 -
+S doc/array.rst:234 pyopencl.clmath.exp10 -
+S doc/array.rst:235 pyopencl.clmath.expm1 -
+S doc/array.rst:237 pyopencl.clmath.fabs -
+S doc/array.rst:239 pyopencl.clmath.floor -
+S doc/array.rst:244 pyopencl.clmath.fmod -
+S doc/array.rst:252 pyopencl.clmath.frexp -
+S doc/array.rst:259 pyopencl.clmath.ilogb -
+S doc/array.rst:260 pyopencl.clmath.ldexp -
+S doc/array.rst:267 pyopencl.clmath.lgamma -
+S doc/array.rst:270 pyopencl.clmath.log -
+S doc/array.rst:271 pyopencl.clmath.log2 -
+S doc/array.rst:272 pyopencl.clmath.log10 -
+S doc/array.rst:273 pyopencl.clmath.log1p -
+S doc/array.rst:274 pyopencl.clmath.logb -
+S doc/array.rst:281 pyopencl.clmath.modf -
+S doc/array.rst:286 pyopencl.clmath.nan -
+S doc/array.rst:292 pyopencl.clmath.rint -
+S doc/array.rst:294 pyopencl.clmath.round -
+S doc/array.rst:296 pyopencl.clmath.sin -
+S doc/array.rst:298 pyopencl.clmath.sinh -
+S doc/array.rst:299 pyopencl.clmath.sinpi -
+S doc/array.rst:301 pyopencl.clmath.sqrt -
+S doc/array.rst:303 pyopencl.clmath.tan -
+S doc/array.rst:304 pyopencl.clmath.tanh -
+S doc/array.rst:305 pyopencl.clmath.tanpi -
+S doc/array.rst:306 pyopencl.clmath.tgamma -
+S doc/array.rst:307 pyopencl.clmath.trunc -
+S doc/array.rst:317 pyopencl.clrandom.cl.Device -
+S doc/misc.rst:802 numpy.int8 -
+S doc/misc.rst:806 numpy.int32 -
+S doc/misc.rst:810 numpy.float64 -
+S doc/misc.rst:869 pyopencl._cl.Platform -
+S doc/misc.rst:873 pyopencl._cl.Device -
+S doc/misc.rst:877 pyopencl._cl.CommandQueue -
+S doc/misc.rst:881 pyopencl._cl.Context -
+S doc/misc.rst:885 pyopencl._cl.Event -
+S doc/misc.rst:889 pyopencl._cl.SVMAllocation -
+S doc/misc.rst:893 pyopencl._cl.MemoryMap -
+S doc/misc.rst:897 pyopencl._cl.Sampler -
+S doc/misc.rst:901 pyopencl._cl.Program -
+S doc/misc.rst:905 pyopencl._cl._Program -
+S doc/misc.rst:909 pyopencl._cl.Kernel -
+S doc/runtime.rst:29 pyopencl.get_cl_header_version -
+S doc/runtime.rst:42 pyopencl.Error -
+S doc/runtime.rst:46 pyopencl.MemoryError -
+S doc/runtime.rst:48 pyopencl.LogicError -
+S doc/runtime.rst:50 pyopencl.RuntimeError -
+S doc/runtime.rst:58 pyopencl.NDArray -
+S doc/runtime.rst:62 pyopencl.DTypeLike -
+S doc/runtime.rst:66 pyopencl.SVMInnerT -
+S doc/runtime.rst:70 pyopencl.RetT -
+S doc/runtime.rst:74 pyopencl.HashableT -
+S doc/runtime.rst:78 pyopencl.P -
+S doc/runtime.rst:84 pyopencl.typing.DTypeT -
+S doc/runtime.rst:90 pyopencl._cl.svm_mem_flags -
+S doc/runtime.rst:96 cl.WaitList -
+S doc/runtime.rst:100 cl.Context -
+S doc/runtime.rst:104 cl.CommandQueue -
+S doc/runtime.rst:108 cl.Event -
+S doc/runtime.rst:112 cl.KernelArg -
+S doc/runtime.rst:118 cl_tools.AllocatorBase -
+S doc/runtime_const.rst:8 pyopencl.NameVersion -
+S doc/runtime_const.rst:18 pyopencl.NameVersion.__init__ unresolved
+S doc/runtime_const.rst:22 pyopencl.DeviceTopologyAmd -
+S doc/runtime_const.rst:24 pyopencl.DeviceTopologyAmd.__init__ unresolved
+S doc/runtime_gl.rst:15 pyopencl.have_gl -
+S doc/runtime_gl.rst:20 pyopencl.get_gl_sharing_context_properties -
+S doc/runtime_gl.rst:26 pyopencl.get_apple_cgl_share_group -
+S doc/runtime_gl.rst:34 pyopencl.GLBuffer unresolved
+S doc/runtime_gl.rst:40 pyopencl.GLRenderBuffer unresolved
+S doc/runtime_gl.rst:46 pyopencl.GLTexture unresolved
+S doc/runtime_gl.rst:53 pyopencl.GLTexture.get_gl_texture_info unresolved
+S doc/runtime_gl.rst:58 pyopencl.enqueue_acquire_gl_objects unresolved
+S doc/runtime_gl.rst:63 pyopencl.enqueue_release_gl_objects unresolved
+S doc/runtime_gl.rst:67 pyopencl.get_gl_context_info_khr unresolved
+S doc/runtime_memory.rst:8 pyopencl.MemoryObjectHolder -
+S doc/runtime_memory.rst:15 pyopencl.MemoryObjectHolder.get_info no-signature
+S doc/runtime_memory.rst:23 pyopencl.MemoryObject -
+S doc/runtime_memory.rst:28 pyopencl.MemoryObject.release -
+S doc/runtime_memory.rst:30 pyopencl.MemoryObject.get_host_array no-signature
+S doc/runtime_memory.rst:43 pyopencl.enqueue_migrate_mem_objects - fields=flags
+S doc/runtime_memory.rst:54 pyopencl.DevicePointerEXT no-signature
+S doc/runtime_memory.rst:75 pyopencl.Buffer - fields=properties
+S doc/runtime_memory.rst:111 pyopencl.Buffer.get_sub_region no-signature
+S doc/runtime_memory.rst:115 pyopencl.Buffer.__getitem__ no-signature
+S doc/runtime_memory.rst:123 pyopencl.enqueue_fill_buffer - fields=mem,pattern,size,offset
+S doc/runtime_memory.rst:276 pyopencl.ImageFormat -
+S doc/runtime_memory.rst:298 pyopencl.ImageFormat.__repr__ -
+S doc/runtime_memory.rst:314 pyopencl.get_supported_image_formats -
+S doc/runtime_memory.rst:319 pyopencl.Image -
+S doc/runtime_memory.rst:335 pyopencl.Image.get_image_info no-signature
+S doc/runtime_memory.rst:339 pyopencl.Image.release -
+S doc/runtime_memory.rst:345 pyopencl.image_from_array - fields=mode
+S doc/runtime_memory.rst:369 pyopencl.enqueue_fill_image - fields=color
+S doc/runtime_memory.rst:388 pyopencl.enqueue_copy_buffer_p2p_amd unresolved fields=platform,queue,src,dest,size
+S doc/runtime_memory.rst:412 pyopencl.enqueue_map_buffer -
+S doc/runtime_memory.rst:443 pyopencl.enqueue_map_image -
+S doc/runtime_memory.rst:468 pyopencl.Sampler -
+S doc/runtime_memory.rst:470 pyopencl.Sampler.__init__ no-signature fields=properties
+S doc/runtime_memory.rst:498 pyopencl.Sampler.get_info no-signature
+S doc/runtime_memory.rst:510 pyopencl.Pipe no-signature fields=properties
+S doc/runtime_memory.rst:528 pyopencl.Pipe.get_pipe_info no-signature
+S doc/runtime_memory.rst:537 pyopencl._cl.Buffer -
+S doc/runtime_memory.rst:541 pyopencl._cl.Image -
+S doc/runtime_platform.rst:11 pyopencl.get_platforms -
+S doc/runtime_platform.rst:15 pyopencl.Platform -
+S doc/runtime_platform.rst:23 pyopencl.Platform.get_info no-signature
+S doc/runtime_platform.rst:27 pyopencl.Platform.get_devices no-signature
+S doc/runtime_platform.rst:46 pyopencl.Device -
+S doc/runtime_platform.rst:56 pyopencl.Device.get_info no-signature
+S doc/runtime_platform.rst:75 pyopencl.Device.create_sub_devices no-signature
+S doc/runtime_platform.rst:93 pyopencl.Device.device_and_host_timer -
+S doc/runtime_platform.rst:101 pyopencl.Device.host_timer -
+S doc/runtime_platform.rst:112 pyopencl.Context -
+S doc/runtime_platform.rst:178 pyopencl.Context.get_info no-signature
+S doc/runtime_platform.rst:185 pyopencl.Context.set_default_device_command_queue unresolved
+S doc/runtime_program.rst:43 pyopencl.Program -
+S doc/runtime_program.rst:44 pyopencl.Program -
+S doc/runtime_program.rst:62 pyopencl.Program.get_info -
+S doc/runtime_program.rst:66 pyopencl.Program.get_build_info -
+S doc/runtime_program.rst:70 pyopencl.Program.build -
+S doc/runtime_program.rst:90 pyopencl.Program.compile - fields=headers
+S doc/runtime_program.rst:140 pyopencl.Program.all_kernels -
+S doc/runtime_program.rst:144 pyopencl.Program.set_specialization_constant unresolved
+S doc/runtime_program.rst:155 pyopencl.create_program_with_built_in_kernels -
+S doc/runtime_program.rst:161 pyopencl.link_program -
+S doc/runtime_program.rst:167 pyopencl.unload_platform_compiler -
+S doc/runtime_program.rst:176 pyopencl.Kernel -
+S doc/runtime_program.rst:184 pyopencl.Kernel.clone -
+S doc/runtime_program.rst:190 pyopencl.Kernel.get_info -
+S doc/runtime_program.rst:194 pyopencl.Kernel.get_work_group_info -
+S doc/runtime_program.rst:198 pyopencl.Kernel.get_arg_info no-signature
+S doc/runtime_program.rst:204 pyopencl.Kernel.get_sub_group_info unresolved
+S doc/runtime_program.rst:215 pyopencl.Kernel.set_arg no-signature
+S doc/runtime_program.rst:243 pyopencl.Kernel.set_args -
+S doc/runtime_program.rst:249 pyopencl.Kernel.set_scalar_arg_dtypes -
+S doc/runtime_program.rst:275 pyopencl.Kernel.__call__ no-signature
+S doc/runtime_program.rst:320 pyopencl.Kernel.capture_call - fields=output_file
+S doc/runtime_program.rst:350 pyopencl.LocalMemory -
+S doc/runtime_program.rst:360 pyopencl.enqueue_nd_range_kernel -
+S doc/runtime_queue.rst:11 pyopencl.CommandQueue -
+S doc/runtime_queue.rst:58 pyopencl.CommandQueue.get_info no-signature
+S doc/runtime_queue.rst:62 pyopencl.CommandQueue.set_property unresolved
+S doc/runtime_queue.rst:69 pyopencl.CommandQueue.flush -
+S doc/runtime_queue.rst:70 pyopencl.CommandQueue.finish -
+S doc/runtime_queue.rst:80 pyopencl.Event -
+S doc/runtime_queue.rst:92 pyopencl.Event.get_info no-signature
+S doc/runtime_queue.rst:96 pyopencl.Event.get_profiling_info no-signature
+S doc/runtime_queue.rst:102 pyopencl.Event.wait -
+S doc/runtime_queue.rst:107 pyopencl.Event.set_callback no-signature
+S doc/runtime_queue.rst:124 pyopencl.WaitList -
+S doc/runtime_queue.rst:128 pyopencl.ProfilingInfoGetter -
+S doc/runtime_queue.rst:142 pyopencl.UserEvent -
+S doc/runtime_queue.rst:148 pyopencl.UserEvent.set_status no-signature
+S doc/runtime_queue.rst:152 pyopencl.NannyEvent -
+S doc/runtime_queue.rst:163 pyopencl.NannyEvent.get_ward -
+S doc/runtime_queue.rst:165 pyopencl.NannyEvent.wait -
+S doc/runtime_queue.rst:173 pyopencl.wait_for_events -
+S doc/runtime_queue.rst:175 pyopencl.enqueue_barrier -
+S doc/runtime_queue.rst:185 pyopencl.enqueue_marker -
+F doc/array.rst:65 SD001 pyopencl.tools.register_dtype name | 'name' is not accepted as a keyword; the real name is 'c_names'
+F doc/array.rst:150 SD001 pyopencl.array.empty queue | 'queue' is not accepted as a keyword; the real name is 'cq'
+F doc/runtime_program.rst:43 SD001 pyopencl.Program context | 'context' is not accepted as a keyword; the real name is 'arg1'
+F doc/runtime_program.rst:43 SD001 pyopencl.Program src | 'src' is not accepted as a keyword; the real name is 'arg2'
+F doc/runtime_program.rst:44 SD001 pyopencl.Program binaries | 'binaries' is not accepted as a keyword; the real name is 'arg3'
+F doc/runtime_program.rst:44 SD001 pyopencl.Program context | 'context' is not accepted as a keyword; the real name is 'arg1'
+F doc/runtime_program.rst:44 SD001 pyopencl.Program devices | 'devices' is not accepted as a keyword; the real name is 'arg2'
+F doc/runtime_program.rst:62 SD001 pyopencl.Program.get_info param | 'param' is not accepted as a keyword; the real name is 'arg'
+F doc/runtime_program.rst:190 SD001 pyopencl.Kernel.get_info param | 'param' is not accepted as a keyword; the real name is 'param_name'
+F doc/runtime_program.rst:249 SD001 pyopencl.Kernel.set_scalar_arg_dtypes arg_dtypes | 'arg_dtypes' is not accepted as a keyword; the real name is 'arg_types'
+N signatures 187
+N fields 17
+N checked 79
+N findings 10
+N unresolved 17
+N no-signature 23
+N unparsable 0
+N builtins 0

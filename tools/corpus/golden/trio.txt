@@ -1,0 +1,24 @@
+S docs/source/reference-io.rst:357 trio.socket.fromshare unresolved
+S docs/source/reference-io.rst:419 trio.socket.SocketType -
+S docs/source/reference-io.rst:451 trio.socket.SocketType.connect -
+S docs/source/reference-io.rst:472 trio.socket.SocketType.is_readable -
+S docs/source/reference-io.rst:476 trio.socket.SocketType.sendfile -
+S docs/source/reference-lowlevel.rst:52 trio.lowlevel.current_statistics -
+S docs/source/reference-lowlevel.rst:184 trio.lowlevel.wait_readable -
+S docs/source/reference-lowlevel.rst:208 trio.lowlevel.wait_writable -
+S docs/source/reference-lowlevel.rst:223 trio.lowlevel.notify_closing -
+S docs/source/reference-lowlevel.rst:292 trio.lowlevel.WaitForSingleObject unresolved fields=handle
+S docs/source/reference-lowlevel.rst:381 trio.lowlevel.disable_ki_protection -
+S docs/source/reference-lowlevel.rst:404 trio.lowlevel.enable_ki_protection -
+S docs/source/reference-lowlevel.rst:610 trio.lowlevel.Task -
+F docs/source/reference-lowlevel.rst:184 SD001 trio.lowlevel.wait_readable obj | 'obj' is not accepted as a keyword; the real name is 'fd'
+F docs/source/reference-lowlevel.rst:208 SD001 trio.lowlevel.wait_writable obj | 'obj' is not accepted as a keyword; the real name is 'fd'
+F docs/source/reference-lowlevel.rst:223 SD001 trio.lowlevel.notify_closing obj | 'obj' is not accepted as a keyword; the real name is 'fd'
+N signatures 13
+N fields 1
+N checked 3
+N findings 3
+N unresolved 2
+N no-signature 0
+N unparsable 0
+N builtins 0

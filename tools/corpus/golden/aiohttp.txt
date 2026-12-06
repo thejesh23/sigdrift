@@ -1,0 +1,369 @@
+S docs/abc.rst:36 aiohttp.abc.AbstractRouter -
+S docs/abc.rst:42 aiohttp.abc.AbstractRouter.resolve - fields=request
+S docs/abc.rst:56 aiohttp.abc.AbstractMatchInfo -
+S docs/abc.rst:65 aiohttp.abc.AbstractMatchInfo.handler no-signature fields=request
+S docs/abc.rst:78 aiohttp.abc.AbstractMatchInfo.expect_handler no-signature
+S docs/abc.rst:92 aiohttp.abc.AbstractView -
+S docs/abc.rst:106 aiohttp.abc.AbstractCookieJar -
+S docs/abc.rst:127 aiohttp.abc.AbstractCookieJar.update_cookies - fields=cookies,response_url
+S docs/abc.rst:141 aiohttp.abc.AbstractCookieJar.filter_cookies - fields=response_url
+S docs/abc.rst:151 aiohttp.abc.AbstractCookieJar.clear - fields=predicate
+S docs/abc.rst:159 aiohttp.abc.AbstractCookieJar.clear_domain - fields=domain
+S docs/abc.rst:170 aiohttp.abc.AbstractAccessLogger -
+S docs/abc.rst:177 aiohttp.abc.AbstractAccessLogger.log - fields=request,response,time
+S docs/abc.rst:198 aiohttp.abc.AbstractResolver -
+S docs/abc.rst:204 aiohttp.abc.AbstractResolver.resolve - fields=host,port,family
+S docs/abc.rst:216 aiohttp.abc.AbstractResolver.close -
+S docs/abc.rst:220 aiohttp.abc.ResolveResult -
+S docs/client_reference.rst:40 aiohttp.ClientSession - fields=base_url,connector,cookies,headers,skip_auto_headers,auth,json_serialize,request_class,response_class,ws_response_class,version,cookie_jar,connector_owner,raise_for_status,timeout,auto_decompress,trust_env,requote_redirect_url,trace_configs,middlewares,read_bufsize,max_line_size,max_field_size,max_headers,fallback_charset_resolver,ssl_shutdown_timeout
+S docs/client_reference.rst:418 aiohttp.ClientSession.request - fields=method,url,params,data,json,cookies,headers,skip_auto_headers,auth,allow_redirects,max_redirects,compress,chunked,expect100,raise_for_status,read_until_eof,proxy,proxy_auth,timeout,ssl,server_hostname,proxy_headers,trace_request_ctx,middlewares,upload_tracker,read_bufsize,auto_decompress,max_line_size,max_field_size,max_headers
+S docs/client_reference.rst:613 aiohttp.ClientSession.get - fields=url,allow_redirects
+S docs/client_reference.rst:633 aiohttp.ClientSession.post - fields=url,data
+S docs/client_reference.rst:652 aiohttp.ClientSession.put - fields=url,data
+S docs/client_reference.rst:671 aiohttp.ClientSession.delete - fields=url
+S docs/client_reference.rst:685 aiohttp.ClientSession.head - fields=url,allow_redirects
+S docs/client_reference.rst:705 aiohttp.ClientSession.options - fields=url,allow_redirects
+S docs/client_reference.rst:726 aiohttp.ClientSession.patch - fields=url,data
+S docs/client_reference.rst:744 aiohttp.ClientSession.ws_connect - fields=url,protocols,timeout,auth,autoclose,autoping,heartbeat,origin,params,headers,proxy,proxy_auth,ssl,verify_ssl,fingerprint,ssl_context,proxy_headers,compress,max_msg_size,method,decode_text
+S docs/client_reference.rst:897 aiohttp.ClientSession.close -
+S docs/client_reference.rst:904 aiohttp.ClientSession.detach -
+S docs/client_reference.rst:923 aiohttp.request - fields=method,url,params,data,json,cookies,headers,skip_auto_headers,auth,allow_redirects,max_redirects,compress,chunked,expect100,raise_for_status,read_until_eof,proxy,proxy_auth,timeout,ssl,server_hostname,proxy_headers,trace_request_ctx,read_bufsize,auto_decompress,max_line_size,max_field_size,max_headers,version,connector
+S docs/client_reference.rst:1121 aiohttp.BaseConnector - fields=keepalive_timeout,keepalive_timeout,limit,limit_per_host,force_close,enable_cleanup_closed,loop
+S docs/client_reference.rst:1190 aiohttp.BaseConnector.close -
+S docs/client_reference.rst:1195 aiohttp.BaseConnector.connect - fields=request
+S docs/client_reference.rst:1210 aiohttp.BaseConnector._create_connection -
+S docs/client_reference.rst:1217 aiohttp.AddrInfoType -
+S docs/client_reference.rst:1229 aiohttp.SocketFactoryType -
+S docs/client_reference.rst:1241 aiohttp.TCPConnector - fields=verify_ssl,fingerprint,use_dns_cache,ttl_dns_cache,limit,limit_per_host,resolver,family,ssl_context,local_addr,force_close,enable_cleanup_closed,happy_eyeballs_delay,interleave,socket_factory,ssl_shutdown_timeout
+S docs/client_reference.rst:1417 aiohttp.TCPConnector.clear_dns_cache -
+S docs/client_reference.rst:1425 aiohttp.UnixConnector - fields=path
+S docs/client_reference.rst:1457 aiohttp.Connection -
+S docs/client_reference.rst:1479 aiohttp.Connection.close -
+S docs/client_reference.rst:1483 aiohttp.Connection.release -
+S docs/client_reference.rst:1495 aiohttp.ClientResponse -
+S docs/client_reference.rst:1634 aiohttp.ClientResponse.close -
+S docs/client_reference.rst:1640 aiohttp.ClientResponse.read -
+S docs/client_reference.rst:1655 aiohttp.ClientResponse.release -
+S docs/client_reference.rst:1662 aiohttp.ClientResponse.raise_for_status -
+S docs/client_reference.rst:1669 aiohttp.ClientResponse.text - fields=encoding
+S docs/client_reference.rst:1691 aiohttp.ClientResponse.json - fields=encoding,loads,content_type
+S docs/client_reference.rst:1729 aiohttp.ClientResponse.get_encoding -
+S docs/client_reference.rst:1746 aiohttp.ClientWebSocketResponse -
+S docs/client_reference.rst:1762 aiohttp.ClientWebSocketResponse.get_extra_info - fields=name,default
+S docs/client_reference.rst:1774 aiohttp.ClientWebSocketResponse.exception -
+S docs/client_reference.rst:1778 aiohttp.ClientWebSocketResponse.ping - fields=message
+S docs/client_reference.rst:1791 aiohttp.ClientWebSocketResponse.pong - fields=message
+S docs/client_reference.rst:1804 aiohttp.ClientWebSocketResponse.send_str - fields=data,compress
+S docs/client_reference.rst:1822 aiohttp.ClientWebSocketResponse.send_bytes - fields=data,compress
+S docs/client_reference.rst:1841 aiohttp.ClientWebSocketResponse.send_json - fields=data,compress,dumps
+S docs/client_reference.rst:1868 aiohttp.ClientWebSocketResponse.send_json_bytes - fields=data,compress,dumps
+S docs/client_reference.rst:1890 aiohttp.ClientWebSocketResponse.send_frame - fields=message,opcode,compress
+S docs/client_reference.rst:1916 aiohttp.ClientWebSocketResponse.close - fields=code,message
+S docs/client_reference.rst:1929 aiohttp.ClientWebSocketResponse.receive -
+S docs/client_reference.rst:1945 aiohttp.ClientWebSocketResponse.receive_str -
+S docs/client_reference.rst:1956 aiohttp.ClientWebSocketResponse.receive_bytes -
+S docs/client_reference.rst:1967 aiohttp.ClientWebSocketResponse.receive_json - fields=loads
+S docs/client_reference.rst:1986 aiohttp.ClientRequest -
+S docs/client_reference.rst:2126 aiohttp.ClientRequest.update_body - fields=body
+S docs/client_reference.rst:2203 aiohttp.ClientTimeout -
+S docs/client_reference.rst:2242 aiohttp.ClientWSTimeout -
+S docs/client_reference.rst:2285 aiohttp.ETag -
+S docs/client_reference.rst:2300 aiohttp.ContentDisposition -
+S docs/client_reference.rst:2320 aiohttp.RequestInfo -
+S docs/client_reference.rst:2345 aiohttp.encode_basic_auth - fields=login,password,encoding
+S docs/client_reference.rst:2361 aiohttp.BasicAuth - fields=login,password,encoding
+S docs/client_reference.rst:2382 aiohttp.BasicAuth.decode - fields=auth_header,encoding
+S docs/client_reference.rst:2391 aiohttp.BasicAuth.from_url -
+S docs/client_reference.rst:2401 aiohttp.BasicAuth.encode -
+S docs/client_reference.rst:2409 aiohttp.UploadTracker -
+S docs/client_reference.rst:2481 aiohttp.DigestAuthMiddleware - fields=login,password,preemptive
+S docs/client_reference.rst:2554 aiohttp.CookieJar - fields=unsafe,quote_cookie,treat_as_secure_origin
+S docs/client_reference.rst:2616 aiohttp.CookieJar.update_cookies - fields=cookies,response_url
+S docs/client_reference.rst:2632 aiohttp.CookieJar.filter_cookies - fields=response_url
+S docs/client_reference.rst:2642 aiohttp.CookieJar.save - fields=file_path
+S docs/client_reference.rst:2655 aiohttp.CookieJar.load - fields=file_path
+S docs/client_reference.rst:2673 aiohttp.CookieJar.clear - fields=predicate
+S docs/client_reference.rst:2681 aiohttp.CookieJar.clear_domain - fields=domain
+S docs/client_reference.rst:2719 aiohttp.DummyCookieJar -
+S docs/client_reference.rst:2732 aiohttp.Fingerprint - fields=digest
+S docs/client_reference.rst:2752 aiohttp.set_zlib_backend - fields=lib
+S docs/client_reference.rst:2790 aiohttp.FormData - fields=fields
+S docs/client_reference.rst:2810 aiohttp.FormData.add_field - fields=name,value,content_type,filename,content_transfer_encoding
+S docs/client_reference.rst:2839 aiohttp.FormData.add_fields - fields=fields
+S docs/client_reference.rst:2865 aiohttp.ClientError -
+S docs/client_reference.rst:2872 aiohttp.ClientPayloadError -
+S docs/client_reference.rst:2883 aiohttp.UploadAbortedError -
+S docs/client_reference.rst:2893 aiohttp.InvalidURL -
+S docs/client_reference.rst:2908 aiohttp.InvalidUrlClientError -
+S docs/client_reference.rst:2914 aiohttp.RedirectClientError -
+S docs/client_reference.rst:2920 aiohttp.NonHttpUrlClientError -
+S docs/client_reference.rst:2926 aiohttp.InvalidUrlRedirectClientError -
+S docs/client_reference.rst:2932 aiohttp.NonHttpUrlRedirectClientError -
+S docs/client_reference.rst:2941 aiohttp.ClientResponseError -
+S docs/client_reference.rst:2978 aiohttp.ContentTypeError -
+S docs/client_reference.rst:2987 aiohttp.TooManyRedirects -
+S docs/client_reference.rst:2999 aiohttp.WSServerHandshakeError -
+S docs/client_reference.rst:3005 aiohttp.WSMessageTypeError -
+S docs/client_reference.rst:3014 aiohttp.ClientConnectionError -
+S docs/client_reference.rst:3020 aiohttp.ClientConnectionResetError -
+S docs/client_reference.rst:3024 aiohttp.ClientOSError -
+S docs/client_reference.rst:3031 aiohttp.ClientConnectorError -
+S docs/client_reference.rst:3037 aiohttp.ClientConnectorDNSError -
+S docs/client_reference.rst:3043 aiohttp.ClientProxyConnectionError -
+S docs/client_reference.rst:3047 aiohttp.ClientSSLError -
+S docs/client_reference.rst:3051 aiohttp.ClientConnectorSSLError -
+S docs/client_reference.rst:3057 aiohttp.ClientConnectorCertificateError -
+S docs/client_reference.rst:3063 aiohttp.UnixClientConnectorError -
+S docs/client_reference.rst:3067 aiohttp.ServerConnectionError -
+S docs/client_reference.rst:3071 aiohttp.ServerDisconnectedError -
+S docs/client_reference.rst:3082 aiohttp.ServerFingerprintMismatch -
+S docs/client_reference.rst:3088 aiohttp.ServerTimeoutError -
+S docs/client_reference.rst:3097 aiohttp.ConnectionTimeoutError -
+S docs/client_reference.rst:3103 aiohttp.SocketTimeoutError -
+S docs/multipart_reference.rst:8 aiohttp.MultipartResponseWrapper unresolved
+S docs/multipart_reference.rst:14 aiohttp.MultipartResponseWrapper.at_eof -
+S docs/multipart_reference.rst:20 aiohttp.MultipartResponseWrapper.next -
+S docs/multipart_reference.rst:25 aiohttp.MultipartResponseWrapper.release -
+S docs/multipart_reference.rst:32 aiohttp.BodyPartReader -
+S docs/multipart_reference.rst:36 aiohttp.BodyPartReader.read - fields=decode
+S docs/multipart_reference.rst:47 aiohttp.BodyPartReader.read_chunk - fields=size
+S docs/multipart_reference.rst:56 aiohttp.BodyPartReader.readline -
+S docs/multipart_reference.rst:63 aiohttp.BodyPartReader.release -
+S docs/multipart_reference.rst:70 aiohttp.BodyPartReader.text - fields=encoding
+S docs/multipart_reference.rst:80 aiohttp.BodyPartReader.json - fields=encoding
+S docs/multipart_reference.rst:88 aiohttp.BodyPartReader.form - fields=encoding
+S docs/multipart_reference.rst:97 aiohttp.BodyPartReader.at_eof -
+S docs/multipart_reference.rst:103 aiohttp.BodyPartReader.decode - fields=data
+S docs/multipart_reference.rst:125 aiohttp.BodyPartReader.decode_iter - fields=data
+S docs/multipart_reference.rst:151 aiohttp.BodyPartReader.get_charset -
+S docs/multipart_reference.rst:170 aiohttp.MultipartReader -
+S docs/multipart_reference.rst:174 aiohttp.MultipartReader.from_response - fields=response
+S docs/multipart_reference.rst:180 aiohttp.MultipartReader.at_eof -
+S docs/multipart_reference.rst:187 aiohttp.MultipartReader.next -
+S docs/multipart_reference.rst:192 aiohttp.MultipartReader.release -
+S docs/multipart_reference.rst:197 aiohttp.MultipartReader.fetch_next_part -
+S docs/multipart_reference.rst:203 aiohttp.MultipartWriter -
+S docs/multipart_reference.rst:217 aiohttp.MultipartWriter.append -
+S docs/multipart_reference.rst:221 aiohttp.MultipartWriter.append_payload -
+S docs/multipart_reference.rst:225 aiohttp.MultipartWriter.append_json -
+S docs/multipart_reference.rst:229 aiohttp.MultipartWriter.append_form -
+S docs/multipart_reference.rst:237 aiohttp.MultipartWriter.write - fields=close_boundary
+S docs/streams.rst:14 aiohttp.StreamReader -
+S docs/streams.rst:26 aiohttp.StreamReader.read - fields=n
+S docs/streams.rst:43 aiohttp.StreamReader.readany -
+S docs/streams.rst:52 aiohttp.StreamReader.readexactly - fields=n
+S docs/streams.rst:67 aiohttp.StreamReader.readline -
+S docs/streams.rst:81 aiohttp.StreamReader.readuntil - fields=max_size
+S docs/streams.rst:100 aiohttp.StreamReader.readchunk -
+S docs/streams.rst:137 aiohttp.StreamReader.iter_chunked -
+S docs/streams.rst:153 aiohttp.StreamReader.iter_any -
+S docs/streams.rst:161 aiohttp.StreamReader.iter_chunks -
+S docs/streams.rst:184 aiohttp.StreamReader.exception -
+S docs/streams.rst:188 aiohttp.is_eof -
+S docs/streams.rst:198 aiohttp.StreamReader.at_eof -
+S docs/streams.rst:202 aiohttp.StreamReader.read_nowait - fields=n
+S docs/streams.rst:214 aiohttp.StreamReader.unread_data - fields=data
+S docs/streams.rst:225 aiohttp.wait_eof -
+S docs/structures.rst:25 aiohttp.FrozenList unresolved
+S docs/structures.rst:37 aiohttp.FrozenList.freeze -
+S docs/structures.rst:51 aiohttp.ChainMapProxy -
+S docs/testing.rst:261 aiohttp.test_utils.AioHTTPTestCase -
+S docs/testing.rst:287 aiohttp.test_utils.AioHTTPTestCase.get_client -
+S docs/testing.rst:297 aiohttp.test_utils.AioHTTPTestCase.get_server -
+S docs/testing.rst:307 aiohttp.test_utils.AioHTTPTestCase.get_application -
+S docs/testing.rst:316 aiohttp.test_utils.AioHTTPTestCase.asyncSetUp -
+S docs/testing.rst:332 aiohttp.test_utils.AioHTTPTestCase.asyncTearDown -
+S docs/testing.rst:382 aiohttp.test_utils.make_mocked_request - fields=method,method,path,path,headers,headers,match_info,match_info,version,version,closing,closing,app,app,writer,writer,transport,transport,payload,payload,sslcontext,sslcontext,loop,loop
+S docs/testing.rst:517 aiohttp.test_utils.BaseTestServer - fields=scheme,host,port,socket_factory
+S docs/testing.rst:565 aiohttp.test_utils.BaseTestServer.start_server - fields=loop,loop
+S docs/testing.rst:573 aiohttp.test_utils.BaseTestServer.close -
+S docs/testing.rst:578 aiohttp.test_utils.BaseTestServer.make_url -
+S docs/testing.rst:583 aiohttp.test_utils.RawTestServer - fields=handler,scheme,host,port
+S docs/testing.rst:609 aiohttp.test_utils.TestServer - fields=app,scheme,host,port
+S docs/testing.rst:634 aiohttp.test_utils.TestClient - fields=app_or_server,cookie_jar,scheme,loop,host
+S docs/testing.rst:691 aiohttp.test_utils.TestClient.start_server -
+S docs/testing.rst:696 aiohttp.test_utils.TestClient.close -
+S docs/testing.rst:701 aiohttp.test_utils.TestClient.make_url -
+S docs/testing.rst:705 aiohttp.test_utils.TestClient.request -
+S docs/testing.rst:714 aiohttp.test_utils.TestClient.get -
+S docs/testing.rst:719 aiohttp.test_utils.TestClient.post -
+S docs/testing.rst:724 aiohttp.test_utils.TestClient.options -
+S docs/testing.rst:729 aiohttp.test_utils.TestClient.head -
+S docs/testing.rst:734 aiohttp.test_utils.TestClient.put -
+S docs/testing.rst:739 aiohttp.test_utils.TestClient.patch -
+S docs/testing.rst:744 aiohttp.test_utils.TestClient.delete -
+S docs/testing.rst:749 aiohttp.test_utils.TestClient.ws_connect -
+S docs/testing.rst:760 aiohttp.test_utils.make_mocked_coro - fields=return_value
+S docs/testing.rst:779 aiohttp.test_utils.unused_port -
+S docs/testing.rst:785 aiohttp.test_utils.loop_context -
+S docs/testing.rst:791 aiohttp.test_utils.setup_test_loop -
+S docs/testing.rst:812 aiohttp.test_utils.teardown_test_loop - fields=loop,loop
+S docs/tracing_reference.rst:187 aiohttp.TraceConfig - fields=trace_config_ctx_factory
+S docs/tracing_reference.rst:196 aiohttp.TraceConfig.trace_config_ctx - fields=trace_request_ctx
+S docs/tracing_reference.rst:341 aiohttp.TraceRequestStartParams -
+S docs/tracing_reference.rst:358 aiohttp.TraceRequestChunkSentParams -
+S docs/tracing_reference.rst:377 aiohttp.TraceResponseChunkReceivedParams -
+S docs/tracing_reference.rst:396 aiohttp.TraceRequestEndParams -
+S docs/tracing_reference.rst:417 aiohttp.TraceRequestExceptionParams -
+S docs/tracing_reference.rst:438 aiohttp.TraceRequestRedirectParams -
+S docs/tracing_reference.rst:459 aiohttp.TraceConnectionQueuedStartParams -
+S docs/tracing_reference.rst:466 aiohttp.TraceConnectionQueuedEndParams -
+S docs/tracing_reference.rst:473 aiohttp.TraceConnectionCreateStartParams -
+S docs/tracing_reference.rst:480 aiohttp.TraceConnectionCreateEndParams -
+S docs/tracing_reference.rst:487 aiohttp.TraceConnectionReuseconnParams -
+S docs/tracing_reference.rst:494 aiohttp.TraceDnsResolveHostStartParams -
+S docs/tracing_reference.rst:503 aiohttp.TraceDnsResolveHostEndParams -
+S docs/tracing_reference.rst:512 aiohttp.TraceDnsCacheHitParams -
+S docs/tracing_reference.rst:521 aiohttp.TraceDnsCacheMissParams -
+S docs/tracing_reference.rst:530 aiohttp.TraceRequestHeadersSentParams -
+S docs/web_reference.rst:26 aiohttp.web.BaseRequest -
+S docs/web_reference.rst:398 aiohttp.web.BaseRequest.clone - fields=method,rel_url,headers
+S docs/web_reference.rst:415 aiohttp.web.BaseRequest.get_extra_info - fields=name,default
+S docs/web_reference.rst:429 aiohttp.web.BaseRequest.read -
+S docs/web_reference.rst:439 aiohttp.web.BaseRequest.text -
+S docs/web_reference.rst:452 aiohttp.web.BaseRequest.json - fields=loads
+S docs/web_reference.rst:475 aiohttp.web.BaseRequest.multipart -
+S docs/web_reference.rst:501 aiohttp.web.BaseRequest.post -
+S docs/web_reference.rst:524 aiohttp.web.BaseRequest.release -
+S docs/web_reference.rst:537 aiohttp.web.Request -
+S docs/web_reference.rst:581 aiohttp.web.RequestKey -
+S docs/web_reference.rst:631 aiohttp.web.StreamResponse - fields=status,reason
+S docs/web_reference.rst:678 aiohttp.web.StreamResponse.set_status -
+S docs/web_reference.rst:690 aiohttp.web.StreamResponse.force_close -
+S docs/web_reference.rst:703 aiohttp.web.StreamResponse.enable_compression -
+S docs/web_reference.rst:729 aiohttp.web.StreamResponse.enable_chunked_encoding -
+S docs/web_reference.rst:760 aiohttp.web.StreamResponse.set_cookie - fields=name,value,expires,domain,max_age,path,secure,httponly,version,samesite,partitioned
+S docs/web_reference.rst:827 aiohttp.web.StreamResponse.del_cookie - fields=name,domain,path
+S docs/web_reference.rst:874 aiohttp.web.StreamResponse.prepare - fields=request
+S docs/web_reference.rst:887 aiohttp.web.StreamResponse.write -
+S docs/web_reference.rst:903 aiohttp.web.StreamResponse.write_eof -
+S docs/web_reference.rst:916 aiohttp.web.Response - fields=body,status,headers,text,content_type,charset,zlib_executor_size,zlib_executor
+S docs/web_reference.rst:969 aiohttp.web.FileResponse - fields=path,chunk_size,status,reason,headers
+S docs/web_reference.rst:994 aiohttp.web.WebSocketResponse - fields=autoping,heartbeat,timeout,receive_timeout,compress,max_msg_size,autoclose,writer_limit,decode_text
+S docs/web_reference.rst:1079 aiohttp.web.WebSocketResponse.prepare - fields=request
+S docs/web_reference.rst:1090 aiohttp.web.WebSocketResponse.can_prepare - fields=request
+S docs/web_reference.rst:1136 aiohttp.web.WebSocketResponse.get_extra_info - fields=name,default
+S docs/web_reference.rst:1148 aiohttp.web.WebSocketResponse.exception -
+S docs/web_reference.rst:1152 aiohttp.web.WebSocketResponse.ping - fields=message
+S docs/web_reference.rst:1169 aiohttp.web.WebSocketResponse.pong - fields=message
+S docs/web_reference.rst:1186 aiohttp.web.WebSocketResponse.send_str - fields=data,compress
+S docs/web_reference.rst:1208 aiohttp.web.WebSocketResponse.send_bytes - fields=data,compress
+S docs/web_reference.rst:1231 aiohttp.web.WebSocketResponse.send_json - fields=data,compress,dumps
+S docs/web_reference.rst:1259 aiohttp.web.WebSocketResponse.send_json_bytes - fields=data,compress,dumps
+S docs/web_reference.rst:1280 aiohttp.web.WebSocketResponse.send_frame - fields=message,opcode,compress
+S docs/web_reference.rst:1310 aiohttp.web.WebSocketResponse.close - fields=code,message,drain
+S docs/web_reference.rst:1328 aiohttp.web.WebSocketResponse.receive - fields=timeout
+S docs/web_reference.rst:1356 aiohttp.web.WebSocketResponse.receive_str - fields=timeout
+S docs/web_reference.rst:1376 aiohttp.web.WebSocketResponse.receive_bytes - fields=timeout
+S docs/web_reference.rst:1397 aiohttp.web.WebSocketResponse.receive_json - fields=loads,timeout
+S docs/web_reference.rst:1426 aiohttp.web.WebSocketReady -
+S docs/web_reference.rst:1449 aiohttp.web.json_response -
+S docs/web_reference.rst:1463 aiohttp.web.HTTPException - fields=headers,headers,reason,text,content_type
+S docs/web_reference.rst:1493 aiohttp.web.json_bytes_response -
+S docs/web_reference.rst:1505 aiohttp.web.ResponseKey -
+S docs/web_reference.rst:1521 aiohttp.web.Application - fields=logger,router,middlewares,handler_args,client_max_size,client_max_fields,loop,debug
+S docs/web_reference.rst:1708 aiohttp.web.Application.add_subapp - fields=prefix,subapp
+S docs/web_reference.rst:1721 aiohttp.web.Application.add_domain - fields=domain,subapp
+S docs/web_reference.rst:1744 aiohttp.web.Application.add_routes -
+S docs/web_reference.rst:1764 aiohttp.web.Application.make_handler - fields=loop,tcp_keepalive,keepalive_timeout,logger,access_log,access_log_class,access_log_format,max_line_size,max_headers,max_field_size,lingering_time
+S docs/web_reference.rst:1817 aiohttp.web.Application.startup -
+S docs/web_reference.rst:1826 aiohttp.web.Application.shutdown -
+S docs/web_reference.rst:1835 aiohttp.web.Application.cleanup -
+S docs/web_reference.rst:1861 aiohttp.web.AppKey - fields=name,t
+S docs/web_reference.rst:1876 aiohttp.web.Server -
+S docs/web_reference.rst:1892 aiohttp.web.Server.shutdown -
+S docs/web_reference.rst:1899 aiohttp.web.UrlDispatcher -
+S docs/web_reference.rst:1926 aiohttp.web.UrlDispatcher.add_resource - fields=path,name
+S docs/web_reference.rst:1941 aiohttp.web.UrlDispatcher.add_route - fields=method,path,handler,name,expect_handler
+S docs/web_reference.rst:1971 aiohttp.web.UrlDispatcher.add_routes -
+S docs/web_reference.rst:1987 aiohttp.web.UrlDispatcher.add_get -
+S docs/web_reference.rst:2000 aiohttp.web.UrlDispatcher.add_post -
+S docs/web_reference.rst:2007 aiohttp.web.UrlDispatcher.add_head -
+S docs/web_reference.rst:2012 aiohttp.web.UrlDispatcher.add_put -
+S docs/web_reference.rst:2017 aiohttp.web.UrlDispatcher.add_patch -
+S docs/web_reference.rst:2022 aiohttp.web.UrlDispatcher.add_delete -
+S docs/web_reference.rst:2027 aiohttp.web.UrlDispatcher.add_view -
+S docs/web_reference.rst:2034 aiohttp.web.UrlDispatcher.add_static - fields=prefix,path,name,expect_handler,chunk_size,show_index,follow_symlinks,append_version
+S docs/web_reference.rst:2103 aiohttp.web.UrlDispatcher.resolve -
+S docs/web_reference.rst:2126 aiohttp.web.UrlDispatcher.resources -
+S docs/web_reference.rst:2145 aiohttp.web.UrlDispatcher.routes -
+S docs/web_reference.rst:2149 aiohttp.web.UrlDispatcher.named_resources -
+S docs/web_reference.rst:2240 aiohttp.web.AbstractResource -
+S docs/web_reference.rst:2261 aiohttp.web.AbstractResource.resolve -
+S docs/web_reference.rst:2276 aiohttp.web.AbstractResource.get_info -
+S docs/web_reference.rst:2282 aiohttp.web.AbstractResource.url_for -
+S docs/web_reference.rst:2292 aiohttp.web.Resource -
+S docs/web_reference.rst:2297 aiohttp.web.Resource.add_route - fields=method,handler,expect_handler
+S docs/web_reference.rst:2318 aiohttp.web.PlainResource -
+S docs/web_reference.rst:2332 aiohttp.web.PlainResource.url_for -
+S docs/web_reference.rst:2337 aiohttp.web.DynamicResource -
+S docs/web_reference.rst:2353 aiohttp.web.DynamicResource.url_for - fields=params
+S docs/web_reference.rst:2363 aiohttp.web.StaticResource -
+S docs/web_reference.rst:2377 aiohttp.web.StaticResource.url_for - fields=filename,append_version
+S docs/web_reference.rst:2399 aiohttp.web.PrefixedSubAppResource -
+S docs/web_reference.rst:2412 aiohttp.web.PrefixedSubAppResource.url_for -
+S docs/web_reference.rst:2437 aiohttp.web.AbstractRoute -
+S docs/web_reference.rst:2458 aiohttp.web.AbstractRoute.url_for -
+S docs/web_reference.rst:2464 aiohttp.web.AbstractRoute.handle_expect_header -
+S docs/web_reference.rst:2469 aiohttp.web.ResourceRoute -
+S docs/web_reference.rst:2474 aiohttp.web.SystemRoute -
+S docs/web_reference.rst:2515 aiohttp.web.AbstractRouteDef -
+S docs/web_reference.rst:2523 aiohttp.web.AbstractRouteDef.register -
+S docs/web_reference.rst:2537 aiohttp.web.RouteDef -
+S docs/web_reference.rst:2568 aiohttp.web.StaticDef -
+S docs/web_reference.rst:2593 aiohttp.web.get -
+S docs/web_reference.rst:2601 aiohttp.web.post -
+S docs/web_reference.rst:2608 aiohttp.web.head -
+S docs/web_reference.rst:2615 aiohttp.web.put -
+S docs/web_reference.rst:2622 aiohttp.web.patch -
+S docs/web_reference.rst:2629 aiohttp.web.delete -
+S docs/web_reference.rst:2636 aiohttp.web.view -
+S docs/web_reference.rst:2643 aiohttp.web.static -
+S docs/web_reference.rst:2655 aiohttp.web.route -
+S docs/web_reference.rst:2696 aiohttp.web.RouteTableDef -
+S docs/web_reference.rst:2753 aiohttp.web.RouteTableDef.static -
+S docs/web_reference.rst:2786 aiohttp.web.UrlMappingMatchInfo -
+S docs/web_reference.rst:2807 aiohttp.web.View - fields=request
+S docs/web_reference.rst:2871 aiohttp.web.BaseRunner -
+S docs/web_reference.rst:2895 aiohttp.web.BaseRunner.setup -
+S docs/web_reference.rst:2900 aiohttp.web.BaseRunner.cleanup -
+S docs/web_reference.rst:2906 aiohttp.web.AppRunner - fields=app,handle_signals,kwargs,tcp_keepalive,keepalive_timeout,logger,access_log,access_log_class,access_log_format,max_line_size,max_field_size,max_headers,lingering_time,read_bufsize,auto_decompress
+S docs/web_reference.rst:2967 aiohttp.web.AppRunner.setup -
+S docs/web_reference.rst:2974 aiohttp.web.AppRunner.cleanup -
+S docs/web_reference.rst:2983 aiohttp.web.ServerRunner - fields=web_server,handle_signals,kwargs
+S docs/web_reference.rst:3005 aiohttp.web.BaseSite -
+S docs/web_reference.rst:3014 aiohttp.web.BaseSite.start -
+S docs/web_reference.rst:3019 aiohttp.web.BaseSite.stop -
+S docs/web_reference.rst:3025 aiohttp.web.TCPSite - fields=runner,host,port,shutdown_timeout,ssl_context,backlog,reuse_address,reuse_port
+S docs/web_reference.rst:3072 aiohttp.web.UnixSite - fields=runner,path,shutdown_timeout,ssl_context,backlog
+S docs/web_reference.rst:3097 aiohttp.web.NamedPipeSite - fields=runner,path,shutdown_timeout
+S docs/web_reference.rst:3110 aiohttp.web.SockSite - fields=runner,sock,shutdown_timeout,ssl_context,backlog
+S docs/web_reference.rst:3135 aiohttp.web.GracefulExit -
+S docs/web_reference.rst:3148 aiohttp.web.FileField -
+S docs/web_reference.rst:3172 aiohttp.web.run_app - fields=app,host,port,path,sock,shutdown_timeout,keepalive_timeout,ssl_context,print,backlog,access_log_class,access_log,access_log_format,handle_signals,reuse_address,reuse_port,handler_cancellation,kwargs
+S docs/web_reference.rst:3323 aiohttp.web.ContentCoding -
+S docs/web_reference.rst:3343 aiohttp.web.normalize_path_middleware -
+S docs/websocket_utilities.rst:6 aiohttp.WSCloseCode -
+S docs/websocket_utilities.rst:95 aiohttp.WSMsgType -
+S docs/websocket_utilities.rst:135 aiohttp.WSMessage -
+S docs/websocket_utilities.rst:164 aiohttp.WSMessage.json - fields=loads
+F docs/abc.rst:146 SD004 aiohttp.abc.AbstractCookieJar.filter_cookies response_url | ':param response_url:' names no parameter; the real name is 'request_url'
+F docs/client_reference.rst:1195 SD001 aiohttp.BaseConnector.connect request | 'request' is not accepted as a keyword; the real name is 'req'
+F docs/client_reference.rst:1425 SD003 aiohttp.UnixConnector conn_timeout | no parameter named 'conn_timeout'
+F docs/client_reference.rst:2285 SD001 aiohttp.ETag name | 'name' is not accepted as a keyword; the real name is 'value'
+F docs/client_reference.rst:2637 SD004 aiohttp.CookieJar.filter_cookies response_url | ':param response_url:' names no parameter; the real name is 'request_url'
+F docs/client_reference.rst:2732 SD001 aiohttp.Fingerprint digest | 'digest' is not accepted as a keyword; the real name is 'fingerprint'
+F docs/client_reference.rst:2752 SD001 aiohttp.set_zlib_backend lib | 'lib' is not accepted as a keyword; the real name is 'new_zlib_backend'
+F docs/multipart_reference.rst:203 SD003 aiohttp.MultipartWriter close_boundary | no parameter named 'close_boundary'
+F docs/testing.rst:382 SD003 aiohttp.test_utils.make_mocked_request reader | no parameter named 'reader'
+F docs/testing.rst:634 SD001 aiohttp.test_utils.TestClient app_or_server | 'app_or_server' would go into **kwargs, leaving the required 'server' unset; the real name is 'server'
+F docs/web_reference.rst:1744 SD001 aiohttp.web.Application.add_routes routes_table | 'routes_table' is not accepted as a keyword; the real name is 'routes'
+F docs/web_reference.rst:1971 SD001 aiohttp.web.UrlDispatcher.add_routes routes_table | 'routes_table' is not accepted as a keyword; the real name is 'routes'
+N signatures 349
+N fields 457
+N checked 183
+N findings 12
+N unresolved 2
+N no-signature 2
+N unparsable 0
+N builtins 0
