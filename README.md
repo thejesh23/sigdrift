@@ -27,13 +27,12 @@ Doc/library/plistlib.rst:85: SD001 plistlib.loads: 'data' is not accepted as a k
 
 ## Install
 
-Not on PyPI yet. From a checkout:
-
 ```console
-pip install -e .
+pip install sigdrift
 ```
 
-Python 3.11 or later, no dependencies.
+Python 3.11 or later, no dependencies. Install it into the same environment as
+the package whose docs you are checking.
 
 ## Usage
 
