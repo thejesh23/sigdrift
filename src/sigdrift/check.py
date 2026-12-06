@@ -14,7 +14,7 @@ import inspect
 import types
 import warnings
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .params import DocParam, Kind, ParseError, parse_params
@@ -67,6 +67,10 @@ class Report:
     #: Resolved, but inspect.signature() has nothing to offer (some C callables).
     no_signature: list[DocSignature] = field(default_factory=list)
     unparsable: list[DocSignature] = field(default_factory=list)
+    #: Documented without a module and found only among Python's builtins.
+    #: Right for docs of builtins; a false match if the page belongs to a
+    #: package that defines the same name (set ``default_module`` then).
+    via_builtins: list[DocSignature] = field(default_factory=list)
 
 
 class _Unresolved(LookupError):
@@ -86,6 +90,8 @@ class Resolver:
         #: ``{"asyncio.loop": "asyncio.BaseEventLoop"}``.
         self.aliases = dict(aliases or {})
         self._modules: dict[str, types.ModuleType | None] = {}
+        #: Whether the last successful resolve() fell back to builtins.
+        self.last_via_builtins = False
 
     def _alias(self, dotted: str) -> str:
         for old, new in self.aliases.items():
@@ -137,9 +143,11 @@ class Resolver:
         candidates += [sig.qualname, f"builtins.{sig.qualname}"]
         for dotted in candidates:
             try:
-                return self._walk(self._alias(dotted))
+                found = self._walk(self._alias(dotted))
             except _Unresolved:
                 continue
+            self.last_via_builtins = not sig.module and dotted.startswith("builtins.")
+            return found
         raise _Unresolved(sig.fullname)
 
 
@@ -265,12 +273,16 @@ def check_signatures(
     select: Iterable[str] = DEFAULT_CODES,
     include_brackets: bool = False,
     resolver: Resolver | None = None,
+    default_module: str | None = None,
 ) -> Report:
     ignore = list(ignore)
     select = set(select)
     resolver = resolver or Resolver()
     report = Report()
     for sig in sigs:
+        # Pages that never declare their module document `default_module`.
+        if sig.module is None and default_module:
+            sig = replace(sig, module=default_module)
         if sig.params is None or IGNORE_ALL in sig.ignored or ignored(ignore, sig.fullname):
             continue
         try:
@@ -291,6 +303,8 @@ def check_signatures(
         except _Unresolved:
             report.unresolved.append(sig)
             continue
+        if resolver.last_via_builtins:
+            report.via_builtins.append(sig)
         if _lists_base_classes(obj, doc_params):
             continue
         real = real_signature(obj, parent, attr)
