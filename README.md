@@ -100,10 +100,17 @@ repos:
 
 ## Results on real projects
 
-| Project | Signatures checked | Findings | Notes |
+| Project | Signatures checked | Findings | Status |
 |---|---|---|---|
 | CPython docs (Nov 2026) | 3,187 | 185 | about 1 second; the Sphinx extension reports the same 185 |
-| psutil 7.2.2 | 26 | 2 | both already fixed on psutil's `master` |
+| cryptography 51.0.1 | 465 | 13, plus 14 where the Rust code differs from its own type stubs | [13 reported](https://github.com/pyca/cryptography/issues/16135) |
+| aiohttp 3.14.5 | 182 | 9 | [reported](https://github.com/aio-libs/aiohttp/issues/14604) |
+| h5py 3.16.0 | 51 | 9 | [reported](https://github.com/h5py/h5py/issues/3045) |
+| pyserial 3.5 | 40 | 5 | [reported](https://github.com/pyserial/pyserial/issues/897) |
+| psutil 7.2.2 | 26 | 2 | already fixed on psutil's `master` |
+
+In a scan of 16 popular projects, 10 had no findings, mostly because their API
+docs are generated from the code.
 
 Each of these CPython findings raises `TypeError` when called as documented:
 `inspect.signature(callable=)`, `asyncio.run(coro=)`, `plistlib.loads(data=)`,
