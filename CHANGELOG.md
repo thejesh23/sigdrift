@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-06)
 
 - MyST Markdown support: ```` ```{function} ```` and `:::{function}` fences,
   nested class fences, `{module}` / `{currentmodule}`, and `{eval-rst}` blocks.
