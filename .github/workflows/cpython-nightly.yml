@@ -45,13 +45,13 @@ jobs:
       - name: Run sigdrift with the new build
         working-directory: cpython
         run: |
-          # Exit status 1 means findings, which is expected; anything else is a crash.
-          status=0
+          # Exit status 1 means findings, but a crash exits with 1 too, so
+          # check that the output is complete JSON instead.
           PYTHONPATH="$GITHUB_WORKSPACE/sigdrift/src" ./python -m sigdrift Doc \
             --format json --select SD001,SD002,SD003,SD004 \
             --alias asyncio.loop=asyncio.SelectorEventLoop \
-            > "$GITHUB_WORKSPACE/today.json" || status=$?
-          [ "$status" -le 1 ]
+            > "$GITHUB_WORKSPACE/today.json" || true
+          python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$GITHUB_WORKSPACE/today.json"
 
       - name: Compare with the last run
         id: compare
