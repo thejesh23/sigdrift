@@ -47,3 +47,9 @@ def test_brackets_and_commas_inside_defaults():
 def test_ellipsis_and_annotations():
     assert [n for n, _, _ in kinds("obj, ...")] == ["obj"]
     assert [n for n, _, _ in kinds("a: int = 3, b")] == ["a", "b"]
+
+
+def test_lambda_default_keeps_its_commas():
+    # aiohttp documents fallback_charset_resolver=lambda r, b: "utf-8".
+    text = "response, resolver=lambda r, b: 'utf-8', *, strict=False"
+    assert [n for n, _, _ in kinds(text)] == ["response", "resolver", "strict"]

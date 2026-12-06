@@ -1,5 +1,8 @@
 """Callables whose real signatures the tests document right and wrong."""
 
+import inspect
+import types
+
 
 def loads(value, *, fmt=None):
     return value
@@ -37,3 +40,32 @@ class Widget:
 
 class Gadget(Widget):
     pass
+
+
+def charset(response, resolver=lambda r, b: "utf-8", *, strict=False):
+    return resolver(response, b"")
+
+
+def gather(*items):
+    return items
+
+
+class _CythonLike:
+    """Behaves like a Cython-compiled method: not a Python function, but it
+    still binds to instances and its signature starts with ``self``."""
+
+    def __init__(self, func):
+        self.func = func
+        self.__signature__ = inspect.signature(func)
+
+    def __call__(self, *args, **kwargs):
+        return self.func(*args, **kwargs)
+
+    def __get__(self, obj, owner=None):
+        return self if obj is None else types.MethodType(self, obj)
+
+
+class Store:
+    @_CythonLike
+    def put(self, name, value):
+        return name, value

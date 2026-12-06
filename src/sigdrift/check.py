@@ -143,7 +143,9 @@ class Resolver:
         raise _Unresolved(sig.fullname)
 
 
-def _is_unbound_method(obj: object, parent: object | None, attr: str) -> bool:
+def _is_unbound_method(
+    obj: object, parent: object | None, attr: str, first: inspect.Parameter | None = None
+) -> bool:
     """True when ``obj`` is looked up on a class and still expects ``self``."""
     if not isinstance(parent, type):
         return False
@@ -153,8 +155,17 @@ def _is_unbound_method(obj: object, parent: object | None, attr: str) -> bool:
         return False
     if isinstance(raw, (staticmethod, classmethod, types.ClassMethodDescriptorType)):
         return False
-    return inspect.isfunction(obj) or isinstance(
+    if inspect.isfunction(obj) or isinstance(
         obj, (types.MethodDescriptorType, types.WrapperDescriptorType)
+    ):
+        return True
+    # Other callables that bind like methods, such as Cython-compiled
+    # functions (h5py wraps its methods this way): trust a leading `self`.
+    return (
+        first is not None
+        and first.name == "self"
+        and not inspect.ismethod(obj)
+        and not isinstance(obj, type)
     )
 
 
@@ -166,7 +177,7 @@ def real_signature(obj: object, parent: object | None, attr: str) -> inspect.Sig
     params = list(sig.parameters.values())
     if (
         params
-        and _is_unbound_method(obj, parent, attr)
+        and _is_unbound_method(obj, parent, attr, params[0])
         and params[0].kind in (params[0].POSITIONAL_ONLY, params[0].POSITIONAL_OR_KEYWORD)
     ):
         sig = sig.replace(parameters=params[1:])
@@ -214,6 +225,10 @@ def _classify(
 ) -> tuple[str, str, str | None] | None:
     same = real.parameters.get(param.name)
     if same is None and _absorbed_by_var_positional(doc_params, param, real):
+        return None
+    # add_fields(fields) documenting def add_fields(self, *fields): the docs
+    # describe the positional arguments, not a keyword.
+    if same is not None and same.kind is same.VAR_POSITIONAL:
         return None
     if same is not None and same.kind is same.POSITIONAL_ONLY:
         return POSITIONAL_ONLY, f"'{param.name}' is positional-only, but the docs do not mark it with '/'", None
