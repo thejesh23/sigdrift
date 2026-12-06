@@ -1,3 +1,141 @@
 # sigdrift
 
-Work in progress.
+Find parameter names in hand-written Sphinx docs that the real function
+rejects as keywords.
+
+```rst
+.. function:: loads(data, *, fmt=None, dict_type=dict, aware_datetime=False)
+```
+
+```python
+>>> plistlib.loads(data=b"...")
+TypeError: loads() got an unexpected keyword argument 'data'
+```
+
+The docs say `data`; the code says `value`. Anyone who copies the name from
+the docs, including a code assistant, gets a `TypeError`. Docstring linters
+such as docsig and pylint's `docparams` don't see this, because the signature
+lives in an `.rst` file and not in a docstring. sigdrift reads those
+directives, imports what they describe and asks Python whether each
+documented keyword would bind.
+
+```console
+$ python -m sigdrift Doc/library/plistlib.rst
+Doc/library/plistlib.rst:85: SD001 plistlib.loads: 'data' is not accepted as a keyword; the real name is 'value'
+1 finding(s) in 5 checked signature(s); 0 unresolved, 0 without a signature
+```
+
+## Install
+
+Not on PyPI yet. From a checkout:
+
+```console
+pip install -e .
+```
+
+Python 3.11 or later, no dependencies.
+
+## Usage
+
+Run sigdrift **with the interpreter whose packages the docs describe**, since
+it imports them to read their real signatures:
+
+```console
+python -m sigdrift docs/                # folders are searched for *.rst
+python -m sigdrift docs/api.rst --format json
+python -m sigdrift docs/ --format github   # annotations in GitHub Actions
+```
+
+It exits 1 when there are findings, so it can gate CI. A
+[pre-commit](https://pre-commit.com) hook is included (`id: sigdrift`).
+
+| Code | Meaning | Default |
+|---|---|---|
+| SD001 | The docs name a parameter that exists under another, keyword-passable name | on |
+| SD002 | The docs imply a keyword, but the real parameter is positional-only and the docs don't show `/` | off |
+| SD003 | The docs name a parameter the callable does not have | on |
+
+SD002 is opt-in (`--select SD001,SD002,SD003`): many C functions are
+positional-only and their docs predate the `/` notation, so it is a much
+larger, separate cleanup.
+
+### Options and configuration
+
+```toml
+[tool.sigdrift]
+paths = ["Doc"]
+select = ["SD001", "SD003"]
+# fnmatch patterns over "module.name" or "module.name:param"
+ignore = [
+    "urllib.parse.urlsplit:urlstring",   # name chosen on purpose
+    "decimal.*",
+]
+include-brackets = false     # also check old-style [optional] parameters
+skip-modules = ["myapp.gui"] # never import these
+aliases = { "asyncio.loop" = "asyncio.SelectorEventLoop" }  # doc-only names
+```
+
+Each setting has a command-line flag: `--select`, `--ignore`, `--include-brackets`,
+`--skip-module`, `--alias OLD=NEW`, `--config`. Use `-v` to list what could not
+be checked.
+
+## How it works
+
+1. Each `function`, `method`, `class`, `exception`, `classmethod`,
+   `staticmethod` and coroutine directive is read along with its signature
+   lines, tracking `module` / `currentmodule` and nested classes.
+2. The documented parameter list is parsed, including `/`, `*`, defaults that
+   contain commas, and the old `foo(a[, b])` bracket notation.
+3. The documented name is imported, and every parameter the docs present as
+   passable by keyword is tested with
+   `inspect.signature(obj).bind_partial(name=...)`. Nothing is called.
+
+It stays quiet when the docs are describing positions rather than keywords:
+parameters absorbed by a real `*args`, bracketed parameters (unless
+`--include-brackets`), a leading `self`/`cls`, and `.. class:: Name(Base)`
+directives that list base classes.
+
+Limits:
+
+- Importing a module runs its import-time code. Use `skip-modules` for anything
+  with side effects. `antigravity` and `this` are skipped by default.
+- Names that don't import on this machine (platform-only modules, missing C
+  extensions) are reported as *unresolved* and never guessed. A missing `lzma`
+  is not silently replaced by `builtins.open`.
+- Some C callables have no introspectable signature; those are counted, not
+  checked.
+- Not every finding is a bug. Sometimes a descriptive name is chosen on purpose
+  (CPython's `urlsplit(urlstring)` signals "str or bytes"). Check the history,
+  then add an `ignore` entry.
+
+## Case study: CPython's documentation
+
+Run against `Doc/` from a CPython main checkout of November 2026 (plus one
+docs commit fixing the `email.utils` names), with the interpreter built from
+the same commit:
+
+| | |
+|---|---|
+| `.rst` files / callable signatures found | 576 / 7,862 |
+| Signatures checked | 3,187 |
+| Findings (SD001 + SD003) | 185 (181 + 4), in 162 callables across 63 files |
+| Additional SD002 (positional-only without `/`) | 540 |
+| Run time | about 1 second |
+
+Examples, each confirmed to raise `TypeError` when called as documented:
+`inspect.signature(callable=)`, `asyncio.run(coro=)`,
+`plistlib.loads(data=)`, `logging.makeLogRecord(attrdict=)`,
+`urllib.parse.urlunsplit(parts=)`, `unittest.TestCase.assertIs(first=, second=)`.
+
+A few are deliberate, like `copy.copy(obj)` and `urlsplit(urlstring)`, and
+belong in an `ignore` list rather than a docs change.
+
+## Roadmap
+
+- A Sphinx extension that emits these as build warnings
+- An inline ignore comment next to the directive
+- MyST Markdown directives
+
+## License
+
+MIT
