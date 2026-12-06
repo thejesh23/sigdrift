@@ -209,7 +209,7 @@ sigdrift's mistakes became the bugs listed below.
   recall test, fixed in 0.7.0.
 
 Found by explaining every CPython name missing from its inventory, and fixed
-after 0.7.0:
+in 0.7.1:
 
 - A directive's own `:module:` option was ignored, so
   `.. function:: find_library(name)` with `:module: ctypes.util` was read as
