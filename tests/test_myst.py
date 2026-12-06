@@ -157,3 +157,8 @@ def test_param_fields_in_a_directive_body():
     assert [(f.line, f.name) for f in widget.fields] == [(7, "size"), (8, "colour")]
     assert widget.overloads == ("size",)
     assert [(f.line, f.name) for f in resize.fields] == [(11, "width")]
+
+
+def test_decorator_option_is_skipped():
+    text = "```{function} hookimpl()\n:decorator:\n```\n\n```{function} plain(x)\n```\n"
+    assert [s.qualname for s in parse_myst(Path("x.md"), text)] == ["plain"]
