@@ -143,19 +143,18 @@ Add this to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v0.3.0
+    rev: v0.3.1
     hooks:
       - id: sigdrift
         args: [docs/]
-        # Run when code changes too: renaming a parameter is when docs drift.
-        files: \.(py|rst|md)$
 ```
 
 The hook runs `sigdrift` from your own environment (`language: system`), so
 your package and sigdrift must both be installed where you run pre-commit
 (`pip install -e . sigdrift pre-commit`). Drop `args` if `[tool.sigdrift]`
-sets `paths`. The `files` line is only needed with `rev: v0.3.0`; later
-releases run on Python, RST and Markdown changes by default.
+sets `paths`. The hook runs whenever Python, RST or Markdown files change,
+so a parameter renamed in code is caught as well as an edit to the docs.
+(With `rev: v0.3.0`, add `files: \.(py|rst|md)$` to get the same.)
 
 ### In GitHub Actions
 
