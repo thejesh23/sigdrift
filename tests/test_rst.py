@@ -272,3 +272,61 @@ def test_param_fields_go_to_the_first_signature_of_a_directive():
     assert [f.name for f in first.fields] == ["width"]
     assert first.overloads == ("value", "value, width")
     assert second.fields == ()
+
+
+def test_directives_in_list_items_and_table_cells():
+    # llvmlite writes `* .. function::`; CPython's math and ctypes docs put
+    # directives in list-table cells.
+    text = dedent(
+        """\
+        .. module:: pkg
+
+        * .. function:: add_symbol(name, address)
+
+             Register a symbol.
+
+             :param name: The name.
+
+        #. .. function:: numbered(x)
+
+        .. list-table::
+
+           * - .. function:: comb(n, k)
+                  :no-typesetting:
+
+             - Alias of :func:`math.integer.comb`.
+
+           * - .. class:: Widget(size)
+
+                  .. method:: resize(w, h)
+
+        * Plain item text, not a directive: .. function:: nope(x)
+        """
+    )
+    sigs = parse_rst(Path("x.rst"), text)
+    assert [(s.line, s.module, s.qualname, s.params) for s in sigs] == [
+        (3, "pkg", "add_symbol", "name, address"),
+        (9, "pkg", "numbered", "x"),
+        (13, "pkg", "comb", "n, k"),
+        (18, "pkg", "Widget", "size"),
+        (20, "pkg", "Widget.resize", "w, h"),
+    ]
+    assert [f.name for f in sigs[0].fields] == ["name"]
+
+
+def test_list_item_after_a_class_is_not_inside_it():
+    # llvmlite: an unindented bullet after `.. class::` is outside the class.
+    text = dedent(
+        """\
+        .. module:: pkg
+
+        .. class:: Ref
+
+        * .. function:: create(x)
+
+        .. class:: Other
+
+           * .. method:: inside(y)
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["Ref", "create", "Other", "Other.inside"]
