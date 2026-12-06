@@ -33,6 +33,13 @@ CLASS_DIRECTIVES = frozenset({"class", "exception"})
 
 _DIRECTIVE = re.compile(r"^(?P<indent>\s*)\.\.\s+(?:py:)?(?P<name>[a-z]+)::\s*(?P<arg>.*)$")
 _OPTION = re.compile(r"^\s*:[\w-]+:")
+# An RST comment (Sphinx never renders it) placed just above a directive:
+#   .. sigdrift: ignore                  -> skip the whole signature
+#   .. sigdrift: ignore urlstring, parts -> skip only these parameters
+_IGNORE = re.compile(r"^\s*\.\.\s+sigdrift:\s*ignore\b(?P<params>.*)$")
+
+#: Marker in DocSignature.ignored meaning "every parameter".
+IGNORE_ALL = "*"
 
 
 @dataclass(frozen=True)
@@ -47,6 +54,8 @@ class DocSignature:
     qualname: str
     #: Text between the outer parentheses, or None when no parentheses were written.
     params: str | None
+    #: Parameters silenced by a ``.. sigdrift: ignore`` comment; IGNORE_ALL for all.
+    ignored: frozenset[str] = frozenset()
 
     @property
     def fullname(self) -> str:
@@ -116,11 +125,21 @@ def parse_rst(path: Path, text: str | None = None) -> list[DocSignature]:
     # Stack of (indent, class qualname) for nested method directives.
     scopes: list[tuple[int, str]] = []
     found: list[DocSignature] = []
+    # Set by a `.. sigdrift: ignore` comment; applies to the next directive only.
+    pending_ignore: frozenset[str] = frozenset()
 
     for idx, line in enumerate(lines):
+        ignore = _IGNORE.match(line)
+        if ignore:
+            names = [n for n in re.split(r"[\s,]+", ignore["params"]) if n]
+            pending_ignore = frozenset(names or [IGNORE_ALL])
+            continue
         match = _DIRECTIVE.match(line)
         if not match:
+            if line.strip():
+                pending_ignore = frozenset()
             continue
+        ignored, pending_ignore = pending_ignore, frozenset()
         indent = len(match["indent"].expandtabs())
         name, arg = match["name"], match["arg"]
         while scopes and scopes[-1][0] >= indent:
@@ -143,7 +162,7 @@ def parse_rst(path: Path, text: str | None = None) -> list[DocSignature]:
             if scopes and "." not in qualname:
                 qualname = f"{scopes[-1][1]}.{qualname}"
             class_name = class_name or qualname
-            found.append(DocSignature(path, lineno, name, module, qualname, params))
+            found.append(DocSignature(path, lineno, name, module, qualname, params, ignored))
 
         if name in CLASS_DIRECTIVES and class_name:
             scopes.append((indent, class_name))
