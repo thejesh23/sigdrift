@@ -38,6 +38,12 @@ class ParseError(ValueError):
     pass
 
 
+def _in_lambda_params(default: str) -> bool:
+    """True inside ``lambda a, b`` before its ``:``, where commas aren't separators."""
+    default = default.lstrip()
+    return default.startswith("lambda") and ":" not in default
+
+
 def _split_params(text: str) -> list[tuple[str, bool]]:
     """Split on top-level commas; return (raw param, inside brackets) pairs.
 
@@ -80,7 +86,7 @@ def _split_params(text: str) -> list[tuple[str, bool]]:
         elif ch == "]":
             level = max(level - 1, 0)
             continue
-        elif ch == "," and not depth:
+        elif ch == "," and not depth and not _in_lambda_params("".join(default_text)):
             flush()
             continue
         elif ch == "=" and not depth and not in_default:
