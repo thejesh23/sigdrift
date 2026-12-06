@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 (2026-12-06)
+
+- Shorter README; the full settings and details are in
+  [docs/reference.md](https://github.com/thejesh23/sigdrift/blob/main/docs/reference.md).
+- The Python-version badge refreshes hourly.
+
+No code changes.
+
 ## 0.4.0 (2026-12-06)
 
 - Baselines, for adopting sigdrift on a project that already has findings:
