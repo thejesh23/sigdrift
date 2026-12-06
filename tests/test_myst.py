@@ -136,3 +136,24 @@ def test_module_option_overrides_the_current_module():
         ("multiprocessing.Pipe", ""),
         ("ctypes.CDLL", "ctypes"),
     ]
+
+
+def test_param_fields_in_a_directive_body():
+    text = """```{module} pkg
+```
+
+::::{class} Widget(size)
+:module: pkg
+
+:param size: How big.
+:param colour: Not in the signature.
+
+:::{method} resize(width)
+:param width: Belongs to resize.
+:::
+::::
+"""
+    widget, resize = parse_myst(Path("x.md"), text)
+    assert [(f.line, f.name) for f in widget.fields] == [(7, "size"), (8, "colour")]
+    assert widget.overloads == ("size",)
+    assert [(f.line, f.name) for f in resize.fields] == [(11, "width")]

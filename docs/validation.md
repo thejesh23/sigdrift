@@ -7,10 +7,11 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 
 | Check | What it would catch | Result |
 |---|---|---|
-| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 90 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
+| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 112 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
 | [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,129 of 11,496 names (96.8%) on 42 projects plus CPython; every gap explained |
 | [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 7,989 of 7,989 agree |
 | [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
+| [`:param` fields (SD004)](#param-fields-sd004) | Stale `:param` names, as in a half-done rename | 3,283 fields on 42 projects plus CPython: 19 findings, 15 real; the 4 others are Sphinx's test fixtures. SD001 to SD003 output unchanged on every project |
 | [Findings confirmed by calling](#findings-confirmed-by-calling) | False alarms | Every finding filed upstream raised `TypeError` when called as documented |
 | [Playground](https://github.com/thejesh23/sigdrift-playground) | Broken setups | 13 scenarios run end to end: command line, MyST, baselines, pre-commit, Sphinx `-W` and GitHub Actions |
 
@@ -174,6 +175,55 @@ projects, each proved by calling it as documented: aiohttp
 `TestClient(app_or_server)`, distlib `DirectoryLocator(base_dir)` and eventlet
 `import_patched(modulename)`. It added no false positives.
 
+## `:param` fields (SD004)
+
+SD004 came from a maintainer's review: [pyca/cryptography#16136](https://github.com/pyca/cryptography/pull/16136)
+renamed `scts` to `signed_certificate_timestamps` in two signatures but left
+`:param list scts:` under them. Nothing in SD001 to SD003 reads fields.
+
+It was run on the same 42 projects and CPython (`tools/fields.py`). They have
+3,283 parameter fields (315 in CPython). 19 findings:
+
+| Project | Where | Field | Code says | Checked against |
+|---|---|---|---|---|
+| CPython | library/dbm.rst | `dbm.dumb.open`: `:type database:` | `filename` | code |
+| aiohttp | abc.rst, client_reference.rst | `filter_cookies`: `:param response_url:` (twice) | `request_url` | code |
+| Pillow | PIL.rst | `iTXt.__new__`: `:param value:` | `text`; `iTXt(value=...)` raises `TypeError` | code |
+| cryptography | symmetric-encryption.rst | `reset_nonce`: `:type data:` | `nonce` | code |
+| distlib | reference.rst | `PackageIndex`: `:param mirror_host:` | no such parameter | code |
+| distlib | reference.rst | `upload_file`: `:param file_name:` | `filename` | code |
+| moderngl | context.rst | `Context.texture`, `texture_cube`: `:param internal_format:` | missing from the signature line | docs |
+| moderngl | texture.rst | `Texture.bind_to_image`: `:param texture:` | not in the signature line | docs |
+| moderngl | vertex_array.rst | `VertexArray.bind`: `:param location:`, `:param format:` | `attribute`, `fmt` in the signature line | docs |
+| pycryptodome | hash/md5.rst, hash/sha1.rst | `update(msg)`: `:type param:` | `msg` | docs |
+| pyro5 | servercode.rst | `serve`: `:type ns:` | `use_ns` | docs |
+| Sphinx | tests/roots/ (4) | test fixtures, not API | | docs |
+
+"Checked against code" means the object was imported and the name compared
+with its real signature; every one was confirmed. "Docs" means the object
+couldn't be imported here (moderngl needs OpenGL; the others are pages without
+a module), so the field was compared with the signature line above it, and the
+two disagree.
+
+The first run on the 42 projects had 25 findings. Reading them led to three
+rules, each with a test, which brought it to 18:
+
+- A positional-only parameter's name isn't part of the API, so a field may
+  call it anything (pygame's `get_device(object, /)` documented as
+  `:param int index:`).
+- Without the code, a signature written with `...` is open-ended, and a name
+  anywhere in the signature text counts, even if parsing a loose signature
+  such as `serve(objects [host=None, ...])` lost it (pyro5, moderngl).
+- Suggestions skip `cls` (Pillow's `__new__`).
+
+The cost of the `...` rule: moderngl's `vertex_array` documents
+`:param skip_errors:` but writes a default as `...`, so that field is not
+checked.
+
+To confirm SD004 changed nothing else, SD001 to SD003 were run on every
+project with the 0.7.1 code and with the new code: the same findings, line for
+line, and the same checked and unresolved counts.
+
 ## Findings confirmed by calling
 
 A finding is only as good as the bug behind it. Before anything was reported
@@ -231,6 +281,12 @@ $ python tools/validate.py aiohttp path/to/aiohttp out.json \
 Run it with the Python environment that has the project and sigdrift
 installed. `--inventory` also takes a local `objects.inv` file. Set
 `SIGDRIFT_SRC=/path/to/sigdrift/src` to test an unreleased checkout.
+
+For SD004, run `tools/fields.py` the same way:
+
+```console
+$ python tools/fields.py aiohttp path/to/aiohttp out.json
+```
 
 For recall, list the pull requests as `number<TAB>state<TAB>title` lines and
 run, with `gh` signed in:

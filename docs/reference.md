@@ -23,10 +23,35 @@ way to run sigdrift, every setting, and how it decides.
 | SD001 | The parameter exists, but under a different name | on |
 | SD002 | The parameter is positional-only, but the docs don't show `/` | off |
 | SD003 | The callable has no such parameter | on |
+| SD004 | A `:param` field names a parameter the callable doesn't have | on |
 
 SD002 is off by default: many C functions are positional-only and their docs
 predate the `/` notation, which makes it a much larger, separate cleanup.
-Turn it on with `--select SD001,SD002,SD003`.
+Turn it on with `--select SD001,SD002,SD003,SD004`.
+
+SD004 reads the fields in a directive's body: `:param name:`,
+`:param type name:`, `:type name:`, `:keyword name:` and Sphinx's other
+spellings (`arg`, `argument`, `kwarg`, `kwparam`, `parameter`, `paramtype`).
+It catches the half-done rename, where the signature line was fixed and its
+`:param` was not:
+
+```rst
+.. function:: loads(value, *, fmt=None)
+
+   :param bytes data: The input.
+```
+
+```console
+docs/api.rst:5: SD004 mypkg.loads: ':param data:' names no parameter; the real name is 'value'
+```
+
+A name the signature line also documents is left to SD001 and SD003, so each
+mistake is reported once. Fields are fine on callables that take `*args` or
+`**kwargs` (they often describe what those take), and for positional-only
+parameters, whose names aren't part of the API. When the object can't be
+imported, a field is still reported if the documented signature has no
+`*args`, `**kwargs` or `...` and never mentions the name: the docs then
+disagree with themselves.
 
 The summary line also counts two kinds of signatures it could not check:
 
@@ -145,7 +170,7 @@ Settings go in `pyproject.toml`:
 ```toml
 [tool.sigdrift]
 paths = ["docs"]
-select = ["SD001", "SD003"]
+select = ["SD001", "SD003", "SD004"]
 # Patterns (fnmatch) over "module.name" or "module.name:param".
 ignore = [
     "mypkg.loads:data",   # documented name chosen on purpose
@@ -185,7 +210,8 @@ Sphinx doesn't render comments.
 ```
 
 In MyST, write `% sigdrift: ignore data` or `<!-- sigdrift: ignore data -->`.
-With no names, the comment skips the whole signature. It applies only to the
+The names cover the directive's `:param` fields too. With no names, the
+comment skips the whole signature. It applies only to the
 directive right after it.
 
 ## Command-line options
@@ -223,6 +249,9 @@ and 0 when there are none.
    is called. A name that binds only because of `**kwargs` is still reported
    when the parameter at its position is required and named differently, as
    with `assertRaises(exception)` for `(expected_exception, *args, **kwargs)`.
+4. It reads the `:param` fields at the top level of each directive's body
+   (not those of nested directives) and checks each name against the same
+   real signature (SD004).
 
 It stays quiet where the docs describe positions rather than keywords:
 parameters taken by a real `*args`, bracketed parameters (unless

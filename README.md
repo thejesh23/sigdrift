@@ -62,6 +62,7 @@ deliberate, put `.. sigdrift: ignore data` on the line above the directive.
 | SD001 | The parameter exists, but under a different name | on |
 | SD002 | The parameter is positional-only, but the docs don't show `/` | off |
 | SD003 | The callable has no such parameter | on |
+| SD004 | A `:param` field names a parameter the callable doesn't have | on |
 
 ## Already have many findings?
 

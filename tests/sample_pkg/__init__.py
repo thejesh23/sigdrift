@@ -105,3 +105,10 @@ class Case:
 
     def pick(self, key, /, **kwargs):
         return key, kwargs
+
+
+class Token(str):
+    """A str subclass built in ``__new__``, like Pillow's ``iTXt``."""
+
+    def __new__(cls, text, lang=None):
+        return super().__new__(cls, text)

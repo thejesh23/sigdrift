@@ -114,3 +114,14 @@ def test_default_module_from_config(tmp_path, monkeypatch, capsys):
     (tmp_path / "pyproject.toml").write_text('[tool.sigdrift]\ndefault-module = "sample_pkg"\n')
     assert main([str(tmp_path / "api.rst")]) == 1
     assert "SD001 sample_pkg.loads: 'data'" in capsys.readouterr().out
+
+
+def test_sd004_is_on_by_default(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)  # no stray pyproject.toml
+    doc = tmp_path / "api.rst"
+    doc.write_text(
+        ".. module:: sample_pkg\n\n.. function:: loads(value, *, fmt=None)\n\n   :param bytes data: The input.\n"
+    )
+    assert main([str(doc)]) == 1
+    out = capsys.readouterr().out
+    assert f"{doc}:5: SD004 sample_pkg.loads: ':param data:' names no parameter; the real name is 'value'" in out

@@ -18,15 +18,17 @@ Plain code fences are skipped, so examples inside them are never read.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .rst import (
     CALLABLE_DIRECTIVES,
     CLASS_DIRECTIVES,
     IGNORE_ALL,
+    DocField,
     DocSignature,
     _split_signature,
+    parse_field,
     parse_rst,
 )
 
@@ -56,6 +58,10 @@ class _Fence:
     module: str | None = None
     start: int = 0  # index of the opening line
     content: list[str] = field(default_factory=list)
+    #: Index in ``found`` of the signature this directive documents.
+    sig_index: int | None = None
+    #: Parameter fields (``:param x:``) in this directive's own body.
+    fields: list[DocField] = field(default_factory=list)
 
 
 def _closes(line: str, fence: _Fence) -> bool:
@@ -108,12 +114,18 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
             parse_rst(path, "\n".join(fence.content), module=module, line_offset=fence.start + 1)
         )
 
+    def close(fence: _Fence) -> None:
+        if fence.kind == "eval-rst":
+            flush_eval_rst(fence)
+        elif fence.sig_index is not None and fence.fields:
+            sig = found[fence.sig_index]
+            found[fence.sig_index] = replace(sig, fields=tuple(fence.fields), overloads=(sig.params,))
+
     for idx, line in enumerate(lines):
         top = stack[-1] if stack else None
         if top is not None and _closes(line, top):
             stack.pop()
-            if top.kind == "eval-rst":
-                flush_eval_rst(top)
+            close(top)
             pending_ignore = frozenset()
             continue
         if top is not None and top.kind != "markdown":
@@ -131,6 +143,12 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
         if not fence:
             if line.strip():
                 pending_ignore = frozenset()
+                # A field list item directly in a directive's body (MyST's
+                # fieldlist syntax), not in a nested fence.
+                if top is not None and top.sig_index is not None and line[:1] == ":":
+                    parsed = parse_field(line)
+                    if parsed:
+                        top.fields.append(DocField(idx + 1, *parsed))
             continue
 
         char, length = fence["fence"][0], len(fence["fence"])
@@ -153,6 +171,7 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
 
         class_name = None
         override = None
+        sig_index = None
         if name in CALLABLE_DIRECTIVES:
             split = _split_signature(arg)
             if split is not None:
@@ -166,13 +185,15 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
                     # `:module:` names this object's module; empty means its name is complete.
                     value = options["module"]
                     override = sig_module = "" if value in ("", "None") else value
+                sig_index = len(found)
                 found.append(DocSignature(path, idx + 1, name, sig_module, qualname, params, ignored))
                 if name in CLASS_DIRECTIVES:
                     class_name = qualname
-        stack.append(_Fence(char, length, "markdown", class_name=class_name, module=override))
+        stack.append(
+            _Fence(char, length, "markdown", class_name=class_name, module=override, sig_index=sig_index)
+        )
 
     # CommonMark closes unterminated fences at the end of the document.
-    for fence in stack:
-        if fence.kind == "eval-rst":
-            flush_eval_rst(fence)
+    for fence in reversed(stack):
+        close(fence)
     return found

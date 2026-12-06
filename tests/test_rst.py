@@ -228,3 +228,47 @@ def test_methods_nest_under_the_last_class_name_like_sphinx():
         "collections.abc.MutableSequence",
         "collections.abc.MutableSequence.index",
     ]
+
+
+def test_param_fields_in_the_directive_body():
+    text = """.. function:: f(a, b)
+
+   Some text with :param fake: inside a paragraph.
+
+   :param a: First.
+   :param list of str b: Second.
+   :type b: list
+   :keyword c: Third.
+   :param \\*args: Not a name.
+   :raises ValueError: Not a parameter.
+   :returns: Nothing.
+
+   Example::
+
+      :param inside_literal: Not a field.
+
+   .. method:: nested(x)
+
+      :param x: Belongs to nested.
+"""
+    outer, nested = parse_rst(Path("x.rst"), text)
+    assert [(f.line, f.kind, f.name) for f in outer.fields] == [
+        (5, "param", "a"),
+        (6, "param", "b"),
+        (7, "type", "b"),
+        (8, "keyword", "c"),
+    ]
+    assert outer.overloads == ("a, b",)
+    assert [f.name for f in nested.fields] == ["x"]
+
+
+def test_param_fields_go_to_the_first_signature_of_a_directive():
+    text = """.. function:: pack(value)
+              pack(value, width)
+
+   :param width: Only for the second form.
+"""
+    first, second = parse_rst(Path("x.rst"), text)
+    assert [f.name for f in first.fields] == ["width"]
+    assert first.overloads == ("value", "value, width")
+    assert second.fields == ()
