@@ -220,7 +220,9 @@ and 0 when there are none.
    old `foo(a[, b])` notation.
 3. It imports the documented object and tests each parameter the docs present
    as a keyword with `inspect.signature(obj).bind_partial(name=...)`. Nothing
-   is called.
+   is called. A name that binds only because of `**kwargs` is still reported
+   when the parameter at its position is required and named differently, as
+   with `assertRaises(exception)` for `(expected_exception, *args, **kwargs)`.
 
 It stays quiet where the docs describe positions rather than keywords:
 parameters taken by a real `*args`, bracketed parameters (unless

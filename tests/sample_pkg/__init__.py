@@ -92,3 +92,16 @@ class RowMaker:
 
     def __call__(self, __values):
         return __values
+
+
+class Case:
+    """Like unittest.TestCase.assertRaises: the first name is required, the rest go to **kwargs."""
+
+    def assert_raises(self, expected_exception, *args, **kwargs):
+        return expected_exception, args, kwargs
+
+    def options(self, data=None, /, **kwargs):
+        return data, kwargs
+
+    def pick(self, key, /, **kwargs):
+        return key, kwargs
