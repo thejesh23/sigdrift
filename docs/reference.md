@@ -153,8 +153,7 @@ Each finding becomes a build warning at its file and line:
   `sigdrift_default_module` and `sigdrift_baseline` (relative to `conf.py`),
   with the same meaning as in
   [Configuration](#configuration).
-- With `myst_parser` enabled, Markdown pages are checked too (any suffix that
-  `source_suffix` maps to `markdown`).
+- With `myst_parser` enabled, Markdown pages are checked too.
 - Incremental builds only check the pages that changed.
 - The documented package must be importable in the docs build. If your docs
   build doesn't install it, run the command line in your test environment
@@ -162,6 +161,27 @@ Each finding becomes a build warning at its file and line:
 
 Needs Sphinx 7.3 or later (`pip install "sigdrift[sphinx]"`). The
 `[sigdrift.SD001]` suffix is added by Sphinx 8 and later.
+
+### What the extension reads
+
+The extension checks what Sphinx itself parsed, not the source text: it takes
+each object's module and full name from Sphinx, so it never disagrees with
+Sphinx about what the docs say. Only the parameter text is parsed by sigdrift,
+from the exact signature Sphinx was given, so the rules and findings are the
+command line's. Compared with the command line, it also checks:
+
+- directives inside list items and table cells (`* .. function:: f(x)`);
+- directives from other extensions, as long as they create Python objects;
+- files pulled in with `.. include::`, with the including page's module and
+  class (findings point at the included file);
+- `:no-typesetting:` directives, like the others.
+
+It skips what Sphinx couldn't parse either (a signature such as
+`f(x):` with a stray colon) and signatures autodoc wrote from the code.
+`.. sigdrift: ignore` comments work as on the command line.
+
+Set `sigdrift_reader = "source"` to use the command line's RST and MyST
+parsers instead.
 
 ## Configuration
 

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The Sphinx extension now checks what Sphinx itself parsed: each object's
+  module and full name come from Sphinx, so the extension can't read the docs
+  differently from Sphinx. It also checks directives in list items and table
+  cells, in included files and from other extensions, and `:no-typesetting:`
+  ones. On CPython it reads 94 more signatures than before. Set
+  `sigdrift_reader = "source"` for the previous behaviour.
+- `tools/compare_readers.py` lists every signature the command line reads
+  differently from Sphinx.
 - Fix: an error from `inspect.signature()` other than `TypeError` or
   `ValueError` crashed the whole run. It now counts as "without a signature".
   Found by the first CPython nightly run: on Linux, `select.epoll.register`'s
