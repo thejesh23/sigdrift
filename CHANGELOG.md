@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.1 (2026-12-06)
 
 Fixes found by explaining every CPython name missing from Sphinx's inventory:
 
