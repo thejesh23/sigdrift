@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 (2026-12-06)
 
 - New check, SD004, on by default: a `:param` (or `:type`, `:keyword`) field
   in a directive's body that names a parameter the callable doesn't have. It
