@@ -23,6 +23,11 @@ classifiers = [
 ]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/thejesh23/sigdrift"
+Issues = "https://github.com/thejesh23/sigdrift/issues"
+Changelog = "https://github.com/thejesh23/sigdrift/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 test = ["pytest>=8"]
 
