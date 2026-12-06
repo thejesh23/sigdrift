@@ -9,7 +9,7 @@ so each signature comes back with the dotted name needed to import it.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 # Directives whose arguments are call signatures we can check.
@@ -53,6 +53,39 @@ _IGNORE = re.compile(r"^\s*\.\.\s+sigdrift:\s*ignore\b(?P<params>.*)$")
 #: Marker in DocSignature.ignored meaning "every parameter".
 IGNORE_ALL = "*"
 
+#: Sphinx's Python-domain field names that name a parameter:
+#: ``:param x:``, ``:param int x:``, ``:keyword x:``, ``:type x:``, ...
+PARAM_FIELDS = frozenset(
+    {"param", "parameter", "arg", "argument", "keyword", "kwarg", "kwparam", "type", "paramtype"}
+)
+# A field-list item: `:param list scts: A list of ...`.
+_FIELD = re.compile(r"^:(?P<kind>[A-Za-z]+)\s+(?P<arg>[^:`]+?)\s*:(?:\s|$)")
+
+
+@dataclass(frozen=True)
+class DocField:
+    """A ``:param name:`` (or ``:type name:``, ``:keyword name:``) field in a directive body."""
+
+    line: int
+    kind: str
+    name: str
+
+
+def parse_field(text: str) -> tuple[str, str] | None:
+    """``(kind, name)`` for a parameter field line, else None.
+
+    Sphinx takes the last word of the field argument as the name, so
+    ``:param list of str names:`` documents ``names``. Escaped stars mark
+    ``*args`` / ``**kwargs`` entries, which are not keyword names.
+    """
+    match = _FIELD.match(text.strip())
+    if not match or match["kind"] not in PARAM_FIELDS:
+        return None
+    name = match["arg"].split()[-1].replace("\\", "")
+    if not name.isidentifier():
+        return None
+    return match["kind"], name
+
 
 @dataclass(frozen=True)
 class DocSignature:
@@ -70,6 +103,12 @@ class DocSignature:
     params: str | None
     #: Parameters silenced by a ``.. sigdrift: ignore`` comment; IGNORE_ALL for all.
     ignored: frozenset[str] = frozenset()
+    #: Parameter fields in the directive body. Only the directive's first
+    #: signature carries them, so each field is checked once.
+    fields: tuple[DocField, ...] = ()
+    #: The parameter text of every signature of the directive (overloads),
+    #: set alongside ``fields``: a field may describe any of them.
+    overloads: tuple[str | None, ...] = ()
 
     @property
     def fullname(self) -> str:
@@ -159,6 +198,34 @@ def _directive_options(lines: list[str], start: int) -> dict[str, str]:
     return options
 
 
+def _directive_fields(lines: list[str], start: int, indent: int) -> tuple[DocField, ...]:
+    """Parameter fields at the top level of the body of the directive at ``lines[start]``.
+
+    The body is every following line indented past the directive; its own
+    indent is the smallest of those. Deeper lines belong to nested
+    directives or literal blocks, so their fields are not this directive's.
+    """
+    body: list[tuple[int, int, str]] = []
+    for i in range(start + 1, len(lines)):
+        line = lines[i].expandtabs()
+        if not line.strip():
+            continue
+        line_indent = len(line) - len(line.lstrip())
+        if line_indent <= indent:
+            break
+        body.append((i, line_indent, line))
+    if not body:
+        return ()
+    body_indent = min(ind for _, ind, _ in body)
+    fields = []
+    for i, line_indent, line in body:
+        if line_indent == body_indent:
+            parsed = parse_field(line)
+            if parsed:
+                fields.append(DocField(i + 1, *parsed))
+    return tuple(fields)
+
+
 def parse_rst(
     path: Path, text: str | None = None, *, module: str | None = None, line_offset: int = 0
 ) -> list[DocSignature]:
@@ -232,6 +299,7 @@ def parse_rst(
         if "module" in options:
             # `:module:` names this object's module; empty means its name is complete.
             override = sig_module = options["module"] if options["module"] not in ("", "None") else ""
+        first = len(found)
         for lineno, sig in _directive_arguments(lines, idx, arg):
             split = _split_signature(sig)
             if split is None:
@@ -243,6 +311,11 @@ def parse_rst(
             found.append(
                 DocSignature(path, lineno + line_offset, name, sig_module, qualname, params, ignored)
             )
+        fields = _directive_fields(lines, idx, indent)
+        if fields and len(found) > first:
+            fields = tuple(replace(f, line=f.line + line_offset) for f in fields)
+            overloads = tuple(s.params for s in found[first:])
+            found[first] = replace(found[first], fields=fields, overloads=overloads)
 
         if name in CLASS_DIRECTIVES and class_name:
             inherited = scopes[-1][2] if scopes else None
