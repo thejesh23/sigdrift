@@ -1,0 +1,88 @@
+import io
+from textwrap import dedent
+
+import pytest
+
+pytest.importorskip("sphinx")
+
+from sphinx.application import Sphinx  # noqa: E402
+from sphinx.util.docutils import docutils_namespace  # noqa: E402
+
+INDEX = dedent(
+    """\
+    Sample
+    ======
+
+    .. module:: sample_pkg
+
+    .. function:: loads(data, *, fmt=None)
+
+       Wrong name: the real parameter is ``value``.
+
+    .. function:: only_positional(data)
+
+    .. sigdrift: ignore
+    .. method:: Widget.resize(w, h)
+
+    .. function:: takes_kwargs(**options)
+    """
+)
+
+
+def build(tmp_path, conf="", warningiserror=False):
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "conf.py").write_text('extensions = ["sigdrift.sphinxext"]\n' + conf)
+    (src / "index.rst").write_text(INDEX)
+    warnings = io.StringIO()
+    # Isolate docutils' global registries between the builds in this process.
+    with docutils_namespace():
+        app = Sphinx(
+            src, src, tmp_path / "out", tmp_path / "doctrees", "html",
+            status=io.StringIO(), warning=warnings, freshenv=True,
+            warningiserror=warningiserror,
+        )
+        app.build()
+    return app, warnings.getvalue()
+
+
+def test_findings_become_warnings_with_location(tmp_path):
+    _, warnings = build(tmp_path)
+    lines = [line for line in warnings.splitlines() if "sigdrift" in line or "SD0" in line]
+    assert len(lines) == 1, warnings
+    assert "index.rst:6" in lines[0]
+    assert "sample_pkg.loads: 'data' is not accepted as a keyword; the real name is 'value'" in lines[0]
+    assert "[SD001]" in lines[0]
+
+
+def test_ignore_comment_renders_nothing(tmp_path):
+    build(tmp_path)
+    html = (tmp_path / "out" / "index.html").read_text()
+    assert "sigdrift" not in html
+
+
+def test_config_values(tmp_path):
+    _, warnings = build(
+        tmp_path,
+        'sigdrift_select = ["SD002"]\nsigdrift_ignore = ["sample_pkg.loads"]\n',
+    )
+    assert "SD001" not in warnings
+    assert "sample_pkg.only_positional: 'data' is positional-only" in warnings
+
+
+def test_suppress_warnings_by_code(tmp_path):
+    app, warnings = build(tmp_path, 'suppress_warnings = ["sigdrift.SD001"]\n')
+    assert "SD001" not in warnings
+    assert app.statuscode == 0
+
+
+def test_warning_is_error_fails_the_build(tmp_path):
+    from sphinx.errors import SphinxWarning
+
+    # Sphinx < 8 raises at the first warning; newer versions finish and set the status.
+    try:
+        app, _ = build(tmp_path, warningiserror=True)
+    except SphinxWarning as exc:
+        assert "SD001" in str(exc)
+    else:
+        assert app.statuscode == 1
