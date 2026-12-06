@@ -116,12 +116,17 @@ def _directive_arguments(lines: list[str], start: int, first: str) -> list[tuple
     return sigs
 
 
-def parse_rst(path: Path, text: str | None = None) -> list[DocSignature]:
-    """Return every callable signature documented in one ``.rst`` file."""
+def parse_rst(
+    path: Path, text: str | None = None, *, module: str | None = None, line_offset: int = 0
+) -> list[DocSignature]:
+    """Return every callable signature documented in one ``.rst`` file.
+
+    ``module`` and ``line_offset`` let a caller parse an RST fragment embedded
+    in another file (a MyST ``{eval-rst}`` block) with that file's context.
+    """
     if text is None:
         text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
-    module: str | None = None
     # Stack of (indent, class qualname) for nested method directives.
     scopes: list[tuple[int, str]] = []
     found: list[DocSignature] = []
@@ -162,7 +167,9 @@ def parse_rst(path: Path, text: str | None = None) -> list[DocSignature]:
             if scopes and "." not in qualname:
                 qualname = f"{scopes[-1][1]}.{qualname}"
             class_name = class_name or qualname
-            found.append(DocSignature(path, lineno, name, module, qualname, params, ignored))
+            found.append(
+                DocSignature(path, lineno + line_offset, name, module, qualname, params, ignored)
+            )
 
         if name in CLASS_DIRECTIVES and class_name:
             scopes.append((indent, class_name))
