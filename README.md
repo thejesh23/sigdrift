@@ -125,7 +125,7 @@ them back. When one is fixed, sigdrift says the entry no longer occurs, and
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v0.3.3
+    rev: v0.4.0
     hooks:
       - id: sigdrift
         args: [docs/]
