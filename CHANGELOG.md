@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (2026-12-06)
 
 - A documented name that only binds because the function takes `**kwargs` is
   now reported when it leaves a required parameter unset. For example
