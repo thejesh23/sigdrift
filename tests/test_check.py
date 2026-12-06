@@ -121,3 +121,8 @@ def test_name_of_real_var_positional_is_a_positional_description():
     # aiohttp documents add_fields(fields) for def add_fields(self, *fields).
     assert findings(sig("gather", "items")) == []
 
+
+def test_cython_like_methods_drop_self():
+    # h5py's AttributeManager methods are wrapped by a Cython decorator.
+    assert findings(sig("Store.put", "name, value", directive="method")) == []
+    assert findings(sig("Store.put", "name, val", directive="method")) == [("SD001", "val", "value")]
