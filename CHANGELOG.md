@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-06)
 
 - `default-module` (`--default-module`, `sigdrift_default_module` in Sphinx):
   the module for docs pages that never declare one. Previously such names were
