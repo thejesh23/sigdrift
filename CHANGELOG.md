@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+Three false positives, found while running sigdrift on popular projects:
+
+- A default containing a lambda (`resolver=lambda r, b: "utf-8"`) was split
+  on its comma, reporting a parameter `b` that doesn't exist.
+- A documented name that is the real `*args` name (`add_fields(fields)` for
+  `def add_fields(self, *fields)`) was reported; it describes positional
+  arguments.
+- Methods that aren't plain Python functions, such as Cython-compiled ones,
+  kept `self`, so their parameters were compared one position off.
+
 ## 0.3.1 (2026-12-06)
 
 - The pre-commit hook now runs when Python, RST or Markdown files change.
