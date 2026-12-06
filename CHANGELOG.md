@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fix: an error from `inspect.signature()` other than `TypeError` or
+  `ValueError` crashed the whole run. It now counts as "without a signature".
+  Found by the first CPython nightly run: on Linux, `select.epoll.register`'s
+  documented default makes `inspect` raise `AttributeError`.
 - Golden corpus test (`tools/golden.py`, run on every pull request): sigdrift's
   full output on 42 pinned projects and CPython 3.15.2 must match committed
   golden files, so no change in findings or parsing goes unnoticed.
