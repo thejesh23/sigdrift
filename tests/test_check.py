@@ -358,3 +358,23 @@ def test_unresolved_loose_signatures_are_trusted_over_the_parse():
    :param source: Anything.
 """
     assert fields_findings(text) == [(7, "SD004", "ns", None)]
+
+
+def test_inspect_failing_on_an_object_means_no_signature(monkeypatch):
+    # select.epoll.register on Linux: inspect.signature raises AttributeError.
+    import inspect
+
+    import sample_pkg
+    import sigdrift.check
+
+    real = inspect.signature
+
+    def fake(obj, *args, **kwargs):
+        if obj is sample_pkg.loads:
+            raise AttributeError("'builtin_function_or_method' object has no attribute 'EPOLLIN'")
+        return real(obj, *args, **kwargs)
+
+    monkeypatch.setattr(sigdrift.check.inspect, "signature", fake)
+    report = check_signatures([sig("loads", "data")], select=ALL_CODES)
+    assert report.findings == []
+    assert [s.qualname for s in report.no_signature] == ["loads"]

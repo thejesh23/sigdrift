@@ -191,7 +191,11 @@ def real_signature(
 ) -> inspect.Signature | None:
     try:
         sig = inspect.signature(obj)
-    except (TypeError, ValueError):
+    except Exception:  # noqa: BLE001
+        # TypeError/ValueError: nothing to introspect. Anything else is
+        # inspect failing on the object, e.g. on Linux, select.epoll.register's
+        # default `select.EPOLLIN | ...` evaluates `select` as the function
+        # select.select and raises AttributeError. Either way: no signature.
         return None
     params = list(sig.parameters.values())
     if (
