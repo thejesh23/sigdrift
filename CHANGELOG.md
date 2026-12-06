@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-06)
 
 - The pre-commit hook now runs when Python, RST or Markdown files change.
   Before, it ran only for `.rst` changes, so a parameter renamed in code
