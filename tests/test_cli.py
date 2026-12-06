@@ -87,3 +87,11 @@ def test_missing_path(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit):
         main(["nope.rst"])
+
+
+def test_myst_markdown_file(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "api.md").write_text("```{module} sample_pkg\n```\n\n```{function} loads(data)\n```\n")
+    assert main([str(tmp_path)]) == 1
+    out, _ = capsys.readouterr()
+    assert "api.md:4: SD001 sample_pkg.loads" in out
