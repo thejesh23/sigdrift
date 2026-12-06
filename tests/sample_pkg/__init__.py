@@ -80,3 +80,15 @@ def builtins_all(iterable):
         if not item:
             return False
     return True
+
+
+class shared:  # noqa: N801 - like numba.cuda.shared: functions called on the class
+    def array(shape, dtype):  # noqa: N805 - no self on purpose
+        return shape, dtype
+
+
+class RowMaker:
+    """Like psycopg's Protocol classes: `__values` is positional-only by convention."""
+
+    def __call__(self, __values):
+        return __values

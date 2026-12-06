@@ -40,7 +40,7 @@ def test_positional_only_is_opt_in():
 
 
 def test_unknown_parameter():
-    assert findings(sig("Widget.resize", "width, height, depth")) == [("SD003", "depth", None)]
+    assert findings(sig("Widget.resize", "width, height, depth", directive="method")) == [("SD003", "depth", None)]
 
 
 def test_var_keyword_accepts_anything():
@@ -55,7 +55,7 @@ def test_methods_drop_self_but_static_methods_do_not():
     assert findings(sig("Widget.resize", "width, height", directive="method")) == []
     assert findings(sig("Widget.build", "spec", directive="staticmethod")) == []
     assert findings(sig("Widget.from_dict", "mapping", directive="classmethod")) == []
-    assert findings(sig("Widget.resize", "self, w, height")) == [("SD001", "w", "width")]
+    assert findings(sig("Widget.resize", "self, w, height", directive="method")) == [("SD001", "w", "width")]
 
 
 def test_class_signature_is_the_constructor():
@@ -96,7 +96,7 @@ def test_skip_modules_are_never_imported():
 
 def test_alias_resolves_doc_only_names():
     resolver = Resolver(aliases={"sample_pkg.widget": "sample_pkg.Widget"})
-    report = check_signatures([sig("widget.resize", "w, height")], select=ALL_CODES, resolver=resolver)
+    report = check_signatures([sig("widget.resize", "w, height", directive="method")], select=ALL_CODES, resolver=resolver)
     assert [(f.code, f.suggestion) for f in report.findings] == [("SD001", "width")]
 
 
@@ -153,3 +153,16 @@ def test_default_module_keeps_absolute_names_working():
 def test_ignore_patterns_see_the_default_module():
     report = check_signatures([sig("loads", "data", module=None)], default_module="sample_pkg", ignore=["sample_pkg.loads"])
     assert report.findings == []
+
+
+def test_function_directive_keeps_the_first_parameter():
+    # numba documents cuda.shared.array(shape, type) with `.. function::`:
+    # a plain function in a class body, called on the class.
+    assert findings(sig("shared.array", "shape, dtype")) == []
+    assert findings(sig("shared.array", "shape, type")) == [("SD001", "type", "dtype")]
+
+
+def test_double_underscore_parameters_are_positional_only_by_convention():
+    # def __call__(self, __values) is stored as _RowMaker__values.
+    assert findings(sig("RowMaker.__call__", "values", directive="method")) == [("SD002", "values", None)]
+    assert check_signatures([sig("RowMaker.__call__", "values", directive="method")]).findings == []

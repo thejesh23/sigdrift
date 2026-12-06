@@ -11,6 +11,7 @@ import difflib
 import fnmatch
 import importlib
 import inspect
+import re
 import types
 import warnings
 from collections.abc import Iterable
@@ -177,7 +178,15 @@ def _is_unbound_method(
     )
 
 
-def real_signature(obj: object, parent: object | None, attr: str) -> inspect.Signature | None:
+#: Directives that present a callable as a plain function. A function defined
+#: in a class body without ``self`` (numba's ``cuda.shared.array``) is called
+#: on the class, so its first parameter is a real one.
+FUNCTION_DIRECTIVES = frozenset({"function", "coroutinefunction", "awaitablefunction"})
+
+
+def real_signature(
+    obj: object, parent: object | None, attr: str, directive: str | None = None
+) -> inspect.Signature | None:
     try:
         sig = inspect.signature(obj)
     except (TypeError, ValueError):
@@ -185,6 +194,7 @@ def real_signature(obj: object, parent: object | None, attr: str) -> inspect.Sig
     params = list(sig.parameters.values())
     if (
         params
+        and directive not in FUNCTION_DIRECTIVES
         and _is_unbound_method(obj, parent, attr, params[0])
         and params[0].kind in (params[0].POSITIONAL_ONLY, params[0].POSITIONAL_OR_KEYWORD)
     ):
@@ -228,6 +238,23 @@ def _absorbed_by_var_positional(
     return param in plain and plain.index(param) >= star
 
 
+_MANGLED = re.compile(r"^_[A-Za-z][A-Za-z0-9_]*?__[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _positional_only(p: inspect.Parameter) -> bool:
+    """Positional-only, or so by the typing convention for ``__name`` parameters.
+
+    Type checkers treat a parameter whose name starts with two underscores as
+    positional-only (common in Protocol classes); inside a class body Python
+    stores it mangled, as ``_ClassName__name``.
+    """
+    if p.kind is p.POSITIONAL_ONLY:
+        return True
+    if p.kind is not p.POSITIONAL_OR_KEYWORD or p.name.endswith("__"):
+        return False
+    return p.name.startswith("__") or bool(_MANGLED.match(p.name))
+
+
 def _classify(
     doc_params: list[DocParam], param: DocParam, real: inspect.Signature
 ) -> tuple[str, str, str | None] | None:
@@ -238,12 +265,12 @@ def _classify(
     # describe the positional arguments, not a keyword.
     if same is not None and same.kind is same.VAR_POSITIONAL:
         return None
-    if same is not None and same.kind is same.POSITIONAL_ONLY:
+    if same is not None and _positional_only(same):
         return POSITIONAL_ONLY, f"'{param.name}' is positional-only, but the docs do not mark it with '/'", None
     other = _counterpart(doc_params, param, real)
     if other is None:
         return UNKNOWN, f"no parameter named '{param.name}'", None
-    if other.kind is other.POSITIONAL_ONLY:
+    if _positional_only(other):
         return (
             POSITIONAL_ONLY,
             f"'{param.name}' is positional-only (real name '{other.name}'), "
@@ -307,7 +334,7 @@ def check_signatures(
             report.via_builtins.append(sig)
         if _lists_base_classes(obj, doc_params):
             continue
-        real = real_signature(obj, parent, attr)
+        real = real_signature(obj, parent, attr, sig.directive)
         if real is None:
             report.no_signature.append(sig)
             continue
