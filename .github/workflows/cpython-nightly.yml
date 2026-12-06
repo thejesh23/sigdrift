@@ -18,7 +18,9 @@ concurrency:
 
 jobs:
   nightly:
-    runs-on: ubuntu-24.04
+    # As CPython's own doctest job, which builds CPython: its build
+    # dependencies (libmpdec-dev) need Ubuntu 26.04.
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
         with:
