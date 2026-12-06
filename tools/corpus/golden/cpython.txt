@@ -1583,6 +1583,40 @@ S library/ctypes.rst:2871 ctypes.c_wchar_p -
 S library/ctypes.rst:2878 ctypes.c_bool -
 S library/ctypes.rst:2885 ctypes.HRESULT -
 S library/ctypes.rst:2893 ctypes.py_object -
+S library/ctypes.rst:2948 ctypes.wintypes.BYTE -
+S library/ctypes.rst:2949 ctypes.wintypes.BOOLEAN -
+S library/ctypes.rst:2952 ctypes.wintypes.CHAR -
+S library/ctypes.rst:2955 ctypes.wintypes.WCHAR -
+S library/ctypes.rst:2958 ctypes.wintypes.WORD -
+S library/ctypes.rst:2959 ctypes.wintypes.USHORT -
+S library/ctypes.rst:2960 ctypes.wintypes.ATOM -
+S library/ctypes.rst:2961 ctypes.wintypes.LANGID -
+S library/ctypes.rst:2964 ctypes.wintypes.DWORD -
+S library/ctypes.rst:2965 ctypes.wintypes.ULONG -
+S library/ctypes.rst:2966 ctypes.wintypes.COLORREF -
+S library/ctypes.rst:2967 ctypes.wintypes.LCID -
+S library/ctypes.rst:2968 ctypes.wintypes.LCTYPE -
+S library/ctypes.rst:2969 ctypes.wintypes.LGRPID -
+S library/ctypes.rst:2972 ctypes.wintypes.BOOL -
+S library/ctypes.rst:2973 ctypes.wintypes.LONG -
+S library/ctypes.rst:2974 ctypes.wintypes.HRESULT -
+S library/ctypes.rst:2977 ctypes.wintypes.INT -
+S library/ctypes.rst:2978 ctypes.wintypes.HFILE -
+S library/ctypes.rst:2981 ctypes.wintypes.UINT -
+S library/ctypes.rst:2984 ctypes.wintypes.SHORT -
+S library/ctypes.rst:2987 ctypes.wintypes.DOUBLE -
+S library/ctypes.rst:2990 ctypes.wintypes.FLOAT -
+S library/ctypes.rst:2993 ctypes.wintypes.LARGE_INTEGER -
+S library/ctypes.rst:2996 ctypes.wintypes.ULARGE_INTEGER -
+S library/ctypes.rst:2999 ctypes.wintypes.LPCSTR -
+S library/ctypes.rst:3000 ctypes.wintypes.LPSTR -
+S library/ctypes.rst:3003 ctypes.wintypes.LPCOLESTR -
+S library/ctypes.rst:3004 ctypes.wintypes.LPOLESTR -
+S library/ctypes.rst:3005 ctypes.wintypes.OLESTR -
+S library/ctypes.rst:3006 ctypes.wintypes.LPCWSTR -
+S library/ctypes.rst:3007 ctypes.wintypes.LPWSTR -
+S library/ctypes.rst:3010 ctypes.wintypes.LPCVOID -
+S library/ctypes.rst:3011 ctypes.wintypes.LPVOID -
 S library/ctypes.rst:3018 ctypes.wintypes.WPARAM -
 S library/ctypes.rst:3022 ctypes.wintypes.LPARAM -
 S library/ctypes.rst:3026 ctypes.wintypes.VARIANT_BOOL -
@@ -1639,6 +1673,56 @@ S library/ctypes.rst:3117 ctypes.wintypes.MSG -
 S library/ctypes.rst:3118 ctypes.wintypes.tagMSG -
 S library/ctypes.rst:3140 ctypes.wintypes.WIN32_FIND_DATAA -
 S library/ctypes.rst:3141 ctypes.wintypes.WIN32_FIND_DATAW -
+S library/ctypes.rst:3178 ctypes.wintypes.LPBOOL -
+S library/ctypes.rst:3179 ctypes.wintypes.PBOOL -
+S library/ctypes.rst:3182 ctypes.wintypes.PBOOLEAN -
+S library/ctypes.rst:3185 ctypes.wintypes.LPBYTE -
+S library/ctypes.rst:3186 ctypes.wintypes.PBYTE -
+S library/ctypes.rst:3189 ctypes.wintypes.PCHAR -
+S library/ctypes.rst:3192 ctypes.wintypes.LPCOLORREF -
+S library/ctypes.rst:3195 ctypes.wintypes.LPDWORD -
+S library/ctypes.rst:3196 ctypes.wintypes.PDWORD -
+S library/ctypes.rst:3199 ctypes.wintypes.LPFILETIME -
+S library/ctypes.rst:3200 ctypes.wintypes.PFILETIME -
+S library/ctypes.rst:3203 ctypes.wintypes.PFLOAT -
+S library/ctypes.rst:3206 ctypes.wintypes.LPHANDLE -
+S library/ctypes.rst:3207 ctypes.wintypes.PHANDLE -
+S library/ctypes.rst:3210 ctypes.wintypes.PHKEY -
+S library/ctypes.rst:3213 ctypes.wintypes.LPHKL -
+S library/ctypes.rst:3216 ctypes.wintypes.LPINT -
+S library/ctypes.rst:3217 ctypes.wintypes.PINT -
+S library/ctypes.rst:3220 ctypes.wintypes.PLARGE_INTEGER -
+S library/ctypes.rst:3223 ctypes.wintypes.PLCID -
+S library/ctypes.rst:3226 ctypes.wintypes.LPLONG -
+S library/ctypes.rst:3227 ctypes.wintypes.PLONG -
+S library/ctypes.rst:3230 ctypes.wintypes.LPMSG -
+S library/ctypes.rst:3231 ctypes.wintypes.PMSG -
+S library/ctypes.rst:3234 ctypes.wintypes.LPPOINT -
+S library/ctypes.rst:3235 ctypes.wintypes.PPOINT -
+S library/ctypes.rst:3238 ctypes.wintypes.PPOINTL -
+S library/ctypes.rst:3241 ctypes.wintypes.LPRECT -
+S library/ctypes.rst:3242 ctypes.wintypes.PRECT -
+S library/ctypes.rst:3245 ctypes.wintypes.LPRECTL -
+S library/ctypes.rst:3246 ctypes.wintypes.PRECTL -
+S library/ctypes.rst:3249 ctypes.wintypes.LPSC_HANDLE -
+S library/ctypes.rst:3252 ctypes.wintypes.PSHORT -
+S library/ctypes.rst:3255 ctypes.wintypes.LPSIZE -
+S library/ctypes.rst:3256 ctypes.wintypes.PSIZE -
+S library/ctypes.rst:3259 ctypes.wintypes.LPSIZEL -
+S library/ctypes.rst:3260 ctypes.wintypes.PSIZEL -
+S library/ctypes.rst:3263 ctypes.wintypes.PSMALL_RECT -
+S library/ctypes.rst:3266 ctypes.wintypes.LPUINT -
+S library/ctypes.rst:3267 ctypes.wintypes.PUINT -
+S library/ctypes.rst:3270 ctypes.wintypes.PULARGE_INTEGER -
+S library/ctypes.rst:3273 ctypes.wintypes.PULONG -
+S library/ctypes.rst:3276 ctypes.wintypes.PUSHORT -
+S library/ctypes.rst:3279 ctypes.wintypes.PWCHAR -
+S library/ctypes.rst:3282 ctypes.wintypes.LPWIN32_FIND_DATAA -
+S library/ctypes.rst:3283 ctypes.wintypes.PWIN32_FIND_DATAA -
+S library/ctypes.rst:3286 ctypes.wintypes.LPWIN32_FIND_DATAW -
+S library/ctypes.rst:3287 ctypes.wintypes.PWIN32_FIND_DATAW -
+S library/ctypes.rst:3290 ctypes.wintypes.LPWORD -
+S library/ctypes.rst:3291 ctypes.wintypes.PWORD -
 S library/ctypes.rst:3303 ctypes.wintypes.RGB -
 S library/ctypes.rst:3323 ctypes.Union -
 S library/ctypes.rst:3330 ctypes.BigEndianUnion -
@@ -3650,6 +3734,12 @@ S library/math.rst:679 math.erf -
 S library/math.rst:695 math.erfc -
 S library/math.rst:706 math.gamma -
 S library/math.rst:714 math.lgamma -
+S library/math.rst:730 math.comb -
+S library/math.rst:737 math.factorial -
+S library/math.rst:743 math.gcd -
+S library/math.rst:749 math.isqrt -
+S library/math.rst:755 math.lcm -
+S library/math.rst:761 math.perm -
 S library/mimetypes.rst:27 mimetypes.guess_type -
 S library/mimetypes.rst:62 mimetypes.guess_file_type -
 S library/mimetypes.rst:73 mimetypes.guess_all_extensions -
@@ -7557,6 +7647,7 @@ S library/zoneinfo.rst:343 zoneinfo.available_timezones -
 S library/zoneinfo.rst:366 zoneinfo.reset_tzpath -
 S library/zoneinfo.rst:403 zoneinfo.ZoneInfoNotFoundError -
 S library/zoneinfo.rst:409 zoneinfo.InvalidTZPathWarning -
+S reference/datamodel.rst:1294 type.__annotate__ -
 S reference/datamodel.rst:1332 type.mro -
 S reference/datamodel.rst:1338 type.__subclasses__ -
 S reference/datamodel.rst:1438 file.read -
@@ -8001,6 +8092,10 @@ F library/math.rst:679 SD002 math.erf x | 'x' is positional-only, but the docs d
 F library/math.rst:695 SD002 math.erfc x | 'x' is positional-only, but the docs do not mark it with '/'
 F library/math.rst:706 SD002 math.gamma x | 'x' is positional-only, but the docs do not mark it with '/'
 F library/math.rst:714 SD002 math.lgamma x | 'x' is positional-only, but the docs do not mark it with '/'
+F library/math.rst:730 SD002 math.comb n | 'n' is positional-only, but the docs do not mark it with '/'
+F library/math.rst:737 SD002 math.factorial n | 'n' is positional-only, but the docs do not mark it with '/'
+F library/math.rst:749 SD002 math.isqrt n | 'n' is positional-only, but the docs do not mark it with '/'
+F library/math.rst:761 SD002 math.perm n | 'n' is positional-only, but the docs do not mark it with '/'
 F library/mmap.rst:205 SD002 mmap.mmap.find sub | 'sub' is positional-only (real name 'view'), but the docs do not mark it with '/'
 F library/mmap.rst:249 SD002 mmap.mmap.madvise option | 'option' is positional-only, but the docs do not mark it with '/'
 F library/mmap.rst:263 SD002 mmap.mmap.move dest | 'dest' is positional-only, but the docs do not mark it with '/'
@@ -8397,10 +8492,10 @@ F reference/datamodel.rst:3013 SD002 type.__subclasscheck__ subclass | 'subclass
 F reference/datamodel.rst:3406 SD002 object.__or__ other | 'other' is positional-only (real name 'value'), but the docs do not mark it with '/'
 F reference/datamodel.rst:3441 SD002 object.__ror__ other | 'other' is positional-only (real name 'value'), but the docs do not mark it with '/'
 F tutorial/datastructures.rst:61 SD002 list.index value | 'value' is positional-only, but the docs do not mark it with '/'
-N signatures 7688
+N signatures 7779
 N fields 313
-N checked 3667
-N findings 711
+N checked 3671
+N findings 715
 N unresolved 417
 N no-signature 241
 N unparsable 0
