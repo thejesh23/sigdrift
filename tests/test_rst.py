@@ -160,9 +160,71 @@ def test_fullname_follows_sphinx_for_dotted_names():
     def full(module, qualname):
         return DocSignature(Path("x.rst"), 1, "class", module, qualname, None).fullname
 
-    # A submodule path is already complete...
-    assert full("asyncio", "asyncio.subprocess.Process") == "asyncio.subprocess.Process"
-    # ...but a class named like its module gets the module prefixed.
+    # Sphinx always prefixes the module, as CPython's objects.inv shows...
+    assert full("logging", "logging.Formatter.__init__") == "logging.logging.Formatter.__init__"
     assert full("datetime", "datetime.now") == "datetime.datetime.now"
     assert full("pkg", "Cart.add") == "pkg.Cart.add"
+    # ...unless an empty `:module:` option says the name is complete.
+    assert full("", "asyncio.subprocess.Process") == "asyncio.subprocess.Process"
     assert full(None, "len") == "len"
+
+
+def test_module_option_overrides_the_current_module():
+    # As in CPython's ctypes and multiprocessing docs.
+    doc = dedent(
+        """\
+        .. module:: ctypes
+
+        .. function:: find_library(name)
+           :module: ctypes.util
+
+           Body.
+
+        .. class:: SharedMemoryManager(address=None)
+           :module: multiprocessing.managers
+
+           .. method:: SharedMemory(size)
+
+        .. function:: multiprocessing.Manager()
+           :module:
+
+        .. function:: CDLL(name)
+        """
+    )
+    assert [(s.fullname, s.module) for s in parse_rst(Path("x.rst"), doc)] == [
+        ("ctypes.util.find_library", "ctypes.util"),
+        ("multiprocessing.managers.SharedMemoryManager", "multiprocessing.managers"),
+        ("multiprocessing.managers.SharedMemoryManager.SharedMemory", "multiprocessing.managers"),
+        ("multiprocessing.Manager", ""),
+        ("ctypes.CDLL", "ctypes"),
+    ]
+
+
+def test_type_parameters_are_not_part_of_the_name():
+    # As in CPython's io docs: `.. class:: Reader[T]`, with methods nested inside.
+    doc = dedent(
+        """\
+        .. module:: io
+
+        .. class:: Reader[T]
+
+           .. method:: read(size, /)
+
+        .. function:: first[T: (int, str)](items, default=None)
+        """
+    )
+    assert [(s.fullname, s.params) for s in parse_rst(Path("x.rst"), doc)] == [
+        ("io.Reader", None),
+        ("io.Reader.read", "size, /"),
+        ("io.first", "items, default=None"),
+    ]
+
+
+def test_methods_nest_under_the_last_class_name_like_sphinx():
+    # `.. class:: Sequence` + `MutableSequence` on the next line, as in collections.abc.
+    doc = ".. module:: collections.abc\n\n.. class:: Sequence\n           MutableSequence\n\n   .. method:: index(value)\n"
+    assert [s.fullname for s in parse_rst(Path("x.rst"), doc)] == [
+        "collections.abc.Sequence",
+        "collections.abc.MutableSequence",
+        "collections.abc.MutableSequence.index",
+    ]

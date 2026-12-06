@@ -8,8 +8,8 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 | Check | What it would catch | Result |
 |---|---|---|
 | [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 90 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
-| [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 18,759 of 19,154 names (97.9%) on 44 projects; every gap explained |
-| [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 13,484 of 13,484 agree |
+| [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,129 of 11,496 names (96.8%) on 42 projects plus CPython; every gap explained |
+| [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 7,989 of 7,989 agree |
 | [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
 | [Findings confirmed by calling](#findings-confirmed-by-calling) | False alarms | Every finding filed upstream raised `TypeError` when called as documented |
 | [Playground](https://github.com/thejesh23/sigdrift-playground) | Broken setups | 13 scenarios run end to end: command line, MyST, baselines, pre-commit, Sphinx `-W` and GitHub Actions |
@@ -55,27 +55,36 @@ with [`tools/validate.py`](../tools/validate.py):
 
 ### Results (2026-12-06)
 
-43 projects plus CPython's docs. Packages were installed from PyPI wheels, and
-docs were taken from the git tag of the installed version.
+42 projects plus CPython's docs. Packages were installed from PyPI wheels, and
+docs were taken from the git tag of the installed version. Three projects
+(bitarray, oracledb, pyzmq) have no hand-written signatures, so the table lists
+the other 39. CPython was checked on a 3.16 build without Tk, so `tkinter` and
+`turtle` count as unresolved.
 
 | | |
 |---|---|
-| Keyword decisions confirmed by the code-object check | **13,484 of 13,484** |
-| Parsed names found in Sphinx's inventory | **18,759 of 19,154 (97.9%)** |
-| Projects matching their inventory exactly | 27 |
+| Keyword decisions confirmed by the code-object check | **7,989 of 7,989** |
+| Parsed names found in Sphinx's inventory | **11,129 of 11,496 (96.8%)** |
+| Projects matching their inventory exactly | 27 of the 38 with one |
+
+An earlier version of this page counted CPython twice, and said 44 projects,
+18,759 names and 13,484 decisions. The numbers above are corrected.
 
 The remaining inventory gaps have known causes outside sigdrift:
 
 - funcy: the run set `default-module funcy`, while funcy's own inventory uses bare names.
 - moderngl: the published docs are newer than the release that was checked.
 - Sphinx: its test fixtures and deliberately rendered `:no-index:` examples.
-- A few rare nesting patterns.
+- CPython (4 names): three are marked `:noindex:`, so Sphinx leaves them out on
+  purpose. The fourth, `Idler.burst`, is nested under a method, and Sphinx
+  files it as `imaplib.IMAP4.Idler.burst`. sigdrift keeps `imaplib.Idler.burst`,
+  the name that imports.
 
 | Project | Directives parsed | In Sphinx's inventory | Keyword decisions confirmed | Not in Python (C/Rust) | Signatures checked | Unresolved |
 |---|---|---|---|---|---|---|
 | aiohttp | 349 | 349/349 | 571/571 | 0 | 182 | 2 |
 | bitstring | 156 | 156/156 | 166/166 | 0 | 109 | 0 |
-| CPython (Doc/) | 7862 | 7652/7669 | 5352/5352 | 1402 | 3187 | 995 |
+| CPython (Doc/) | 7865 | 7668/7672 | 5209/5209 | 1402 | 3148 | 1034 |
 | cryptography | 768 | 767/768 | 471/471 | 407 | 465 | 4 |
 | distlib | 118 | 118/118 | 114/114 | 0 | 66 | 0 |
 | doit | 10 | 1/2 | – | 0 | 0 | 0 |
@@ -85,7 +94,7 @@ The remaining inventory gaps have known causes outside sigdrift:
 | llvmlite | 105 | 101/101 | 79/79 | 0 | 43 | 2 |
 | lmfit | 4 | 2/4 | – | 0 | 0 | 2 |
 | moderngl | 126 | 30/126 | 2/2 | 0 | 1 | 49 |
-| multidict | 42 | 37/37 | – | 1 | 1 | 4 |
+| multidict | 44 | 39/39 | – | 1 | 1 | 4 |
 | mutagen | 6 | 6/6 | – | 0 | 0 | 1 |
 | numba | 125 | 119/119 | 143/143 | 1 | 82 | 16 |
 | pebble | 23 | 23/23 | 27/27 | 0 | 10 | 0 |
@@ -107,7 +116,7 @@ The remaining inventory gaps have known causes outside sigdrift:
 | scrapy | 114 | 114/114 | 53/53 | 2 | 26 | 21 |
 | setuptools | 101 | 101/101 | 106/106 | 0 | 71 | 4 |
 | simplejson | 13 | 13/13 | 113/113 | 0 | 13 | 0 |
-| sphinx | 139 | 50/128 | 8/8 | 11 | 13 | 23 |
+| sphinx | 151 | 50/134 | 8/8 | 11 | 13 | 31 |
 | tenacity | 12 | 6/6 | – | 0 | 0 | 12 |
 | tornado | 12 | 12/12 | – | 0 | 0 | 1 |
 | trio | 13 | 13/13 | 3/3 | 0 | 3 | 2 |
@@ -160,7 +169,7 @@ rest were out of scope: changed defaults or keyword-only markers (pytest,
 aiohttp), docstrings in `.py` files (psycopg, Pillow, pyzmq, numba), or not
 about the docs at all.
 
-The new `**kwargs` rule found three more real cases on the 43 validation
+The new `**kwargs` rule found three more real cases on the validation
 projects, each proved by calling it as documented: aiohttp
 `TestClient(app_or_server)`, distlib `DirectoryLocator(base_dir)` and eventlet
 `import_patched(modulename)`. It added no false positives.
@@ -188,9 +197,8 @@ sigdrift's mistakes became the bugs listed below.
 - `automodule`, `autoclass` and `autoexception` didn't set the module or class
   for hand-written directives inside them (tornado, psycopg2, scrapy).
 - A dotted name under a module of the same prefix was reported with the module
-  twice (`asyncio.asyncio.subprocess.Process`). sigdrift now follows Sphinx: a
-  submodule path is complete, and `datetime.now` under `datetime` is
-  `datetime.datetime.now`.
+  twice (`asyncio.asyncio.subprocess.Process`). 0.6.0 special-cased such names;
+  the real cause, found later, was the `:module:` option below.
 - A function in a class body documented with `.. function::` lost its first
   parameter, as if it were `self` (numba's `cuda.shared.array`).
 - `__name` parameters, positional-only by typing convention and stored as
@@ -199,6 +207,19 @@ sigdrift's mistakes became the bugs listed below.
 - A name that binds only because of `**kwargs` wasn't reported, even when it
   left a required parameter unset (`assertRaises(exception)`). Found by the
   recall test, fixed in 0.7.0.
+
+Found by explaining every CPython name missing from its inventory, and fixed
+after 0.7.0:
+
+- A directive's own `:module:` option was ignored, so
+  `.. function:: find_library(name)` with `:module: ctypes.util` was read as
+  `ctypes.find_library` and never checked (CPython's ctypes and
+  multiprocessing docs). An empty `:module:` means the name is complete.
+- Type parameters (`.. class:: Reader[T]`) stopped the signature from being
+  read, so methods nested inside lost their class (CPython's io docs).
+- A class directive naming several classes nested its methods under the first
+  name; Sphinx uses the last (`Sequence` / `MutableSequence` in
+  collections.abc).
 
 ## Running it
 

@@ -44,6 +44,7 @@ LITERAL_DIRECTIVES = frozenset(
 
 _DIRECTIVE = re.compile(r"^(?P<indent>\s*)\.\.\s+(?:py:)?(?P<name>[a-z][a-z-]*)::\s*(?P<arg>.*)$")
 _OPTION = re.compile(r"^\s*:[\w-]+:")
+_OPTION_VALUE = re.compile(r"^\s*:(?P<key>[\w-]+):\s*(?P<value>.*)$")
 # An RST comment (Sphinx never renders it) placed just above a directive:
 #   .. sigdrift: ignore                  -> skip the whole signature
 #   .. sigdrift: ignore urlstring, parts -> skip only these parameters
@@ -60,6 +61,8 @@ class DocSignature:
     path: Path
     line: int
     directive: str
+    #: The module, None if none was declared, or "" for an explicit ``:module:``
+    #: with no value (the qualname is complete).
     module: str | None
     #: Dotted name relative to ``module``, e.g. ``Path.match``.
     qualname: str
@@ -70,19 +73,14 @@ class DocSignature:
 
     @property
     def fullname(self) -> str:
-        """The name Sphinx registers: module plus qualname, as Sphinx joins them.
+        """The name Sphinx registers: the module, then the qualname as written.
 
-        A dotted name whose prefix is a submodule of the current module is
-        already complete (``asyncio.subprocess.Process`` under ``asyncio``);
-        otherwise the module is prefixed (``datetime.now`` under ``datetime``
-        is ``datetime.datetime.now``, the class's method).
+        Sphinx always prefixes the module, even to a dotted name that already
+        starts with it: ``logging.Formatter.__init__`` under ``logging`` is
+        registered as ``logging.logging.Formatter.__init__``. Docs avoid that
+        with an empty ``:module:`` option, which sets ``module`` to "".
         """
-        if not self.module:
-            return self.qualname
-        prefix = self.qualname.rpartition(".")[0]
-        if prefix.startswith(self.module + "."):
-            return self.qualname
-        return f"{self.module}.{self.qualname}"
+        return f"{self.module}.{self.qualname}" if self.module else self.qualname
 
 
 def _split_signature(text: str) -> tuple[str, str | None] | None:
@@ -92,6 +90,16 @@ def _split_signature(text: str) -> tuple[str, str | None] | None:
     if not match:
         return None
     name, rest = match["name"], match["rest"].strip()
+    # PEP 695 type parameters, as Sphinx accepts them: ``Reader[T](...)``.
+    if rest.startswith("["):
+        depth = 0
+        for i, ch in enumerate(rest):
+            depth += {"[": 1, "]": -1}.get(ch, 0)
+            if depth == 0:
+                rest = rest[i + 1 :].strip()
+                break
+        else:
+            return None  # unbalanced brackets
     if not rest:
         return name, None
     if not rest.startswith("("):
@@ -137,6 +145,18 @@ def _directive_arguments(lines: list[str], start: int, first: str) -> list[tuple
         current, current_line = nxt, i + 1
         i += 1
     return sigs
+
+
+def _directive_options(lines: list[str], start: int) -> dict[str, str]:
+    """The ``:key: value`` options of the directive at ``lines[start]``."""
+    options: dict[str, str] = {}
+    for line in lines[start + 1 :]:
+        if not line.strip() or not line[:1].isspace():
+            break
+        option = _OPTION_VALUE.match(line)
+        if option:
+            options[option["key"]] = option["value"].strip()
+    return options
 
 
 def parse_rst(
@@ -205,7 +225,13 @@ def parse_rst(
             continue
 
         class_name = None
-        sig_module = scopes[-1][2] or module if scopes else module
+        # A scope's module override: None inherits; "" means no module at all.
+        sig_module = scopes[-1][2] if scopes and scopes[-1][2] is not None else module
+        options = _directive_options(lines, idx)
+        override = None
+        if "module" in options:
+            # `:module:` names this object's module; empty means its name is complete.
+            override = sig_module = options["module"] if options["module"] not in ("", "None") else ""
         for lineno, sig in _directive_arguments(lines, idx, arg):
             split = _split_signature(sig)
             if split is None:
@@ -213,13 +239,14 @@ def parse_rst(
             qualname, params = split
             if scopes and "." not in qualname:
                 qualname = f"{scopes[-1][1]}.{qualname}"
-            class_name = class_name or qualname
+            class_name = qualname  # Sphinx nests content under the last name
             found.append(
                 DocSignature(path, lineno + line_offset, name, sig_module, qualname, params, ignored)
             )
 
         if name in CLASS_DIRECTIVES and class_name:
-            scopes.append((indent, class_name, scopes[-1][2] if scopes else None))
+            inherited = scopes[-1][2] if scopes else None
+            scopes.append((indent, class_name, override if override is not None else inherited))
     return found
 
 

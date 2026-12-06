@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+Fixes found by explaining every CPython name missing from Sphinx's inventory:
+
+- A directive's own `:module:` option is now read, in RST and MyST:
+  `.. function:: find_library(name)` with `:module: ctypes.util` is
+  `ctypes.util.find_library`, and its methods nest under that module. An empty
+  `:module:` means the name is already complete.
+- Full names now follow Sphinx exactly: the module is always prefixed. 0.6.0's
+  special case for dotted names (`asyncio.subprocess.Process`) was really the
+  `:module:` option above.
+- Type parameters no longer stop a signature from being read:
+  `.. class:: Reader[T]` is the class `Reader`, and methods nest inside it.
+- A class directive naming several classes nests its methods under the last
+  name, as Sphinx does.
+- `docs/validation.md`: corrected totals. An earlier version counted CPython
+  twice.
+
 ## 0.7.0 (2026-12-06)
 
 - A documented name that only binds because the function takes `**kwargs` is
