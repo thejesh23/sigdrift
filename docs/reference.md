@@ -94,7 +94,7 @@ passes and only new drift fails.
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v0.7.1
+    rev: v0.8.0
     hooks:
       - id: sigdrift
         args: [docs/]
