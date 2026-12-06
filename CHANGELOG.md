@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Sphinx extension `sigdrift.sphinxext`: findings become build warnings
+  (type `sigdrift`, subtype the code), configured with `sigdrift_*` values.
+- Inline ignore comment: `.. sigdrift: ignore [param, ...]` above a directive.
+- `sphinx` extra.
+
 ## 0.1.0 (2026-12-06)
 
 First release.
