@@ -1,0 +1,230 @@
+# sigdrift reference
+
+Everything beyond the [README](../README.md): finding codes, baselines, each
+way to run sigdrift, every setting, and how it decides.
+
+## Contents
+
+- [Finding codes and the summary line](#finding-codes-and-the-summary-line)
+- [Baselines](#baselines)
+- [pre-commit](#pre-commit)
+- [GitHub Actions](#github-actions)
+- [Sphinx extension](#sphinx-extension)
+- [Configuration](#configuration)
+- [Ignore comments](#ignore-comments)
+- [Command-line options](#command-line-options)
+- [How it works](#how-it-works)
+- [Limits](#limits)
+
+## Finding codes and the summary line
+
+| Code | Meaning | Default |
+|---|---|---|
+| SD001 | The parameter exists, but under a different name | on |
+| SD002 | The parameter is positional-only, but the docs don't show `/` | off |
+| SD003 | The callable has no such parameter | on |
+
+SD002 is off by default: many C functions are positional-only and their docs
+predate the `/` notation, which makes it a much larger, separate cleanup.
+Turn it on with `--select SD001,SD002,SD003`.
+
+The summary line also counts two kinds of signatures it could not check:
+
+- **unresolved**: the documented name could not be imported on this machine,
+  for example a platform-only module or a name that exists only in the docs.
+  sigdrift never guesses a substitute.
+- **without a signature**: the object was imported, but Python can't
+  introspect its signature (some C functions).
+
+Run with `-v` to list them.
+
+## Baselines
+
+A large project may have many findings on day one. Instead of fixing them all
+first, record them as accepted and fail only on new drift:
+
+```console
+$ sigdrift Doc --baseline sigdrift-baseline.json --update-baseline
+wrote 182 baseline entries (185 finding(s)) to sigdrift-baseline.json
+$ sigdrift Doc --baseline sigdrift-baseline.json
+0 finding(s) in 3187 checked signature(s); 995 unresolved, 236 without a signature; 185 more accepted by the baseline
+```
+
+That's CPython's docs: all 185 existing findings accepted, so the next run
+passes and only new drift fails.
+
+- Commit `sigdrift-baseline.json`.
+- Entries are matched by documented name, parameter and code, not by line, so
+  ordinary docs edits don't bring them back. One entry can cover several
+  findings, for example the same name documented on two lines.
+- When an entry is fixed, sigdrift says it no longer occurs, and
+  `--update-baseline` drops it.
+- Set `baseline = "sigdrift-baseline.json"` in `[tool.sigdrift]` (relative to
+  that `pyproject.toml`), or `sigdrift_baseline` in `conf.py` (relative to
+  `conf.py`), so every run uses it.
+
+## pre-commit
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/thejesh23/sigdrift
+    rev: v0.4.0
+    hooks:
+      - id: sigdrift
+        args: [docs/]
+```
+
+- The hook runs whenever Python, RST or Markdown files change, so it catches a
+  parameter renamed in code as well as an edited signature in the docs.
+- It runs `sigdrift` from your own environment (`language: system`), so
+  install your package, sigdrift and pre-commit together:
+  `pip install -e . sigdrift pre-commit`.
+- Drop `args` if `[tool.sigdrift]` sets `paths`.
+- With `rev: v0.3.0`, add `files: \.(py|rst|md)$`; later versions don't need it.
+
+## GitHub Actions
+
+```yaml
+# .github/workflows/docs-signatures.yml
+name: Docs signatures
+
+on: [push, pull_request]
+
+jobs:
+  sigdrift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e . sigdrift
+      - run: sigdrift docs/ --format github
+```
+
+The job fails while there are findings, and `--format github` shows each one
+as an annotation on its docs line in the pull request. If your docs cover
+platform-specific APIs, run the job on each platform you support: names that
+don't exist on the runner are unresolved, not checked.
+
+## Sphinx extension
+
+```python
+# conf.py
+extensions = [..., "sigdrift.sphinxext"]
+```
+
+Each finding becomes a build warning at its file and line:
+
+```console
+/path/to/docs/api.rst:3: WARNING: SD001 mypkg.loads: 'data' is not accepted as a keyword; the real name is 'value' [sigdrift.SD001]
+```
+
+- `sphinx-build -W` fails the build on findings.
+- `suppress_warnings = ["sigdrift.SD003"]` silences one code.
+- The settings are `sigdrift_select`, `sigdrift_ignore`,
+  `sigdrift_include_brackets`, `sigdrift_skip_modules`, `sigdrift_aliases` and
+  `sigdrift_baseline` (relative to `conf.py`), with the same meaning as in
+  [Configuration](#configuration).
+- With `myst_parser` enabled, Markdown pages are checked too (any suffix that
+  `source_suffix` maps to `markdown`).
+- Incremental builds only check the pages that changed.
+- The documented package must be importable in the docs build. If your docs
+  build doesn't install it, run the command line in your test environment
+  instead.
+
+Needs Sphinx 7.3 or later (`pip install "sigdrift[sphinx]"`). The
+`[sigdrift.SD001]` suffix is added by Sphinx 8 and later.
+
+## Configuration
+
+Settings go in `pyproject.toml`:
+
+```toml
+[tool.sigdrift]
+paths = ["docs"]
+select = ["SD001", "SD003"]
+# Patterns (fnmatch) over "module.name" or "module.name:param".
+ignore = [
+    "mypkg.loads:data",   # documented name chosen on purpose
+    "mypkg.legacy.*",
+]
+include-brackets = false               # also check old-style foo(a[, b]) parameters
+skip-modules = ["mypkg.gui"]           # never import these
+aliases = { "mypkg.loop" = "mypkg.events.EventLoop" }  # names the docs use that don't exist at runtime
+baseline = "sigdrift-baseline.json"    # accepted findings, relative to this file
+```
+
+`aliases` covers names that exist only in the docs. For example, CPython's
+docs describe event loop methods on `asyncio.loop`, which doesn't exist at
+runtime; the CPython results in the README use
+`--alias asyncio.loop=asyncio.SelectorEventLoop`.
+
+Folders are searched for `.rst` and `.md` files. Hidden folders, `_build`,
+`build`, `node_modules` and `site-packages` are skipped.
+
+## Ignore comments
+
+To silence one signature where it is written, put a comment directly above it.
+Sphinx doesn't render comments.
+
+```rst
+.. sigdrift: ignore data
+.. function:: loads(data, *, fmt=None)
+```
+
+In MyST, write `% sigdrift: ignore data` or `<!-- sigdrift: ignore data -->`.
+With no names, the comment skips the whole signature. It applies only to the
+directive right after it.
+
+## Command-line options
+
+| Option | Does |
+|---|---|
+| `PATHS` | `.rst`/`.md` files or folders to check (default: `paths`) |
+| `--select CODES` | comma-separated codes to report |
+| `--ignore PATTERN` | like `ignore`; repeatable |
+| `--include-brackets` | like `include-brackets` |
+| `--skip-module MODULE` | like `skip-modules`; repeatable |
+| `--alias OLD=NEW` | like `aliases`; repeatable |
+| `--format text\|json\|github` | output format (default `text`) |
+| `--config FILE` | read settings from another `pyproject.toml` |
+| `--baseline FILE` | like `baseline` |
+| `--update-baseline` | write all current findings to the baseline file |
+| `-v`, `--verbose` | also list what could not be checked |
+
+The exit status is 1 while there are findings (not counting baselined ones)
+and 0 when there are none.
+
+## How it works
+
+1. It reads each `function`, `method`, `class`, `exception`, `classmethod`,
+   `staticmethod` and `abstractmethod` directive, plus their `coroutine…` and
+   `awaitable…` variants, following `module` / `currentmodule` and nested
+   classes. In MyST it reads the same directives as fenced blocks
+   (```` ```{function} ```` or `:::{function}`), classes nest by fence length,
+   and `{eval-rst}` blocks are read as RST. Plain code fences are skipped.
+2. It parses the documented parameters, including `/`, `*`, defaults and the
+   old `foo(a[, b])` notation.
+3. It imports the documented object and tests each parameter the docs present
+   as a keyword with `inspect.signature(obj).bind_partial(name=...)`. Nothing
+   is called.
+
+It stays quiet where the docs describe positions rather than keywords:
+parameters taken by a real `*args`, bracketed parameters (unless
+`include-brackets`), a leading `self` or `cls`, and `.. class:: Name(Base)`
+lines that list base classes.
+
+## Limits
+
+- Importing a module runs its import-time code. List modules with side effects
+  in `skip-modules`. A few, such as `antigravity` and `this`, are skipped by
+  default.
+- Results depend on the machine: names that don't import there are
+  unresolved, not checked.
+- Not every finding is a bug. A descriptive name is sometimes chosen on
+  purpose; CPython's `urlsplit(urlstring)` signals "str or bytes". Check the
+  project's history, then add an `ignore` entry.
+- Before renaming docs to match the code, check type stubs and other platforms'
+  implementations: the code can be the side that's wrong.
