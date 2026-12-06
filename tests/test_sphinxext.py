@@ -115,3 +115,15 @@ def test_myst_pages(tmp_path):
     lines = [line for line in warnings.splitlines() if "SD0" in line]
     assert len(lines) == 1, warnings
     assert "index.md:6" in lines[0] and "SD001 sample_pkg.loads" in lines[0]
+
+
+def test_baseline_silences_accepted_findings(tmp_path):
+    base = tmp_path / "src-baseline.json"
+    base.write_text('{"version": 1, "findings": [{"name": "sample_pkg.loads", "param": "data", "code": "SD001"}]}\n')
+    _, warnings = build(tmp_path, f'sigdrift_baseline = "{base}"\n')
+    assert "SD0" not in warnings, warnings
+
+
+def test_missing_baseline_is_a_warning(tmp_path):
+    _, warnings = build(tmp_path, 'sigdrift_baseline = "nope.json"\n')
+    assert "baseline file not found" in warnings
