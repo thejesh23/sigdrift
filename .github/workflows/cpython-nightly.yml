@@ -1,0 +1,78 @@
+name: CPython nightly
+
+# Every night: build CPython main, run sigdrift on its docs with that build,
+# and record the result on the `nightly-data` branch. New findings in the
+# default codes open an issue here. See tools/cpython_nightly.py.
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write  # push the record to the nightly-data branch
+  issues: write    # report new findings
+
+concurrency:
+  group: cpython-nightly
+
+jobs:
+  nightly:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: sigdrift
+      - uses: actions/checkout@v7
+        with:
+          repository: python/cpython
+          path: cpython
+      - uses: actions/checkout@v7
+        with:
+          ref: nightly-data
+          path: data
+
+      - name: Build CPython
+        working-directory: cpython
+        run: |
+          sudo ./.github/workflows/posix-deps-apt.sh
+          ./configure --quiet
+          make -j"$(nproc)" --quiet
+          ./python -VV
+
+      - name: Run sigdrift with the new build
+        working-directory: cpython
+        run: |
+          # Exit status 1 means findings, which is expected; anything else is a crash.
+          status=0
+          PYTHONPATH="$GITHUB_WORKSPACE/sigdrift/src" ./python -m sigdrift Doc \
+            --format json --select SD001,SD002,SD003,SD004 \
+            --alias asyncio.loop=asyncio.SelectorEventLoop \
+            > "$GITHUB_WORKSPACE/today.json" || status=$?
+          [ "$status" -le 1 ]
+
+      - name: Compare with the last run
+        id: compare
+        run: |
+          python3 sigdrift/tools/cpython_nightly.py today.json data \
+            --date "$(date -u +%F)" \
+            --cpython-sha "$(git -C cpython rev-parse HEAD)" \
+            --sigdrift-sha "$(git -C sigdrift rev-parse HEAD)" \
+            --summary summary.md
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the record
+        working-directory: data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "CPython nightly $(date -u +%F)"
+          git push -q
+
+      - name: Open an issue for new findings
+        if: steps.compare.outputs.new != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ steps.compare.outputs.title }}
+        run: gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file summary.md --label cpython-nightly
