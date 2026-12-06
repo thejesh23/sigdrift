@@ -1,0 +1,234 @@
+S docs/source/cuda-reference/host.rst:75 numba.cuda.cudadrv.driver.Device -
+S docs/source/cuda-reference/host.rst:95 numba.cuda.cudadrv.driver.Device.reset -
+S docs/source/cuda-reference/kernel.rst:112 numba.cuda.grid -
+S docs/source/cuda-reference/kernel.rst:127 numba.cuda.gridsize -
+S docs/source/cuda-reference/kernel.rst:143 numba.cuda.shared.array -
+S docs/source/cuda-reference/kernel.rst:152 numba.cuda.local.array -
+S docs/source/cuda-reference/kernel.rst:161 numba.cuda.const.array_like -
+S docs/source/cuda-reference/kernel.rst:173 numba.cuda.atomic.add -
+S docs/source/cuda-reference/kernel.rst:183 numba.cuda.atomic.sub -
+S docs/source/cuda-reference/kernel.rst:193 numba.cuda.atomic.and_ -
+S docs/source/cuda-reference/kernel.rst:203 numba.cuda.atomic.or_ -
+S docs/source/cuda-reference/kernel.rst:213 numba.cuda.atomic.xor -
+S docs/source/cuda-reference/kernel.rst:223 numba.cuda.atomic.exch -
+S docs/source/cuda-reference/kernel.rst:233 numba.cuda.atomic.inc -
+S docs/source/cuda-reference/kernel.rst:244 numba.cuda.atomic.dec -
+S docs/source/cuda-reference/kernel.rst:256 numba.cuda.atomic.max -
+S docs/source/cuda-reference/kernel.rst:267 numba.cuda.atomic.cas -
+S docs/source/cuda-reference/kernel.rst:279 numba.cuda.syncthreads -
+S docs/source/cuda-reference/kernel.rst:286 numba.cuda.syncthreads_count -
+S docs/source/cuda-reference/kernel.rst:291 numba.cuda.syncthreads_and -
+S docs/source/cuda-reference/kernel.rst:296 numba.cuda.syncthreads_or -
+S docs/source/cuda-reference/kernel.rst:308 numba.cuda.cg.this_grid -
+S docs/source/cuda-reference/kernel.rst:315 numba.cuda.cg.GridGroup -
+S docs/source/cuda-reference/kernel.rst:320 numba.cuda.cg.GridGroup.sync -
+S docs/source/cuda-reference/kernel.rst:338 numba.cuda.threadfence -
+S docs/source/cuda-reference/kernel.rst:342 numba.cuda.threadfence_block -
+S docs/source/cuda-reference/kernel.rst:346 numba.cuda.threadfence_system -
+S docs/source/cuda-reference/kernel.rst:359 numba.cuda.syncwarp -
+S docs/source/cuda-reference/kernel.rst:363 numba.cuda.all_sync -
+S docs/source/cuda-reference/kernel.rst:368 numba.cuda.any_sync -
+S docs/source/cuda-reference/kernel.rst:373 numba.cuda.eq_sync -
+S docs/source/cuda-reference/kernel.rst:378 numba.cuda.ballot_sync -
+S docs/source/cuda-reference/kernel.rst:383 numba.cuda.shfl_sync -
+S docs/source/cuda-reference/kernel.rst:389 numba.cuda.shfl_up_sync -
+S docs/source/cuda-reference/kernel.rst:395 numba.cuda.shfl_down_sync -
+S docs/source/cuda-reference/kernel.rst:401 numba.cuda.shfl_xor_sync -
+S docs/source/cuda-reference/kernel.rst:406 numba.cuda.match_any_sync -
+S docs/source/cuda-reference/kernel.rst:411 numba.cuda.match_all_sync -
+S docs/source/cuda-reference/kernel.rst:418 numba.cuda.activemask -
+S docs/source/cuda-reference/kernel.rst:426 numba.cuda.lanemask_lt -
+S docs/source/cuda-reference/kernel.rst:441 numba.cuda.popc -
+S docs/source/cuda-reference/kernel.rst:445 numba.cuda.brev -
+S docs/source/cuda-reference/kernel.rst:450 numba.cuda.clz -
+S docs/source/cuda-reference/kernel.rst:454 numba.cuda.ffs -
+S docs/source/cuda-reference/kernel.rst:470 numba.cuda.fma -
+S docs/source/cuda-reference/kernel.rst:476 numba.cuda.cbrt -
+S docs/source/cuda-reference/kernel.rst:491 numba.cuda.is_float16_supported -
+S docs/source/cuda-reference/kernel.rst:499 numba.cuda.fp16.hfma -
+S docs/source/cuda-reference/kernel.rst:507 numba.cuda.fp16.hadd -
+S docs/source/cuda-reference/kernel.rst:514 numba.cuda.fp16.hsub -
+S docs/source/cuda-reference/kernel.rst:521 numba.cuda.fp16.hmul -
+S docs/source/cuda-reference/kernel.rst:528 numba.cuda.fp16.hdiv -
+S docs/source/cuda-reference/kernel.rst:535 numba.cuda.fp16.hneg -
+S docs/source/cuda-reference/kernel.rst:542 numba.cuda.fp16.habs -
+S docs/source/cuda-reference/kernel.rst:548 numba.cuda.fp16.hsin -
+S docs/source/cuda-reference/kernel.rst:554 numba.cuda.fp16.hcos -
+S docs/source/cuda-reference/kernel.rst:560 numba.cuda.fp16.hlog -
+S docs/source/cuda-reference/kernel.rst:566 numba.cuda.fp16.hlog10 -
+S docs/source/cuda-reference/kernel.rst:572 numba.cuda.fp16.hlog2 -
+S docs/source/cuda-reference/kernel.rst:578 numba.cuda.fp16.hexp -
+S docs/source/cuda-reference/kernel.rst:584 numba.cuda.fp16.hexp10 -
+S docs/source/cuda-reference/kernel.rst:590 numba.cuda.fp16.hexp2 -
+S docs/source/cuda-reference/kernel.rst:596 numba.cuda.fp16.hfloor -
+S docs/source/cuda-reference/kernel.rst:603 numba.cuda.fp16.hceil -
+S docs/source/cuda-reference/kernel.rst:610 numba.cuda.fp16.hsqrt -
+S docs/source/cuda-reference/kernel.rst:616 numba.cuda.fp16.hrsqrt -
+S docs/source/cuda-reference/kernel.rst:622 numba.cuda.fp16.hrcp -
+S docs/source/cuda-reference/kernel.rst:628 numba.cuda.fp16.hrint -
+S docs/source/cuda-reference/kernel.rst:634 numba.cuda.fp16.htrunc -
+S docs/source/cuda-reference/kernel.rst:641 numba.cuda.fp16.heq -
+S docs/source/cuda-reference/kernel.rst:647 numba.cuda.fp16.hne -
+S docs/source/cuda-reference/kernel.rst:653 numba.cuda.fp16.hgt -
+S docs/source/cuda-reference/kernel.rst:659 numba.cuda.fp16.hge -
+S docs/source/cuda-reference/kernel.rst:665 numba.cuda.fp16.hlt -
+S docs/source/cuda-reference/kernel.rst:671 numba.cuda.fp16.hle -
+S docs/source/cuda-reference/kernel.rst:677 numba.cuda.fp16.hmax -
+S docs/source/cuda-reference/kernel.rst:683 numba.cuda.fp16.hmin -
+S docs/source/cuda-reference/kernel.rst:700 numba.cuda.selp -
+S docs/source/cuda-reference/kernel.rst:709 numba.cuda.nanosleep -
+S docs/source/cuda/device-management.rst:38 numba.cuda.select_device -
+S docs/source/cuda/device-management.rst:51 numba.cuda.close -
+S docs/source/cuda/kernels.rst:187 numba.cuda.grid -
+S docs/source/cuda/kernels.rst:196 numba.cuda.gridsize -
+S docs/source/cuda/memory.rst:123 numba.cuda.shared.array -
+S docs/source/cuda/memory.rst:149 numba.cuda.syncthreads -
+S docs/source/cuda/memory.rst:259 numba.cuda.local.array -
+S docs/source/cuda/memory.rst:292 numba.cuda.const.array_like -
+S docs/source/developer/rewrites.rst:54 Rewrite -
+S docs/source/developer/rewrites.rst:67 Rewrite.__init__ unresolved
+S docs/source/developer/rewrites.rst:77 Rewrite.match unresolved
+S docs/source/developer/rewrites.rst:106 Rewrite.apply -
+S docs/source/extending/low-level.rst:55 as_numba_type.register unresolved
+S docs/source/reference/aot-compilation.rst:11 numba.pycc.CC unresolved
+S docs/source/reference/aot-compilation.rst:63 numba.pycc.CC.compile -
+S docs/source/reference/aot-compilation.rst:68 numba.pycc.CC.distutils_extension -
+S docs/source/reference/jit-compilation.rst:164 Dispatcher -
+S docs/source/reference/jit-compilation.rst:178 Dispatcher.inspect_types unresolved
+S docs/source/reference/jit-compilation.rst:188 Dispatcher.inspect_llvm unresolved
+S docs/source/reference/jit-compilation.rst:195 Dispatcher.inspect_asm unresolved
+S docs/source/reference/jit-compilation.rst:202 Dispatcher.inspect_cfg unresolved
+S docs/source/reference/jit-compilation.rst:226 Dispatcher.inspect_disasm_cfg unresolved
+S docs/source/reference/jit-compilation.rst:279 Dispatcher.recompile -
+S docs/source/reference/jit-compilation.rst:286 Dispatcher.parallel_diagnostics unresolved
+S docs/source/reference/jit-compilation.rst:293 Dispatcher.get_metadata unresolved
+S docs/source/reference/jit-compilation.rst:413 numba.DUFunc -
+S docs/source/reference/jit-compilation.rst:476 numba.DUFunc.reduce unresolved
+S docs/source/reference/jit-compilation.rst:481 numba.DUFunc.accumulate unresolved
+S docs/source/reference/jit-compilation.rst:486 numba.DUFunc.reduceat unresolved
+S docs/source/reference/jit-compilation.rst:491 numba.DUFunc.outer unresolved
+S docs/source/reference/jit-compilation.rst:496 numba.DUFunc.at unresolved
+S docs/source/reference/jit-compilation.rst:555 CFunc -
+S docs/source/reference/jit-compilation.rst:579 CFunc.inspect_llvm -
+S docs/source/reference/pysupported.rst:1338 numba.core.typing.cffi_utils.register_type -
+S docs/source/reference/pysupported.rst:1343 numba.core.typing.cffi_utils.register_module -
+S docs/source/reference/types.rst:207 __wrapper_address__ -
+S docs/source/reference/types.rst:213 signature -
+S docs/source/reference/types.rst:276 numba.typeof -
+S docs/source/reference/types.rst:298 numba.from_dtype -
+S docs/source/reference/types.rst:309 numba.types.NPDatetime -
+S docs/source/reference/types.rst:315 numba.types.NPTimedelta -
+S docs/source/reference/types.rst:328 numba.types.Array -
+S docs/source/reference/types.rst:339 numba.optional -
+S docs/source/reference/types.rst:362 numba.extending.as_numba_type -
+S docs/source/reference/utils.rst:13 numba.carray -
+S docs/source/reference/utils.rst:30 numba.farray -
+F docs/source/cuda-reference/kernel.rst:161 SD001 numba.cuda.const.array_like ary | 'ary' is not accepted as a keyword; the real name is 'ndarray'
+F docs/source/cuda-reference/kernel.rst:173 SD003 numba.cuda.atomic.add array | no parameter named 'array'
+F docs/source/cuda-reference/kernel.rst:173 SD003 numba.cuda.atomic.add idx | no parameter named 'idx'
+F docs/source/cuda-reference/kernel.rst:173 SD003 numba.cuda.atomic.add value | no parameter named 'value'
+F docs/source/cuda-reference/kernel.rst:183 SD003 numba.cuda.atomic.sub array | no parameter named 'array'
+F docs/source/cuda-reference/kernel.rst:183 SD003 numba.cuda.atomic.sub idx | no parameter named 'idx'
+F docs/source/cuda-reference/kernel.rst:183 SD003 numba.cuda.atomic.sub value | no parameter named 'value'
+F docs/source/cuda-reference/kernel.rst:193 SD003 numba.cuda.atomic.and_ array | no parameter named 'array'
+F docs/source/cuda-reference/kernel.rst:193 SD003 numba.cuda.atomic.and_ idx | no parameter named 'idx'
+F docs/source/cuda-reference/kernel.rst:193 SD003 numba.cuda.atomic.and_ value | no parameter named 'value'
+F docs/source/cuda-reference/kernel.rst:203 SD003 numba.cuda.atomic.or_ array | no parameter named 'array'
+F docs/source/cuda-reference/kernel.rst:203 SD003 numba.cuda.atomic.or_ idx | no parameter named 'idx'
+F docs/source/cuda-reference/kernel.rst:203 SD003 numba.cuda.atomic.or_ value | no parameter named 'value'
+F docs/source/cuda-reference/kernel.rst:213 SD003 numba.cuda.atomic.xor array | no parameter named 'array'
+F docs/source/cuda-reference/kernel.rst:213 SD003 numba.cuda.atomic.xor idx | no parameter named 'idx'
+F docs/source/cuda-reference/kernel.rst:213 SD003 numba.cuda.atomic.xor value | no parameter named 'value'
+F docs/source/cuda-reference/kernel.rst:223 SD003 numba.cuda.atomic.exch array | no parameter named 'array'
+F docs/source/cuda-reference/kernel.rst:223 SD003 numba.cuda.atomic.exch idx | no parameter named 'idx'
+F docs/source/cuda-reference/kernel.rst:223 SD003 numba.cuda.atomic.exch value | no parameter named 'value'
+F docs/source/cuda-reference/kernel.rst:233 SD003 numba.cuda.atomic.inc array | no parameter named 'array'
+F docs/source/cuda-reference/kernel.rst:233 SD003 numba.cuda.atomic.inc idx | no parameter named 'idx'
+F docs/source/cuda-reference/kernel.rst:233 SD003 numba.cuda.atomic.inc value | no parameter named 'value'
+F docs/source/cuda-reference/kernel.rst:244 SD003 numba.cuda.atomic.dec array | no parameter named 'array'
+F docs/source/cuda-reference/kernel.rst:244 SD003 numba.cuda.atomic.dec idx | no parameter named 'idx'
+F docs/source/cuda-reference/kernel.rst:244 SD003 numba.cuda.atomic.dec value | no parameter named 'value'
+F docs/source/cuda-reference/kernel.rst:256 SD003 numba.cuda.atomic.max array | no parameter named 'array'
+F docs/source/cuda-reference/kernel.rst:256 SD003 numba.cuda.atomic.max idx | no parameter named 'idx'
+F docs/source/cuda-reference/kernel.rst:256 SD003 numba.cuda.atomic.max value | no parameter named 'value'
+F docs/source/cuda-reference/kernel.rst:267 SD003 numba.cuda.atomic.cas array | no parameter named 'array'
+F docs/source/cuda-reference/kernel.rst:267 SD003 numba.cuda.atomic.cas idx | no parameter named 'idx'
+F docs/source/cuda-reference/kernel.rst:267 SD003 numba.cuda.atomic.cas old | no parameter named 'old'
+F docs/source/cuda-reference/kernel.rst:267 SD003 numba.cuda.atomic.cas value | no parameter named 'value'
+F docs/source/cuda-reference/kernel.rst:359 SD003 numba.cuda.syncwarp membermask | no parameter named 'membermask'
+F docs/source/cuda-reference/kernel.rst:363 SD001 numba.cuda.all_sync membermask | 'membermask' is not accepted as a keyword; the real name is 'mask'
+F docs/source/cuda-reference/kernel.rst:368 SD001 numba.cuda.any_sync membermask | 'membermask' is not accepted as a keyword; the real name is 'mask'
+F docs/source/cuda-reference/kernel.rst:373 SD001 numba.cuda.eq_sync membermask | 'membermask' is not accepted as a keyword; the real name is 'mask'
+F docs/source/cuda-reference/kernel.rst:378 SD001 numba.cuda.ballot_sync membermask | 'membermask' is not accepted as a keyword; the real name is 'mask'
+F docs/source/cuda-reference/kernel.rst:383 SD001 numba.cuda.shfl_sync membermask | 'membermask' is not accepted as a keyword; the real name is 'mask'
+F docs/source/cuda-reference/kernel.rst:389 SD001 numba.cuda.shfl_up_sync membermask | 'membermask' is not accepted as a keyword; the real name is 'mask'
+F docs/source/cuda-reference/kernel.rst:395 SD001 numba.cuda.shfl_down_sync membermask | 'membermask' is not accepted as a keyword; the real name is 'mask'
+F docs/source/cuda-reference/kernel.rst:401 SD001 numba.cuda.shfl_xor_sync membermask | 'membermask' is not accepted as a keyword; the real name is 'mask'
+F docs/source/cuda-reference/kernel.rst:406 SD003 numba.cuda.match_any_sync lane_mask | no parameter named 'lane_mask'
+F docs/source/cuda-reference/kernel.rst:406 SD003 numba.cuda.match_any_sync membermask | no parameter named 'membermask'
+F docs/source/cuda-reference/kernel.rst:406 SD003 numba.cuda.match_any_sync value | no parameter named 'value'
+F docs/source/cuda-reference/kernel.rst:411 SD003 numba.cuda.match_all_sync lane_mask | no parameter named 'lane_mask'
+F docs/source/cuda-reference/kernel.rst:411 SD003 numba.cuda.match_all_sync membermask | no parameter named 'membermask'
+F docs/source/cuda-reference/kernel.rst:411 SD003 numba.cuda.match_all_sync value | no parameter named 'value'
+F docs/source/cuda-reference/kernel.rst:441 SD003 numba.cuda.popc x | no parameter named 'x'
+F docs/source/cuda-reference/kernel.rst:445 SD003 numba.cuda.brev x | no parameter named 'x'
+F docs/source/cuda-reference/kernel.rst:450 SD003 numba.cuda.clz x | no parameter named 'x'
+F docs/source/cuda-reference/kernel.rst:454 SD003 numba.cuda.ffs x | no parameter named 'x'
+F docs/source/cuda-reference/kernel.rst:476 SD003 numba.cuda.cbrt x | no parameter named 'x'
+F docs/source/cuda-reference/kernel.rst:499 SD003 numba.cuda.fp16.hfma a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:499 SD003 numba.cuda.fp16.hfma b | no parameter named 'b'
+F docs/source/cuda-reference/kernel.rst:499 SD003 numba.cuda.fp16.hfma c | no parameter named 'c'
+F docs/source/cuda-reference/kernel.rst:507 SD003 numba.cuda.fp16.hadd a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:507 SD003 numba.cuda.fp16.hadd b | no parameter named 'b'
+F docs/source/cuda-reference/kernel.rst:514 SD003 numba.cuda.fp16.hsub a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:514 SD003 numba.cuda.fp16.hsub b | no parameter named 'b'
+F docs/source/cuda-reference/kernel.rst:521 SD003 numba.cuda.fp16.hmul a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:521 SD003 numba.cuda.fp16.hmul b | no parameter named 'b'
+F docs/source/cuda-reference/kernel.rst:528 SD003 numba.cuda.fp16.hdiv a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:528 SD003 numba.cuda.fp16.hdiv b | no parameter named 'b'
+F docs/source/cuda-reference/kernel.rst:535 SD003 numba.cuda.fp16.hneg a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:542 SD003 numba.cuda.fp16.habs a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:548 SD003 numba.cuda.fp16.hsin a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:554 SD003 numba.cuda.fp16.hcos a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:560 SD003 numba.cuda.fp16.hlog a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:566 SD003 numba.cuda.fp16.hlog10 a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:572 SD003 numba.cuda.fp16.hlog2 a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:578 SD003 numba.cuda.fp16.hexp a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:584 SD003 numba.cuda.fp16.hexp10 a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:590 SD003 numba.cuda.fp16.hexp2 a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:596 SD003 numba.cuda.fp16.hfloor a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:603 SD003 numba.cuda.fp16.hceil a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:610 SD003 numba.cuda.fp16.hsqrt a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:616 SD003 numba.cuda.fp16.hrsqrt a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:622 SD003 numba.cuda.fp16.hrcp a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:628 SD003 numba.cuda.fp16.hrint a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:634 SD003 numba.cuda.fp16.htrunc a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:641 SD003 numba.cuda.fp16.heq a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:641 SD003 numba.cuda.fp16.heq b | no parameter named 'b'
+F docs/source/cuda-reference/kernel.rst:647 SD003 numba.cuda.fp16.hne a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:647 SD003 numba.cuda.fp16.hne b | no parameter named 'b'
+F docs/source/cuda-reference/kernel.rst:653 SD003 numba.cuda.fp16.hgt a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:653 SD003 numba.cuda.fp16.hgt b | no parameter named 'b'
+F docs/source/cuda-reference/kernel.rst:659 SD003 numba.cuda.fp16.hge a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:659 SD003 numba.cuda.fp16.hge b | no parameter named 'b'
+F docs/source/cuda-reference/kernel.rst:665 SD003 numba.cuda.fp16.hlt a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:665 SD003 numba.cuda.fp16.hlt b | no parameter named 'b'
+F docs/source/cuda-reference/kernel.rst:671 SD003 numba.cuda.fp16.hle a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:671 SD003 numba.cuda.fp16.hle b | no parameter named 'b'
+F docs/source/cuda-reference/kernel.rst:677 SD003 numba.cuda.fp16.hmax a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:677 SD003 numba.cuda.fp16.hmax b | no parameter named 'b'
+F docs/source/cuda-reference/kernel.rst:683 SD003 numba.cuda.fp16.hmin a | no parameter named 'a'
+F docs/source/cuda-reference/kernel.rst:683 SD003 numba.cuda.fp16.hmin b | no parameter named 'b'
+F docs/source/cuda-reference/kernel.rst:709 SD003 numba.cuda.nanosleep ns | no parameter named 'ns'
+F docs/source/cuda/memory.rst:123 SD001 numba.cuda.shared.array type | 'type' is not accepted as a keyword; the real name is 'dtype'
+F docs/source/cuda/memory.rst:259 SD001 numba.cuda.local.array type | 'type' is not accepted as a keyword; the real name is 'dtype'
+F docs/source/cuda/memory.rst:292 SD001 numba.cuda.const.array_like arr | 'arr' is not accepted as a keyword; the real name is 'ndarray'
+F docs/source/reference/types.rst:276 SD001 numba.typeof value | 'value' is not accepted as a keyword; the real name is 'val'
+N signatures 125
+N fields 0
+N checked 82
+N findings 101
+N unresolved 16
+N no-signature 0
+N unparsable 0
+N builtins 0

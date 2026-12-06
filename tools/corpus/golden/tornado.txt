@@ -1,0 +1,20 @@
+S docs/caresresolver.rst:9 tornado.platform.caresresolver.CaresResolver -
+S docs/concurrent.rst:12 tornado.concurrent.Future -
+S docs/escape.rst:23 tornado.escape.native_str -
+S docs/escape.rst:24 tornado.escape.to_basestring -
+S docs/httpclient.rst:30 tornado.httpclient.HTTPError -
+S docs/httpclient.rst:56 tornado.curl_httpclient.CurlAsyncHTTPClient unresolved
+S docs/process.rst:7 tornado.process.CalledProcessError -
+S docs/twisted.rst:17 tornado.platform.twisted.install -
+S docs/util.rst:11 tornado.util.TimeoutError -
+S docs/web.rst:123 tornado.web.RequestHandler.get_secure_cookie -
+S docs/web.rst:129 tornado.web.RequestHandler.get_secure_cookie_key_version -
+S docs/web.rst:135 tornado.web.RequestHandler.set_secure_cookie -
+N signatures 12
+N fields 0
+N checked 0
+N findings 0
+N unresolved 1
+N no-signature 0
+N unparsable 0
+N builtins 0

@@ -1,0 +1,24 @@
+S docs/api/connections.rst:94 psycopg.Connection.cursor -
+S docs/api/connections.rst:96 psycopg.Connection.cursor - fields=name,binary,row_factory,scrollable,withhold
+S docs/api/connections.rst:510 psycopg.AsyncConnection.cursor -
+S docs/api/connections.rst:512 psycopg.AsyncConnection.cursor -
+S docs/api/dns.rst:26 psycopg._dns.resolve_srv unresolved fields=params,params
+S docs/api/dns.rst:68 psycopg._dns.resolve_srv_async unresolved
+S docs/api/dns.rst:96 psycopg._dns.resolve_hostaddr_async unresolved fields=params,params
+S docs/api/objects.rst:281 psycopg.psycopg.Transaction.Status -
+S docs/api/rows.rst:87 psycopg.rows.RowMaker.__call__ -
+S docs/api/rows.rst:94 psycopg.rows.RowFactory.__call__ -
+S docs/api/types.rst:68 psycopg.types.TypeInfo.fetch -
+S docs/api/types.rst:71 psycopg.types.TypeInfo.fetch - fields=conn,conn,name,name
+S docs/basic/pgtypes.rst:418 psycopg.psycopg.types.shapely.register_shapely unresolved fields=info,context
+F docs/api/rows.rst:87 SD002 psycopg.rows.RowMaker.__call__ values | 'values' is positional-only (real name '_RowMaker__values'), but the docs do not mark it with '/'
+F docs/api/rows.rst:94 SD002 psycopg.rows.RowFactory.__call__ cursor | 'cursor' is positional-only (real name '_RowFactory__cursor'), but the docs do not mark it with '/'
+F docs/api/types.rst:71 SD001 psycopg.types.TypeInfo.fetch aconn | 'aconn' is not accepted as a keyword; the real name is 'conn'
+N signatures 13
+N fields 15
+N checked 8
+N findings 3
+N unresolved 4
+N no-signature 0
+N unparsable 0
+N builtins 0

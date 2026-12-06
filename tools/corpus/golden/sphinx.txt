@@ -1,0 +1,166 @@
+S doc/development/html_themes/templating.rst:250 pathto unresolved
+S doc/development/html_themes/templating.rst:255 pathto unresolved
+S doc/development/html_themes/templating.rst:261 hasdoc unresolved
+S doc/development/html_themes/templating.rst:265 sidebar -
+S doc/development/html_themes/templating.rst:269 relbar -
+S doc/development/html_themes/templating.rst:273 warning unresolved
+S doc/extdev/appapi.rst:14 sphinx.application.Sphinx -
+S doc/extdev/appapi.rst:102 sphinx.application.ExtensionError -
+S doc/extdev/appapi.rst:118 sphinx.application.Sphinx -
+S doc/extdev/appapi.rst:175 sphinx.config.ENUM -
+S doc/extdev/builderapi.rst:8 sphinx.builders.Builder -
+S doc/extdev/envapi.rst:6 sphinx.environment.BuildEnvironment -
+S doc/extdev/logging.rst:12 sphinx.util.logging.SphinxLoggerAdapter.error -
+S doc/extdev/logging.rst:13 sphinx.util.logging.SphinxLoggerAdapter.critical -
+S doc/extdev/logging.rst:14 sphinx.util.logging.SphinxLoggerAdapter.warning -
+S doc/extdev/logging.rst:40 sphinx.util.logging.SphinxLoggerAdapter.log -
+S doc/extdev/logging.rst:41 sphinx.util.logging.SphinxLoggerAdapter.info -
+S doc/extdev/logging.rst:42 sphinx.util.logging.SphinxLoggerAdapter.verbose -
+S doc/extdev/logging.rst:43 sphinx.util.logging.SphinxLoggerAdapter.debug -
+S doc/extdev/markupapi.rst:61 docutils.parsers.rst.Directive -
+S doc/extdev/markupapi.rst:83 docutils.parsers.rst.Directive.run -
+S doc/usage/advanced/websupport/api.rst:8 sphinxcontrib.websupport.WebSupport -
+S doc/usage/advanced/websupport/searchadapters.rst:20 sphinxcontrib.websupport.search.BaseSearch -
+S doc/usage/advanced/websupport/storagebackends.rst:20 sphinxcontrib.websupport.storage.StorageBackend -
+S doc/usage/builders/index.rst:71 sphinx.builders.html.StandaloneHTMLBuilder -
+S doc/usage/builders/index.rst:85 sphinx.builders.dirhtml.DirectoryHTMLBuilder -
+S doc/usage/builders/index.rst:103 sphinx.builders.singlehtml.SingleFileHTMLBuilder -
+S doc/usage/builders/index.rst:118 sphinxcontrib.htmlhelp.HTMLHelpBuilder -
+S doc/usage/builders/index.rst:131 sphinxcontrib.qthelp.QtHelpBuilder -
+S doc/usage/builders/index.rst:150 sphinxcontrib.applehelp.AppleHelpBuilder -
+S doc/usage/builders/index.rst:180 sphinxcontrib.devhelp.DevhelpBuilder -
+S doc/usage/builders/index.rst:197 sphinx.builders.epub3.Epub3Builder -
+S doc/usage/builders/index.rst:218 sphinx.builders.latex.LaTeXBuilder -
+S doc/usage/builders/index.rst:307 sphinx.builders.text.TextBuilder -
+S doc/usage/builders/index.rst:322 sphinx.builders.manpage.ManualPageBuilder -
+S doc/usage/builders/index.rst:338 sphinx.builders.texinfo.TexinfoBuilder -
+S doc/usage/builders/index.rst:361 sphinxcontrib.serializinghtml.SerializingHTMLBuilder -
+S doc/usage/builders/index.rst:406 sphinxcontrib.serializinghtml.PickleHTMLBuilder -
+S doc/usage/builders/index.rst:425 sphinxcontrib.serializinghtml.JSONHTMLBuilder -
+S doc/usage/builders/index.rst:445 sphinx.builders.gettext.MessageCatalogBuilder -
+S doc/usage/builders/index.rst:461 sphinx.builders.changes.ChangesBuilder -
+S doc/usage/builders/index.rst:475 sphinx.builders.dummy.DummyBuilder -
+S doc/usage/builders/index.rst:487 sphinx.builders.linkcheck.CheckExternalLinksBuilder -
+S doc/usage/builders/index.rst:508 sphinx.builders.xml.XMLBuilder -
+S doc/usage/builders/index.rst:522 sphinx.builders.xml.PseudoXMLBuilder -
+S doc/usage/domains/python.rst:62 name unresolved
+S doc/usage/domains/python.rst:170 name unresolved
+S doc/usage/domains/python.rst:171 name unresolved
+S doc/usage/domains/python.rst:207 name unresolved
+S doc/usage/domains/python.rst:208 name unresolved
+S doc/usage/domains/python.rst:239 Cheese -
+S doc/usage/domains/python.rst:432 name unresolved
+S doc/usage/domains/python.rst:448 Cheese.order_more_stock -
+S doc/usage/domains/python.rst:521 name unresolved
+S doc/usage/domains/python.rst:528 name unresolved
+S doc/usage/domains/python.rst:610 compile builtins
+S doc/usage/domains/python.rst:618 compile builtins
+S doc/usage/domains/python.rst:619 compile builtins
+S doc/usage/domains/python.rst:620 compile builtins
+S doc/usage/domains/python.rst:627 compile builtins
+S doc/usage/domains/python.rst:707 send_message unresolved fields=sender,recipient,message_body,priority,priority
+S doc/usage/extensions/autosummary.rst:395 escape unresolved
+S doc/usage/extensions/autosummary.rst:401 underline unresolved
+S doc/usage/extensions/coverage.rst:45 sphinx.ext.coverage.CoverageBuilder -
+S doc/usage/extensions/inheritance.rst:155 sphinx.ext.inheritance_diagram.sphinx.ext.inheritance_diagram.InheritanceDiagram -
+S doc/usage/quickstart.rst:203 enumerate builtins
+S tests/roots/test-changes/library/utils.rst:15 utils.Path -
+S tests/roots/test-domain-cpp/roles-targets-ok.rst:5 Class -
+S tests/roots/test-domain-cpp/roles-targets-warn.rst:5 Class -
+S tests/roots/test-domain-py-python_maximum_signature_line_length/index.rst:4 hello unresolved
+S tests/roots/test-domain-py-python_maximum_signature_line_length/index.rst:6 foo unresolved
+S tests/roots/test-domain-py-python_maximum_signature_line_length/index.rst:8 generic_arg -
+S tests/roots/test-domain-py-python_maximum_signature_line_length/index.rst:10 generic_foo -
+S tests/roots/test-domain-py-python_maximum_signature_line_length/index.rst:12 generic_bar unresolved
+S tests/roots/test-domain-py-python_maximum_signature_line_length/index.rst:14 generic_ret -
+S tests/roots/test-domain-py-python_maximum_signature_line_length/index.rst:16 MyGenericClass -
+S tests/roots/test-domain-py-python_maximum_signature_line_length/index.rst:18 MyList unresolved
+S tests/roots/test-domain-py-python_use_unqualified_type_names/index.rst:4 foo.Name unresolved fields=name,name,age,age
+S tests/roots/test-domain-py-python_use_unqualified_type_names/index.rst:12 hello unresolved
+S tests/roots/test-domain-py-xref-type-alias/index.rst:34 alias_module.process_error unresolved
+S tests/roots/test-domain-py-xref-type-alias/index.rst:42 alias_module.read_file unresolved
+S tests/roots/test-domain-py/canonical.rst:11 canonical.Foo -
+S tests/roots/test-domain-py/module.rst:8 module_a.submodule.ModTopLevel -
+S tests/roots/test-domain-py/module.rst:13 module_a.submodule.ModTopLevel.mod_child_1 -
+S tests/roots/test-domain-py/module.rst:17 module_a.submodule.ModTopLevel.mod_child_2 -
+S tests/roots/test-domain-py/module.rst:28 ModNoModule -
+S tests/roots/test-domain-py/module.rst:34 module_b.submodule.ModTopLevel -
+S tests/roots/test-domain-py/module.rst:38 module_b.submodule.foo unresolved fields=x,x,y,y
+S tests/roots/test-domain-py/module.rst:56 exceptions.Exception -
+S tests/roots/test-domain-py/module.rst:60 object.sum -
+S tests/roots/test-domain-py/module_option.rst:4 test.extra.B -
+S tests/roots/test-domain-py/module_option.rst:10 test.extra.B.baz -
+S tests/roots/test-domain-py/module_option.rst:16 test.extra.B.foo -
+S tests/roots/test-domain-py/module_option.rst:22 test.extra.B.test -
+S tests/roots/test-domain-py/roles.rst:4 TopLevel -
+S tests/roots/test-domain-py/roles.rst:6 top_level -
+S tests/roots/test-domain-py/roles.rst:15 NestedParentA -
+S tests/roots/test-domain-py/roles.rst:21 NestedParentA.child_1 -
+S tests/roots/test-domain-py/roles.rst:27 NestedParentA.any_child -
+S tests/roots/test-domain-py/roles.rst:31 NestedParentA.NestedChildA -
+S tests/roots/test-domain-py/roles.rst:33 NestedParentA.NestedChildA.subchild_1 -
+S tests/roots/test-domain-py/roles.rst:37 NestedParentA.NestedChildA.subchild_2 -
+S tests/roots/test-domain-py/roles.rst:41 NestedParentA.child_2 -
+S tests/roots/test-domain-py/roles.rst:45 NestedParentB -
+S tests/roots/test-domain-py/roles.rst:49 NestedParentB.child_1 -
+S tests/roots/test-domain-py/type_alias.rst:6 module_two.SomeClass -
+S tests/roots/test-ext-inheritance_diagram/index.rst:12 test.DocHere -
+S tests/roots/test-ext-inheritance_diagram/index.rst:14 test.DocMainLevel -
+S tests/roots/test-ext-inheritance_diagram/index.rst:18 test.Alice -
+S tests/roots/test-ext-inheritance_diagram/subdir/page1.rst:9 test.DocSubDir1 -
+S tests/roots/test-ext-inheritance_diagram/subdir/page2.rst:5 test.DocSubDir2 -
+S tests/roots/test-ext-todo/foo.rst:6 hello unresolved fields=bug
+S tests/roots/test-ext-viewcode-find/index.rst:6 not_a_package.func1 unresolved
+S tests/roots/test-ext-viewcode-find/index.rst:10 not_a_package.not_a_package.submodule.func1 unresolved
+S tests/roots/test-ext-viewcode-find/index.rst:16 not_a_package.submodule.Class1 -
+S tests/roots/test-ext-viewcode-find/index.rst:20 not_a_package.submodule.Class3 -
+S tests/roots/test-ext-viewcode-find/index.rst:24 not_a_package.submodule.not_a_package.submodule.Class1 -
+S tests/roots/test-ext-viewcode/objects.rst:4 func_without_module unresolved
+S tests/roots/test-ext-viewcode/objects.rst:8 func_without_body -
+S tests/roots/test-ext-viewcode/objects.rst:10 func_noindex -
+S tests/roots/test-ext-viewcode/objects.rst:13 foolib.func_with_module -
+S tests/roots/test-ext-viewcode/objects.rst:23 mod.func_in_module -
+S tests/roots/test-ext-viewcode/objects.rst:25 mod.Cls -
+S tests/roots/test-ext-viewcode/objects.rst:27 mod.Cls.meth1 -
+S tests/roots/test-ext-viewcode/objects.rst:29 mod.Cls.meths -
+S tests/roots/test-ext-viewcode/objects.rst:34 mod.Cls.meth2 -
+S tests/roots/test-ext-viewcode/objects.rst:37 errmod.Error unresolved
+S tests/roots/test-ext-viewcode/objects.rst:45 func_without_module2 -
+S tests/roots/test-ext-viewcode/objects.rst:51 TimeInt unresolved fields=moo,moo
+S tests/roots/test-ext-viewcode/objects.rst:60 Time unresolved fields=year,year,minute,isdst,isdst,hour,hour,hour,hour,extcls
+S tests/roots/test-footnotes/index.rst:178 dummy unresolved
+S tests/roots/test-html_entity/index.rst:19 test -
+S tests/roots/test-html_signaturereturn_icon/index.rst:4 foo unresolved
+S tests/roots/test-object-description-sections/index.rst:1 func -
+S tests/roots/test-toctree-domain-objects/document_scoping.rst:4 ClassLevel1a -
+S tests/roots/test-toctree-domain-objects/document_scoping.rst:5 ClassLevel1b -
+S tests/roots/test-toctree-domain-objects/document_scoping.rst:7 ClassLevel1b.f -
+S tests/roots/test-toctree-domain-objects/document_scoping.rst:9 ClassLevel1a.g -
+S tests/roots/test-toctree-domain-objects/document_scoping.rst:11 ClassLevel1b.g -
+S tests/roots/test-toctree-domain-objects/document_scoping.rst:16 ClassLevel2a -
+S tests/roots/test-toctree-domain-objects/document_scoping.rst:17 ClassLevel2b -
+S tests/roots/test-toctree-domain-objects/document_scoping.rst:19 ClassLevel2b.f -
+S tests/roots/test-toctree-domain-objects/document_scoping.rst:21 ClassLevel2a.g -
+S tests/roots/test-toctree-domain-objects/document_scoping.rst:23 ClassLevel2b.g -
+S tests/roots/test-toctree-domain-objects/domains.rst:6 hello.world -
+S tests/roots/test-toctree-domain-objects/domains.rst:10 hello.HelloWorldPrinter -
+S tests/roots/test-toctree-domain-objects/domains.rst:14 hello.HelloWorldPrinter.set_language -
+S tests/roots/test-toctree-domain-objects/domains.rst:22 hello.HelloWorldPrinter.print_normal -
+S tests/roots/test-toctree-domain-objects/domains.rst:28 hello.HelloWorldPrinter.print -
+S tests/roots/test-toctree-domain-objects/domains.rst:32 sys.exit -
+S tests/roots/test-toctree-index/foo.rst:8 pymodule.Timer.repeat unresolved
+F doc/usage/domains/python.rst:610 SD001 compile symbol | 'symbol' is not accepted as a keyword; the real name is 'mode'
+F doc/usage/domains/python.rst:620 SD001 compile symbol | 'symbol' is not accepted as a keyword; the real name is 'mode'
+F doc/usage/quickstart.rst:203 SD001 enumerate sequence | 'sequence' is not accepted as a keyword; the real name is 'iterable'
+F tests/roots/test-ext-todo/foo.rst:8 SD004 hello bug | ':param bug:' names no parameter of the documented signature
+F tests/roots/test-ext-viewcode/objects.rst:62 SD004 Time year | ':param year:' names no parameter of the documented signature
+F tests/roots/test-ext-viewcode/objects.rst:63 SD004 Time year | ':type year:' names no parameter of the documented signature
+F tests/roots/test-ext-viewcode/objects.rst:78 SD004 Time extcls | ':param extcls:' names no parameter of the documented signature
+N signatures 151
+N fields 26
+N checked 13
+N findings 7
+N unresolved 34
+N no-signature 0
+N unparsable 0
+N builtins 6

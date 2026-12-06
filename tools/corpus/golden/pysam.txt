@@ -1,0 +1,11 @@
+S doc/usage.rst:306 pysam.samtools.command unresolved fields=args,catch_stdout,save_stdout,split_lines
+S doc/usage.rst:325 pysam.samtools.command.get_messages -
+S doc/usage.rst:331 pysam.samtools.command.usage -
+N signatures 3
+N fields 4
+N checked 0
+N findings 0
+N unresolved 1
+N no-signature 0
+N unparsable 0
+N builtins 0

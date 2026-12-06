@@ -1,0 +1,34 @@
+S Doc/src/cipher/modern.rst:440 Crypto.Cipher.AES.new - fields=key,mode,nonce,threads
+S Doc/src/exceptions.rst:71 Crypto.PublicKey.ECC.UnsupportedEccFeature -
+S Doc/src/exceptions.rst:137 Crypto.Protocol.HPKE.DeserializeError -
+S Doc/src/exceptions.rst:144 Crypto.Protocol.HPKE.MessageLimitReachedError -
+S Doc/src/hash/md5.rst:38 Crypto.MD5.new unresolved fields=msg,msg
+S Doc/src/hash/md5.rst:49 Crypto.MD5.MD5_Hash -
+S Doc/src/hash/md5.rst:65 Crypto.MD5.MD5_Hash.update unresolved fields=msg,param
+S Doc/src/hash/md5.rst:72 Crypto.MD5.MD5_Hash.digest -
+S Doc/src/hash/md5.rst:80 Crypto.MD5.MD5_Hash.hexdigest -
+S Doc/src/hash/sha1.rst:37 Crypto.SHA1.new unresolved fields=msg,msg
+S Doc/src/hash/sha1.rst:48 Crypto.SHA1.SHA1_Hash -
+S Doc/src/hash/sha1.rst:64 Crypto.SHA1.SHA1_Hash.update unresolved fields=msg,param
+S Doc/src/hash/sha1.rst:71 Crypto.SHA1.SHA1_Hash.digest -
+S Doc/src/hash/sha1.rst:79 Crypto.SHA1.SHA1_Hash.hexdigest -
+S Doc/src/random/random.rst:4 Crypto.Random.get_random_bytes -
+S Doc/src/random/random.rst:11 Crypto.Random.random.getrandbits -
+S Doc/src/random/random.rst:15 Crypto.Random.random.randrange -
+S Doc/src/random/random.rst:20 Crypto.Random.random.randint -
+S Doc/src/random/random.rst:25 Crypto.Random.random.choice -
+S Doc/src/random/random.rst:29 Crypto.Random.random.shuffle -
+S Doc/src/random/random.rst:33 Crypto.Random.random.sample -
+F Doc/src/hash/md5.rst:70 SD004 Crypto.MD5.MD5_Hash.update param | ':type param:' names no parameter of the documented signature
+F Doc/src/hash/sha1.rst:69 SD004 Crypto.SHA1.SHA1_Hash.update param | ':type param:' names no parameter of the documented signature
+F Doc/src/random/random.rst:4 SD002 Crypto.Random.get_random_bytes N | 'N' is positional-only (real name 'size'), but the docs do not mark it with '/'
+F Doc/src/random/random.rst:11 SD001 Crypto.Random.random.getrandbits N | 'N' is not accepted as a keyword; the real name is 'k'
+F Doc/src/random/random.rst:29 SD001 Crypto.Random.random.shuffle seq | 'seq' is not accepted as a keyword; the real name is 'x'
+N signatures 21
+N fields 12
+N checked 8
+N findings 5
+N unresolved 4
+N no-signature 0
+N unparsable 0
+N builtins 0

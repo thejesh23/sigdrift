@@ -1,0 +1,122 @@
+S doc/src/connection.rst:13 connection -
+S doc/src/connection.rst:46 connection.cursor unresolved
+S doc/src/connection.rst:83 connection.commit -
+S doc/src/connection.rst:103 connection.rollback -
+S doc/src/connection.rst:114 connection.close -
+S doc/src/connection.rst:171 connection.xid unresolved
+S doc/src/connection.rst:184 connection.tpc_begin unresolved
+S doc/src/connection.rst:206 connection.tpc_prepare -
+S doc/src/connection.rst:229 connection.tpc_commit -
+S doc/src/connection.rst:255 connection.tpc_rollback -
+S doc/src/connection.rst:277 connection.tpc_recover -
+S doc/src/connection.rst:319 connection.cancel -
+S doc/src/connection.rst:339 connection.reset -
+S doc/src/connection.rst:374 connection.set_session unresolved fields=isolation_level,readonly,deferrable,autocommit
+S doc/src/connection.rst:525 connection.set_isolation_level unresolved
+S doc/src/connection.rst:556 connection.set_client_encoding unresolved
+S doc/src/connection.rst:651 connection.lobject unresolved fields=oid,mode,new_oid,new_file,lobject_factory
+S doc/src/connection.rst:711 connection.poll -
+S doc/src/connection.rst:730 connection.fileno -
+S doc/src/connection.rst:736 connection.isexecuting -
+S doc/src/connection.rst:759 connection.get_native_connection -
+S doc/src/connection.rst:784 connection.get_transaction_status -
+S doc/src/connection.rst:843 connection.get_backend_pid -
+S doc/src/connection.rst:866 connection.get_parameter_status unresolved
+S doc/src/connection.rst:890 connection.get_dsn_parameters -
+S doc/src/cursor.rst:19 cursor -
+S doc/src/cursor.rst:93 cursor.close -
+S doc/src/cursor.rst:187 cursor.execute unresolved
+S doc/src/cursor.rst:200 cursor.executemany unresolved
+S doc/src/cursor.rst:225 cursor.callproc unresolved
+S doc/src/cursor.rst:253 cursor.mogrify unresolved
+S doc/src/cursor.rst:268 cursor.setinputsizes unresolved
+S doc/src/cursor.rst:307 cursor.fetchone -
+S doc/src/cursor.rst:321 cursor.fetchmany -
+S doc/src/cursor.rst:351 cursor.fetchall -
+S doc/src/cursor.rst:365 cursor.scroll unresolved
+S doc/src/cursor.rst:500 cursor.cast unresolved
+S doc/src/cursor.rst:525 cursor.nextset -
+S doc/src/cursor.rst:531 cursor.setoutputsize unresolved
+S doc/src/cursor.rst:548 cursor.copy_from unresolved fields=file,table,sep,null,size,columns
+S doc/src/cursor.rst:586 cursor.copy_to unresolved fields=file,table,sep,null,columns
+S doc/src/cursor.rst:620 cursor.copy_expert unresolved fields=sql,file,size
+S doc/src/extensions.rst:22 psycopg2.extensions.connection no-signature
+S doc/src/extensions.rst:35 psycopg2.extensions.cursor no-signature
+S doc/src/extensions.rst:46 psycopg2.extensions.lobject no-signature
+S doc/src/extensions.rst:67 psycopg2.extensions.lobject.read no-signature
+S doc/src/extensions.rst:80 psycopg2.extensions.lobject.write no-signature
+S doc/src/extensions.rst:90 psycopg2.extensions.lobject.export no-signature
+S doc/src/extensions.rst:100 psycopg2.extensions.lobject.seek no-signature
+S doc/src/extensions.rst:108 psycopg2.extensions.lobject.tell -
+S doc/src/extensions.rst:118 psycopg2.extensions.lobject.truncate no-signature
+S doc/src/extensions.rst:144 psycopg2.extensions.lobject.close -
+S doc/src/extensions.rst:152 psycopg2.extensions.lobject.unlink -
+S doc/src/extensions.rst:205 psycopg2.extensions.Column -
+S doc/src/extensions.rst:341 psycopg2.extensions.adapt no-signature
+S doc/src/extensions.rst:352 psycopg2.extensions.register_adapter -
+S doc/src/extensions.rst:364 psycopg2.extensions.ISQLQuote no-signature
+S doc/src/extensions.rst:376 psycopg2.extensions.ISQLQuote.getquoted -
+S doc/src/extensions.rst:383 psycopg2.extensions.ISQLQuote.prepare unresolved
+S doc/src/extensions.rst:397 psycopg2.extensions.AsIs -
+S doc/src/extensions.rst:402 psycopg2.extensions.AsIs.getquoted -
+S doc/src/extensions.rst:409 psycopg2.extensions.QuotedString no-signature
+S doc/src/extensions.rst:414 psycopg2.extensions.QuotedString.getquoted -
+S doc/src/extensions.rst:423 psycopg2.extensions.Binary no-signature
+S doc/src/extensions.rst:427 psycopg2.extensions.Binary.getquoted -
+S doc/src/extensions.rst:443 psycopg2.extensions.Boolean -
+S doc/src/extensions.rst:444 psycopg2.extensions.Float -
+S doc/src/extensions.rst:445 psycopg2.extensions.SQL_IN -
+S doc/src/extensions.rst:449 psycopg2.extensions.DateFromPy -
+S doc/src/extensions.rst:450 psycopg2.extensions.TimeFromPy -
+S doc/src/extensions.rst:451 psycopg2.extensions.TimestampFromPy -
+S doc/src/extensions.rst:452 psycopg2.extensions.IntervalFromPy -
+S doc/src/extensions.rst:470 psycopg2.extensions.new_type no-signature fields=oids,name,adapter
+S doc/src/extensions.rst:492 psycopg2.extensions.new_array_type no-signature fields=oids,name,base_caster
+S doc/src/extensions.rst:524 psycopg2.extensions.register_type no-signature
+S doc/src/extensions.rst:568 psycopg2.extensions.QueryCanceledError -
+S doc/src/extensions.rst:578 psycopg2.extensions.TransactionRollbackError -
+S doc/src/extensions.rst:608 psycopg2.extensions.libpq_version -
+S doc/src/extensions.rst:624 psycopg2.extensions.make_dsn -
+S doc/src/extensions.rst:646 psycopg2.extensions.parse_dsn no-signature
+S doc/src/extensions.rst:672 psycopg2.extensions.quote_ident no-signature
+S doc/src/extensions.rst:686 psycopg2.extensions.encrypt_password no-signature fields=password,user,scope,scope,algorithm
+S doc/src/extras.rst:226 psycopg2.extras.ReplicationCursor.create_replication_slot - fields=slot_name,slot_type,output_plugin
+S doc/src/extras.rst:259 psycopg2.extras.ReplicationCursor.drop_replication_slot - fields=slot_name
+S doc/src/extras.rst:273 psycopg2.extras.ReplicationCursor.start_replication - fields=slot_name,slot_type,start_lsn,timeline,options,decode,status_interval
+S doc/src/extras.rst:354 psycopg2.extras.ReplicationCursor.start_replication_expert no-signature fields=command,decode,status_interval
+S doc/src/extras.rst:369 psycopg2.extras.ReplicationCursor.consume_stream no-signature fields=consume,keepalive_interval
+S doc/src/extras.rst:429 psycopg2.extras.ReplicationCursor.send_feedback no-signature fields=write_lsn,flush_lsn,apply_lsn,reply,force
+S doc/src/extras.rst:464 psycopg2.extras.ReplicationCursor.read_message -
+S doc/src/extras.rst:491 psycopg2.extras.ReplicationCursor.fileno -
+S doc/src/module.rst:20 psycopg2.connect -
+S doc/src/module.rst:137 psycopg2.Warning -
+S doc/src/module.rst:143 psycopg2.Error -
+S doc/src/module.rst:203 psycopg2.InterfaceError -
+S doc/src/module.rst:208 psycopg2.DatabaseError -
+S doc/src/module.rst:213 psycopg2.DataError -
+S doc/src/module.rst:219 psycopg2.OperationalError -
+S doc/src/module.rst:227 psycopg2.IntegrityError -
+S doc/src/module.rst:233 psycopg2.InternalError -
+S doc/src/module.rst:239 psycopg2.ProgrammingError -
+S doc/src/module.rst:245 psycopg2.NotSupportedError -
+S doc/src/module.rst:320 psycopg2.Date no-signature
+S doc/src/module.rst:324 psycopg2.Time no-signature
+S doc/src/module.rst:328 psycopg2.Timestamp no-signature
+S doc/src/module.rst:332 psycopg2.DateFromTicks no-signature
+S doc/src/module.rst:338 psycopg2.TimeFromTicks no-signature
+S doc/src/module.rst:344 psycopg2.TimestampFromTicks no-signature
+S doc/src/module.rst:350 psycopg2.Binary no-signature
+S doc/src/pool.rst:15 psycopg2.pool.AbstractConnectionPool -
+S doc/src/pool.rst:25 psycopg2.pool.AbstractConnectionPool.getconn unresolved
+S doc/src/pool.rst:33 psycopg2.pool.AbstractConnectionPool.putconn unresolved
+S doc/src/pool.rst:40 psycopg2.pool.AbstractConnectionPool.closeall -
+F doc/src/extensions.rst:352 SD001 psycopg2.extensions.register_adapter adapter | 'adapter' is not accepted as a keyword; the real name is 'callable'
+F doc/src/extensions.rst:352 SD001 psycopg2.extensions.register_adapter class | 'class' is not accepted as a keyword; the real name is 'typ'
+N signatures 112
+N fields 55
+N checked 7
+N findings 2
+N unresolved 22
+N no-signature 28
+N unparsable 0
+N builtins 0

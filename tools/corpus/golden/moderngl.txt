@@ -1,0 +1,139 @@
+S docs/reference/attribute.rst:4 Attribute -
+S docs/reference/buffer.rst:4 Buffer -
+S docs/reference/buffer.rst:22 Buffer.write unresolved fields=data,offset
+S docs/reference/buffer.rst:29 Buffer.read unresolved fields=size,offset
+S docs/reference/buffer.rst:36 Buffer.read_into unresolved fields=buffer,size,offset,write_offset
+S docs/reference/buffer.rst:45 Buffer.clear unresolved fields=size,offset,chunk
+S docs/reference/buffer.rst:53 Buffer.bind_to_uniform_block unresolved fields=binding,offset,size
+S docs/reference/buffer.rst:61 Buffer.bind_to_storage_buffer unresolved fields=binding,offset,size
+S docs/reference/buffer.rst:69 Buffer.release -
+S docs/reference/buffer.rst:73 Buffer.bind unresolved
+S docs/reference/buffer.rst:77 Buffer.assign unresolved
+S docs/reference/compute_shader.rst:4 ComputeShader -
+S docs/reference/compute_shader.rst:21 ComputeShader.run unresolved fields=group_x,group_y,group_z
+S docs/reference/compute_shader.rst:29 run_indirect unresolved fields=buffer,offset
+S docs/reference/compute_shader.rst:36 ComputeShader.get unresolved fields=default
+S docs/reference/compute_shader.rst:42 ComputeShader.__getitem__ unresolved
+S docs/reference/compute_shader.rst:61 ComputeShader.__setitem__ unresolved
+S docs/reference/compute_shader.rst:80 ComputeShader.__iter__ -
+S docs/reference/conditional_render.rst:4 ConditionalRender -
+S docs/reference/context.rst:4 Context -
+S docs/reference/context.rst:15 Context.program unresolved fields=vertex_shader,fragment_shader,geometry_shader,tess_control_shader,tess_evaluation_shader,varyings,fragment_outputs
+S docs/reference/context.rst:34 Context.buffer unresolved fields=data,reserve,dynamic
+S docs/reference/context.rst:46 Context.vertex_array unresolved fields=program,content,index_buffer,index_element_size,skip_errors,mode
+S docs/reference/context.rst:89 Context.simple_vertex_array -
+S docs/reference/context.rst:93 Context.texture unresolved fields=size,components,data,samples,alignment,dtype,internal_format
+S docs/reference/context.rst:124 Context.framebuffer unresolved fields=color_attachments,depth_attachment
+S docs/reference/context.rst:134 Context.sampler unresolved fields=repeat_x,repeat_y,repeat_z,filter,anisotropy,compare_func,border_color,min_lod,max_lod,texture
+S docs/reference/context.rst:152 Context.depth_texture unresolved fields=size,data,samples,alignment
+S docs/reference/context.rst:163 Context.texture3d unresolved fields=size,components,data,alignment,dtype
+S docs/reference/context.rst:173 Context.texture_array unresolved fields=size,components,data,alignment,dtype
+S docs/reference/context.rst:183 Context.texture_cube unresolved fields=size,components,data,alignment,dtype,internal_format
+S docs/reference/context.rst:196 Context.depth_texture_cube unresolved fields=size,data,alignment
+S docs/reference/context.rst:204 Context.simple_framebuffer -
+S docs/reference/context.rst:208 Context.renderbuffer unresolved fields=size,components,samples,dtype
+S docs/reference/context.rst:219 Context.depth_renderbuffer unresolved fields=size,samples
+S docs/reference/context.rst:226 Context.scope unresolved fields=framebuffer,enable_only,textures,uniform_buffers,storage_buffers,samplers
+S docs/reference/context.rst:240 Context.query unresolved fields=samples,any_samples,time,primitives
+S docs/reference/context.rst:249 Context.compute_shader unresolved fields=source
+S docs/reference/context.rst:262 Context.external_buffer unresolved
+S docs/reference/context.rst:266 Context.external_texture unresolved fields=glo,size,components,samples,dtype
+S docs/reference/context.rst:281 Context.clear -
+S docs/reference/context.rst:310 Context.enable_only -
+S docs/reference/context.rst:339 Context.enable -
+S docs/reference/context.rst:361 Context.disable -
+S docs/reference/context.rst:378 Context.enable_direct -
+S docs/reference/context.rst:390 Context.disable_direct -
+S docs/reference/context.rst:402 Context.finish -
+S docs/reference/context.rst:406 Context.clear_samplers unresolved fields=start,stop
+S docs/reference/context.rst:426 Context.copy_buffer -
+S docs/reference/context.rst:439 Context.copy_framebuffer -
+S docs/reference/context.rst:454 Context.detect_framebuffer -
+S docs/reference/context.rst:465 Context.memory_barrier -
+S docs/reference/context.rst:480 Context.gc -
+S docs/reference/context.rst:491 Context.release -
+S docs/reference/framebuffer.rst:4 Framebuffer -
+S docs/reference/framebuffer.rst:15 Framebuffer.clear unresolved fields=red,green,blue,alpha,depth,viewport,color
+S docs/reference/framebuffer.rst:41 Framebuffer.read unresolved fields=viewport,components,attachment,alignment,dtype,clamp
+S docs/reference/framebuffer.rst:63 Framebuffer.read_into unresolved fields=buffer,viewport,components,attachment,alignment,dtype,write_offset
+S docs/reference/framebuffer.rst:75 Framebuffer.use -
+S docs/reference/framebuffer.rst:79 Framebuffer.release -
+S docs/reference/moderngl.rst:16 moderngl.moderngl.create_context - fields=require,standalone
+S docs/reference/moderngl.rst:39 moderngl.moderngl.create_standalone_context -
+S docs/reference/moderngl.rst:43 moderngl.moderngl.get_context -
+S docs/reference/program.rst:4 Program -
+S docs/reference/program.rst:27 Program.get unresolved fields=default
+S docs/reference/program.rst:33 Program.__getitem__ -
+S docs/reference/program.rst:49 Program.__setitem__ -
+S docs/reference/program.rst:65 Program.__iter__ -
+S docs/reference/program.rst:103 Program.release -
+S docs/reference/query.rst:4 Query -
+S docs/reference/renderbuffer.rst:4 Renderbuffer -
+S docs/reference/renderbuffer.rst:23 Renderbuffer.release -
+S docs/reference/sampler.rst:4 Sampler -
+S docs/reference/sampler.rst:27 Sampler.use unresolved fields=location
+S docs/reference/sampler.rst:33 Sampler.clear unresolved fields=location
+S docs/reference/sampler.rst:39 Sampler.assign unresolved
+S docs/reference/sampler.rst:49 Sampler.release -
+S docs/reference/scope.rst:4 Scope -
+S docs/reference/scope.rst:26 Scope.release -
+S docs/reference/storage_block.rst:4 StorageBlock -
+S docs/reference/texture.rst:4 Texture -
+S docs/reference/texture.rst:21 Texture.read unresolved fields=alignment
+S docs/reference/texture.rst:27 Texture.read_into unresolved fields=buffer,alignment,write_offset
+S docs/reference/texture.rst:48 Texture.write unresolved fields=data,viewport,alignment
+S docs/reference/texture.rst:68 Texture.build_mipmaps unresolved fields=base,max_level
+S docs/reference/texture.rst:78 Texture.bind_to_image unresolved fields=unit,texture,read,write,level,format
+S docs/reference/texture.rst:119 Texture.use unresolved fields=location
+S docs/reference/texture.rst:139 Texture.get_handle unresolved fields=resident
+S docs/reference/texture.rst:168 Texture.release -
+S docs/reference/texture3d.rst:4 Texture3D -
+S docs/reference/texture3d.rst:20 Texture3D.read -
+S docs/reference/texture3d.rst:21 Texture3D.read_into -
+S docs/reference/texture3d.rst:22 Texture3D.write -
+S docs/reference/texture3d.rst:23 Texture3D.build_mipmaps -
+S docs/reference/texture3d.rst:24 Texture3D.bind_to_image -
+S docs/reference/texture3d.rst:25 Texture3D.use -
+S docs/reference/texture3d.rst:26 Texture3D.release -
+S docs/reference/texture3d.rst:27 Texture3D.get_handle -
+S docs/reference/texture_array.rst:4 TextureArray -
+S docs/reference/texture_array.rst:19 TextureArray.read -
+S docs/reference/texture_array.rst:20 TextureArray.read_into -
+S docs/reference/texture_array.rst:21 TextureArray.write -
+S docs/reference/texture_array.rst:22 TextureArray.bind_to_image -
+S docs/reference/texture_array.rst:23 TextureArray.build_mipmaps -
+S docs/reference/texture_array.rst:24 TextureArray.use -
+S docs/reference/texture_array.rst:25 TextureArray.release -
+S docs/reference/texture_array.rst:26 TextureArray.get_handle -
+S docs/reference/texture_cube.rst:4 TextureCube -
+S docs/reference/texture_cube.rst:26 TextureCube.read -
+S docs/reference/texture_cube.rst:27 TextureCube.read_into -
+S docs/reference/texture_cube.rst:28 TextureCube.write -
+S docs/reference/texture_cube.rst:29 TextureCube.bind_to_image -
+S docs/reference/texture_cube.rst:30 TextureCube.use -
+S docs/reference/texture_cube.rst:31 TextureCube.release -
+S docs/reference/texture_cube.rst:32 TextureCube.get_handle -
+S docs/reference/uniform.rst:4 Uniform -
+S docs/reference/uniform.rst:18 read -
+S docs/reference/uniform.rst:22 write unresolved
+S docs/reference/uniform_block.rst:4 UniformBlock -
+S docs/reference/varying.rst:4 Varying -
+S docs/reference/vertex_array.rst:4 VertexArray -
+S docs/reference/vertex_array.rst:21 VertexArray.render unresolved fields=mode,vertices,first,instances
+S docs/reference/vertex_array.rst:30 VertexArray.render_indirect unresolved fields=buffer,mode,count,first
+S docs/reference/vertex_array.rst:41 VertexArray.transform unresolved fields=buffer,mode,vertices,first,instances,buffer_offset
+S docs/reference/vertex_array.rst:56 VertexArray.bind unresolved fields=location,cls,buffer,format,offset,stride,divisor,normalize
+S docs/reference/vertex_array.rst:69 VertexArray.release -
+F docs/reference/context.rst:105 SD004 Context.texture internal_format | ':param internal_format:' names no parameter of the documented signature
+F docs/reference/context.rst:194 SD004 Context.texture_cube internal_format | ':param internal_format:' names no parameter of the documented signature
+F docs/reference/texture.rst:113 SD004 Texture.bind_to_image texture | ':param texture:' names no parameter of the documented signature
+F docs/reference/vertex_array.rst:60 SD004 VertexArray.bind location | ':param location:' names no parameter of the documented signature
+F docs/reference/vertex_array.rst:63 SD004 VertexArray.bind format | ':param format:' names no parameter of the documented signature
+N signatures 126
+N fields 169
+N checked 1
+N findings 5
+N unresolved 51
+N no-signature 0
+N unparsable 0
+N builtins 0

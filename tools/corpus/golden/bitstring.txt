@@ -1,0 +1,178 @@
+S doc/array.rst:7 bitstring.Array -
+S doc/array.rst:164 bitstring.Array.append -
+S doc/array.rst:171 bitstring.Array.astype -
+S doc/array.rst:185 bitstring.Array.byteswap -
+S doc/array.rst:203 bitstring.Array.count -
+S doc/array.rst:216 bitstring.Array.equals -
+S doc/array.rst:241 bitstring.Array.extend -
+S doc/array.rst:253 bitstring.Array.from_bytes -
+S doc/array.rst:261 bitstring.Array.from_file -
+S doc/array.rst:268 bitstring.Array.from_zeros -
+S doc/array.rst:276 bitstring.Array.insert -
+S doc/array.rst:286 bitstring.Array.pop -
+S doc/array.rst:301 bitstring.Array.pp -
+S doc/array.rst:355 bitstring.Array.reverse -
+S doc/array.rst:364 bitstring.Array.to_bytes -
+S doc/array.rst:372 bitstring.Array.to_file -
+S doc/array.rst:379 bitstring.Array.to_list -
+S doc/array.rst:458 bitstring.Array.__eq__ -
+S doc/array.rst:462 bitstring.Array.__ne__ -
+S doc/array.rst:466 bitstring.Array.__lt__ -
+S doc/array.rst:470 bitstring.Array.__le__ -
+S doc/array.rst:474 bitstring.Array.__gt__ -
+S doc/array.rst:478 bitstring.Array.__ge__ -
+S doc/array.rst:486 bitstring.Array.__add__ -
+S doc/array.rst:490 bitstring.Array.__sub__ -
+S doc/array.rst:494 bitstring.Array.__mul__ -
+S doc/array.rst:498 bitstring.Array.__truediv__ -
+S doc/array.rst:502 bitstring.Array.__floordiv__ -
+S doc/array.rst:506 bitstring.Array.__rshift__ -
+S doc/array.rst:510 bitstring.Array.__lshift__ -
+S doc/array.rst:514 bitstring.Array.__mod__ -
+S doc/array.rst:518 bitstring.Array.__neg__ -
+S doc/array.rst:522 bitstring.Array.__abs__ -
+S doc/array.rst:526 bitstring.Array.__iadd__ -
+S doc/array.rst:530 bitstring.Array.__isub__ -
+S doc/array.rst:534 bitstring.Array.__imul__ -
+S doc/array.rst:538 bitstring.Array.__itruediv__ -
+S doc/array.rst:542 bitstring.Array.__ifloordiv__ -
+S doc/array.rst:546 bitstring.Array.__imod__ -
+S doc/array.rst:550 bitstring.Array.__irshift__ -
+S doc/array.rst:554 bitstring.Array.__ilshift__ -
+S doc/array.rst:569 bitstring.Array.__and__ -
+S doc/array.rst:573 bitstring.Array.__or__ -
+S doc/array.rst:577 bitstring.Array.__xor__ -
+S doc/array.rst:581 bitstring.Array.__iand__ -
+S doc/array.rst:585 bitstring.Array.__ior__ -
+S doc/array.rst:589 bitstring.Array.__ixor__ -
+S doc/array.rst:597 bitstring.Array.__bool__ -
+S doc/array.rst:622 bitstring.Array.__len__ -
+S doc/array.rst:636 bitstring.Array.__getitem__ -
+S doc/array.rst:643 bitstring.Array.__setitem__ -
+S doc/array.rst:649 bitstring.Array.__delitem__ -
+S doc/bitarray.rst:6 bitstring.BitArray -
+S doc/bitarray.rst:21 bitstring.BitArray.from_string -
+S doc/bitarray.rst:25 bitstring.BitArray.from_zeros -
+S doc/bitarray.rst:29 bitstring.BitArray.from_bytes -
+S doc/bitarray.rst:33 bitstring.BitArray.from_file -
+S doc/bitarray.rst:37 bitstring.BitArray.to_immutable -
+S doc/bitarray.rst:41 bitstring.BitArray.to_tibs -
+S doc/bitarray.rst:47 bitstring.BitArray.append -
+S doc/bitarray.rst:56 bitstring.BitArray.byteswap -
+S doc/bitarray.rst:88 bitstring.BitArray.clear -
+S doc/bitarray.rst:94 bitstring.BitArray.insert -
+S doc/bitarray.rst:106 bitstring.BitArray.invert -
+S doc/bitarray.rst:123 bitstring.BitArray.overwrite -
+S doc/bitarray.rst:132 bitstring.BitArray.prepend -
+S doc/bitarray.rst:141 bitstring.BitArray.replace -
+S doc/bitarray.rst:157 bitstring.BitArray.reverse -
+S doc/bitarray.rst:171 bitstring.BitArray.rol -
+S doc/bitarray.rst:184 bitstring.BitArray.ror -
+S doc/bitarray.rst:192 bitstring.BitArray.set -
+S doc/bitarray.rst:252 bitstring.BitArray.__delitem__ -
+S doc/bitarray.rst:258 bitstring.BitArray.__iadd__ -
+S doc/bitarray.rst:274 bitstring.BitArray.__iand__ -
+S doc/bitarray.rst:280 bitstring.BitArray.__ilshift__ -
+S doc/bitarray.rst:286 bitstring.BitArray.__imul__ -
+S doc/bitarray.rst:297 bitstring.BitArray.__ior__ -
+S doc/bitarray.rst:303 bitstring.BitArray.__irshift__ -
+S doc/bitarray.rst:309 bitstring.BitArray.__ixor__ -
+S doc/bitarray.rst:315 bitstring.BitArray.__setitem__ -
+S doc/bits.rst:8 bitstring.Bits -
+S doc/bits.rst:46 bitstring.Bits.all -
+S doc/bits.rst:63 bitstring.Bits.any -
+S doc/bits.rst:80 bitstring.Bits.copy -
+S doc/bits.rst:87 bitstring.Bits.count -
+S doc/bits.rst:104 bitstring.Bits.cut -
+S doc/bits.rst:117 bitstring.Bits.endswith -
+S doc/bits.rst:130 bitstring.Bits.find -
+S doc/bits.rst:143 bitstring.Bits.findall -
+S doc/bits.rst:156 bitstring.Bits.from_string -
+S doc/bits.rst:168 bitstring.Bits.from_dtype -
+S doc/bits.rst:175 bitstring.Bits.from_bytes -
+S doc/bits.rst:179 bitstring.Bits.from_bools -
+S doc/bits.rst:183 bitstring.Bits.from_zeros -
+S doc/bits.rst:187 bitstring.Bits.from_ones -
+S doc/bits.rst:191 bitstring.Bits.from_joined -
+S doc/bits.rst:195 bitstring.Bits.from_file -
+S doc/bits.rst:204 bitstring.Bits.from_tibs -
+S doc/bits.rst:211 bitstring.Bits.to_immutable -
+S doc/bits.rst:217 bitstring.Bits.to_mutable -
+S doc/bits.rst:221 bitstring.Bits.to_tibs -
+S doc/bits.rst:228 bitstring.Bits.join -
+S doc/bits.rst:241 bitstring.Bits.pp -
+S doc/bits.rst:279 bitstring.Bits.rfind -
+S doc/bits.rst:295 bitstring.Bits.split -
+S doc/bits.rst:307 bitstring.Bits.startswith -
+S doc/bits.rst:318 bitstring.Bits.to_bools -
+S doc/bits.rst:328 bitstring.Bits.to_bytes -
+S doc/bits.rst:348 bitstring.Bits.to_file -
+S doc/bits.rst:359 bitstring.Bits.unpack -
+S doc/bits.rst:538 bitstring.Bits.__add__ -
+S doc/bits.rst:539 bitstring.Bits.__radd__ -
+S doc/bits.rst:548 bitstring.Bits.__and__ -
+S doc/bits.rst:549 bitstring.Bits.__rand__ -
+S doc/bits.rst:558 bitstring.Bits.__bool__ -
+S doc/bits.rst:571 bitstring.Bits.__contains__ -
+S doc/bits.rst:584 bitstring.Bits.__copy__ -
+S doc/bits.rst:598 bitstring.Bits.__eq__ -
+S doc/bits.rst:627 bitstring.Bits.__getitem__ -
+S doc/bits.rst:648 bitstring.Bits.__hash__ -
+S doc/bits.rst:658 bitstring.Bits.__invert__ -
+S doc/bits.rst:674 bitstring.Bits.__iter__ -
+S doc/bits.rst:682 bitstring.Bits.__len__ -
+S doc/bits.rst:688 bitstring.Bits.__lshift__ -
+S doc/bits.rst:699 bitstring.Bits.__mul__ -
+S doc/bits.rst:700 bitstring.Bits.__rmul__ -
+S doc/bits.rst:711 bitstring.Bits.__ne__ -
+S doc/bits.rst:718 bitstring.Bits.__or__ -
+S doc/bits.rst:719 bitstring.Bits.__ror__ -
+S doc/bits.rst:728 bitstring.Bits.__repr__ -
+S doc/bits.rst:739 bitstring.Bits.__rshift__ -
+S doc/bits.rst:749 bitstring.Bits.__str__ -
+S doc/bits.rst:765 bitstring.Bits.__xor__ -
+S doc/bits.rst:766 bitstring.Bits.__rxor__ -
+S doc/dtypes.rst:9 bitstring.Dtype -
+S doc/dtypes.rst:37 bitstring.Dtype.pack -
+S doc/dtypes.rst:47 bitstring.Dtype.unpack -
+S doc/functions.rst:8 bitstring.pack - fields=fmt,values,kwargs
+S doc/functions.rst:99 bitstring.ReadError -
+S doc/introduction.rst:143 bitstring.BitsType -
+S doc/reader.rst:6 bitstring.Reader -
+S doc/reader.rst:220 bitstring.Reader.align -
+S doc/reader.rst:235 bitstring.Reader.bookmark -
+S doc/reader.rst:251 bitstring.Reader.from_file -
+S doc/reader.rst:260 bitstring.Reader.peek_bits -
+S doc/reader.rst:264 bitstring.Reader.peek_value -
+S doc/reader.rst:274 bitstring.Reader.read_array -
+S doc/reader.rst:292 bitstring.Reader.read_bits -
+S doc/reader.rst:305 bitstring.Reader.read_list -
+S doc/reader.rst:314 bitstring.Reader.read_past -
+S doc/reader.rst:328 bitstring.Reader.read_to -
+S doc/reader.rst:341 bitstring.Reader.read_value -
+S doc/reader.rst:364 bitstring.Reader.seek_back_to -
+S doc/reader.rst:381 bitstring.Reader.seek_past -
+S doc/reader.rst:396 bitstring.Reader.seek_to -
+S doc/reader.rst:413 bitstring.Reader.__len__ -
+F doc/bits.rst:548 SD002 bitstring.Bits.__and__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
+F doc/bits.rst:549 SD002 bitstring.Bits.__rand__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
+F doc/bits.rst:571 SD002 bitstring.Bits.__contains__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
+F doc/bits.rst:598 SD002 bitstring.Bits.__eq__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
+F doc/bits.rst:627 SD002 bitstring.Bits.__getitem__ key | 'key' is positional-only, but the docs do not mark it with '/'
+F doc/bits.rst:688 SD002 bitstring.Bits.__lshift__ n | 'n' is positional-only, but the docs do not mark it with '/'
+F doc/bits.rst:699 SD002 bitstring.Bits.__mul__ n | 'n' is positional-only, but the docs do not mark it with '/'
+F doc/bits.rst:700 SD002 bitstring.Bits.__rmul__ n | 'n' is positional-only, but the docs do not mark it with '/'
+F doc/bits.rst:711 SD002 bitstring.Bits.__ne__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
+F doc/bits.rst:718 SD002 bitstring.Bits.__or__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
+F doc/bits.rst:719 SD002 bitstring.Bits.__ror__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
+F doc/bits.rst:739 SD002 bitstring.Bits.__rshift__ n | 'n' is positional-only, but the docs do not mark it with '/'
+F doc/bits.rst:765 SD002 bitstring.Bits.__xor__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
+F doc/bits.rst:766 SD002 bitstring.Bits.__rxor__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
+N signatures 156
+N fields 3
+N checked 109
+N findings 14
+N unresolved 0
+N no-signature 0
+N unparsable 0
+N builtins 0

@@ -1,0 +1,30 @@
+S docs/source/api/socketserver.rst:7 SocketServer_API -
+S docs/source/api/socketserver.rst:11 SocketServer_API.init unresolved
+S docs/source/api/socketserver.rst:21 SocketServer_API.loop unresolved
+S docs/source/api/socketserver.rst:27 SocketServer_API.events unresolved
+S docs/source/api/socketserver.rst:32 SocketServer_API.shutdown -
+S docs/source/api/socketserver.rst:36 SocketServer_API.close -
+S docs/source/api/socketserver.rst:41 SocketServer_API.wakeup -
+S docs/source/clientcode.rst:282 batchproxy.__call__ -
+S docs/source/commandline.rst:54 echo unresolved
+S docs/source/commandline.rst:58 error -
+S docs/source/commandline.rst:62 shutdown -
+S docs/source/config.rst:39 Pyro5.config.reset -
+S docs/source/nameserver.rst:307 locate_ns unresolved fields=host,port,broadcast
+S docs/source/nameserver.rst:458 register unresolved fields=name,name,uri,uri,safe,safe
+S docs/source/servercode.rst:256 serve unresolved fields=objects,objects,host,host,port,port,daemon,daemon,use_ns,ns,verbose,verbose
+S docs/source/servercode.rst:324 Daemon unresolved fields=host,host,port,port,unixsocket,unixsocket,nathost,host,natport,port,interface,interface,connected_socket,interface
+S docs/source/servercode.rst:357 Daemon.register unresolved fields=obj_or_class,objectId,objectId,force,weak,force
+S docs/source/servercode.rst:468 Daemon.unregister unresolved fields=objectOrId,objectOrId
+S docs/source/servercode.rst:481 Daemon.requestLoop unresolved fields=loopCondition
+S docs/source/tipstricks.rst:592 Pyro5.current_context.track_resource unresolved
+S docs/source/tipstricks.rst:596 Pyro5.current_context.untrack_resource unresolved
+F docs/source/servercode.rst:275 SD004 serve ns | ':type ns:' names no parameter of the documented signature
+N signatures 21
+N fields 44
+N checked 0
+N findings 1
+N unresolved 13
+N no-signature 0
+N unparsable 0
+N builtins 0

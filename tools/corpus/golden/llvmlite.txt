@@ -1,0 +1,128 @@
+S docs/source/user-guide/binding/analysis-utilities.rst:7 llvmlite.binding.get_function_cfg -
+S docs/source/user-guide/binding/analysis-utilities.rst:18 llvmlite.binding.view_dot_graph -
+S docs/source/user-guide/binding/context.rst:14 LLVMContextRef -
+S docs/source/user-guide/binding/execution-engine.rst:43 llvmlite.binding.ExecutionEngine -
+S docs/source/user-guide/binding/misc.rst:7 llvmlite.binding.ffi.register_lock_callback -
+S docs/source/user-guide/binding/misc.rst:12 llvmlite.binding.ffi.unregister_lock_callback -
+S docs/source/user-guide/binding/modules.rst:57 llvmlite.binding.ModuleRef -
+S docs/source/user-guide/binding/object-file.rst:16 llvmlite.binding.ObjectFileRef -
+S docs/source/user-guide/binding/object-file.rst:38 llvmlite.binding.SectionIteratorRef -
+S docs/source/user-guide/binding/optimization-passes.rst:34 llvmlite.binding.create_pipeline_tuning_options -
+S docs/source/user-guide/binding/optimization-passes.rst:38 llvmlite.binding.PipelineTuningOptions -
+S docs/source/user-guide/binding/optimization-passes.rst:76 llvmlite.binding.create_pass_builder -
+S docs/source/user-guide/binding/optimization-passes.rst:81 llvmlite.binding.PassBuilder -
+S docs/source/user-guide/binding/optimization-passes.rst:86 llvmlite.binding.PassBuilder.getModulePassManager -
+S docs/source/user-guide/binding/optimization-passes.rst:90 llvmlite.binding.PassBuilder.getFunctionPassManager -
+S docs/source/user-guide/binding/optimization-passes.rst:95 llvmlite.binding.PassBuilder.start_pass_timing -
+S docs/source/user-guide/binding/optimization-passes.rst:99 llvmlite.binding.PassBuilder.finish_pass_timing -
+S docs/source/user-guide/binding/optimization-passes.rst:107 llvmlite.binding.ModulePassManager -
+S docs/source/user-guide/binding/optimization-passes.rst:111 llvmlite.binding.ModulePassManager.add_verifier -
+S docs/source/user-guide/binding/optimization-passes.rst:116 llvmlite.binding.ModulePassManager.run -
+S docs/source/user-guide/binding/optimization-passes.rst:121 llvmlite.binding.FunctionPassManager -
+S docs/source/user-guide/binding/optimization-passes.rst:125 llvmlite.binding.FunctionPassManager.run -
+S docs/source/user-guide/binding/optimization-passes.rst:137 llvmlite.binding.create_new_module_pass_manager -
+S docs/source/user-guide/binding/optimization-passes.rst:143 llvmlite.binding.create_new_function_pass_manager -
+S docs/source/user-guide/binding/optimization-passes.rst:152 add_aa_eval_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:158 add_loop_unroll_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:163 add_loop_rotate_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:168 add_instruction_combine_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:174 add_jump_threading_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:179 add_simplify_cfg_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:184 add_refprune_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:297 llvmlite.binding.PassManagerBuilder -
+S docs/source/user-guide/binding/optimization-passes.rst:304 llvmlite.binding.PassManagerBuilder.populate unresolved
+S docs/source/user-guide/binding/optimization-passes.rst:337 llvmlite.binding.PassManager -
+S docs/source/user-guide/binding/optimization-passes.rst:421 llvmlite.binding.ModulePassManager -
+S docs/source/user-guide/binding/optimization-passes.rst:429 llvmlite.binding.ModulePassManager.run -
+S docs/source/user-guide/binding/optimization-passes.rst:438 llvmlite.binding.FunctionPassManager -
+S docs/source/user-guide/binding/pass_timings.rst:19 llvmlite.binding.set_time_passes -
+S docs/source/user-guide/binding/pass_timings.rst:24 llvmlite.binding.report_and_reset_timings -
+S docs/source/user-guide/binding/target-information.rst:76 llvmlite.binding.TargetData -
+S docs/source/user-guide/binding/target-information.rst:109 llvmlite.binding.Target -
+S docs/source/user-guide/binding/target-information.rst:163 llvmlite.binding.TargetMachine -
+S docs/source/user-guide/binding/target-information.rst:198 llvmlite.binding.FeatureMap -
+S docs/source/user-guide/binding/target-information.rst:204 llvmlite.binding.FeatureMap.flatten -
+S docs/source/user-guide/binding/type-references.rst:14 llvmlite.binding.TypeRef -
+S docs/source/user-guide/binding/value-references.rst:14 llvmlite.binding.Linkage -
+S docs/source/user-guide/binding/value-references.rst:37 llvmlite.binding.Visibility -
+S docs/source/user-guide/binding/value-references.rst:46 llvmlite.binding.StorageClass -
+S docs/source/user-guide/binding/value-references.rst:55 llvmlite.binding.ValueKind -
+S docs/source/user-guide/binding/value-references.rst:90 llvmlite.binding.ValueRef -
+S docs/source/user-guide/ir/ir-builder.rst:29 llvmlite.ir.IRBuilder -
+S docs/source/user-guide/ir/ir-builder.rst:62 llvmlite.ir.IRBuilder.append_basic_block -
+S docs/source/user-guide/ir/ir-builder.rst:412 llvmlite.ir.IRBuilder.select -
+S docs/source/user-guide/ir/ir-builder.rst:420 llvmlite.ir.IRBuilder.phi -
+S docs/source/user-guide/ir/ir-builder.rst:527 llvmlite.ir.IRBuilder.call -
+S docs/source/user-guide/ir/modules.rst:12 llvmlite.ir.Module -
+S docs/source/user-guide/ir/types.rst:17 llvmlite.ir.Type -
+S docs/source/user-guide/ir/types.rst:68 llvmlite.ir.IntType -
+S docs/source/user-guide/ir/types.rst:77 llvmlite.ir.HalfType -
+S docs/source/user-guide/ir/types.rst:82 llvmlite.ir.FloatType -
+S docs/source/user-guide/ir/types.rst:87 llvmlite.ir.DoubleType -
+S docs/source/user-guide/ir/types.rst:92 llvmlite.ir.VoidType -
+S docs/source/user-guide/ir/types.rst:112 llvmlite.ir.PointerType -
+S docs/source/user-guide/ir/types.rst:147 llvmlite.ir.PointerType -
+S docs/source/user-guide/ir/types.rst:167 llvmlite.ir.Aggregate -
+S docs/source/user-guide/ir/types.rst:178 llvmlite.ir.ArrayType -
+S docs/source/user-guide/ir/types.rst:186 llvmlite.ir.VectorType -
+S docs/source/user-guide/ir/types.rst:194 llvmlite.ir.LiteralStructType -
+S docs/source/user-guide/ir/types.rst:201 llvmlite.ir.IdentifiedStructType -
+S docs/source/user-guide/ir/types.rst:212 llvmlite.ir.IdentifiedStructType.set_body -
+S docs/source/user-guide/ir/types.rst:220 llvmlite.ir.FunctionType -
+S docs/source/user-guide/ir/types.rst:243 llvmlite.ir.LabelType -
+S docs/source/user-guide/ir/types.rst:248 llvmlite.ir.MetaDataType -
+S docs/source/user-guide/ir/values.rst:21 llvmlite.ir.Value -
+S docs/source/user-guide/ir/values.rst:26 llvmlite.ir._ConstOpMixin -
+S docs/source/user-guide/ir/values.rst:195 llvmlite.ir.Constant -
+S docs/source/user-guide/ir/values.rst:227 llvmlite.ir.Constant.literal_array -
+S docs/source/user-guide/ir/values.rst:237 llvmlite.ir.Constant.literal_struct -
+S docs/source/user-guide/ir/values.rst:247 llvmlite.ir.Constant.gep -
+S docs/source/user-guide/ir/values.rst:256 llvmlite.ir.Argument -
+S docs/source/user-guide/ir/values.rst:261 llvmlite.ir.Argument.add_attribute -
+S docs/source/user-guide/ir/values.rst:266 llvmlite.ir.Block -
+S docs/source/user-guide/ir/values.rst:295 llvmlite.ir.BlockAddress -
+S docs/source/user-guide/ir/values.rst:316 llvmlite.ir.MetaDataString -
+S docs/source/user-guide/ir/values.rst:323 llvmlite.ir.MDValue -
+S docs/source/user-guide/ir/values.rst:328 llvmlite.ir.DIValue -
+S docs/source/user-guide/ir/values.rst:333 llvmlite.ir.DIToken -
+S docs/source/user-guide/ir/values.rst:340 llvmlite.ir.NamedMetaData -
+S docs/source/user-guide/ir/values.rst:346 llvmlite.ir.NamedMetaData.add -
+S docs/source/user-guide/ir/values.rst:357 llvmlite.ir.GlobalValue -
+S docs/source/user-guide/ir/values.rst:387 llvmlite.ir.GlobalVariable -
+S docs/source/user-guide/ir/values.rst:439 llvmlite.ir.Function -
+S docs/source/user-guide/ir/values.rst:515 llvmlite.ir.Instruction -
+S docs/source/user-guide/ir/values.rst:538 llvmlite.ir.PredictableInstr -
+S docs/source/user-guide/ir/values.rst:545 llvmlite.ir.PredictableInstr.set_weights -
+S docs/source/user-guide/ir/values.rst:554 llvmlite.ir.SwitchInstr -
+S docs/source/user-guide/ir/values.rst:559 llvmlite.ir.SwitchInstr.add_case -
+S docs/source/user-guide/ir/values.rst:568 llvmlite.ir.IndirectBranch -
+S docs/source/user-guide/ir/values.rst:573 llvmlite.ir.IndirectBranch.add_destination -
+S docs/source/user-guide/ir/values.rst:578 llvmlite.ir.PhiInstr -
+S docs/source/user-guide/ir/values.rst:583 llvmlite.ir.PhiInstr.add_incoming -
+S docs/source/user-guide/ir/values.rst:589 llvmlite.ir.LandingPad -
+S docs/source/user-guide/ir/values.rst:593 llvmlite.ir.LandingPad.add_clause unresolved
+S docs/source/user-guide/ir/values.rst:605 llvmlite.ir.CatchClause -
+S docs/source/user-guide/ir/values.rst:611 llvmlite.ir.FilterClause -
+F docs/source/user-guide/binding/optimization-passes.rst:81 SD001 llvmlite.binding.PassBuilder pipeline_tuning_options | 'pipeline_tuning_options' is not accepted as a keyword; the real name is 'pto'
+F docs/source/user-guide/binding/optimization-passes.rst:81 SD001 llvmlite.binding.PassBuilder target_machine | 'target_machine' is not accepted as a keyword; the real name is 'tm'
+F docs/source/user-guide/binding/optimization-passes.rst:116 SD001 llvmlite.binding.ModulePassManager.run module | 'module' is not accepted as a keyword; the real name is 'IR'
+F docs/source/user-guide/binding/optimization-passes.rst:116 SD001 llvmlite.binding.ModulePassManager.run passbuilder | 'passbuilder' is not accepted as a keyword; the real name is 'pb'
+F docs/source/user-guide/binding/optimization-passes.rst:125 SD001 llvmlite.binding.FunctionPassManager.run function | 'function' is not accepted as a keyword; the real name is 'IR'
+F docs/source/user-guide/binding/optimization-passes.rst:125 SD001 llvmlite.binding.FunctionPassManager.run passbuilder | 'passbuilder' is not accepted as a keyword; the real name is 'pb'
+F docs/source/user-guide/binding/optimization-passes.rst:429 SD001 llvmlite.binding.ModulePassManager.run module | 'module' is not accepted as a keyword; the real name is 'IR'
+F docs/source/user-guide/binding/optimization-passes.rst:438 SD001 llvmlite.binding.FunctionPassManager module | 'module' is not accepted as a keyword; the real name is 'ptr'
+F docs/source/user-guide/ir/types.rst:194 SD001 llvmlite.ir.LiteralStructType elements | 'elements' is not accepted as a keyword; the real name is 'elems'
+F docs/source/user-guide/ir/values.rst:227 SD001 llvmlite.ir.Constant.literal_array elements | 'elements' is not accepted as a keyword; the real name is 'elems'
+F docs/source/user-guide/ir/values.rst:237 SD001 llvmlite.ir.Constant.literal_struct elements | 'elements' is not accepted as a keyword; the real name is 'elems'
+F docs/source/user-guide/ir/values.rst:316 SD001 llvmlite.ir.MetaDataString module | 'module' is not accepted as a keyword; the real name is 'parent'
+F docs/source/user-guide/ir/values.rst:316 SD001 llvmlite.ir.MetaDataString value | 'value' is not accepted as a keyword; the real name is 'string'
+F docs/source/user-guide/ir/values.rst:439 SD001 llvmlite.ir.Function typ | 'typ' is not accepted as a keyword; the real name is 'ftype'
+F docs/source/user-guide/ir/values.rst:573 SD001 llvmlite.ir.IndirectBranch.add_destination value | 'value' is not accepted as a keyword; the real name is 'block'
+N signatures 105
+N fields 0
+N checked 43
+N findings 15
+N unresolved 2
+N no-signature 0
+N unparsable 0
+N builtins 0

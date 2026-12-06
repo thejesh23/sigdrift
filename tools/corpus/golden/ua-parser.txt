@@ -1,0 +1,11 @@
+S doc/api.rst:67 ua_parser.ua_parser.re2.Resolver unresolved
+S doc/api.rst:78 ua_parser.ua_parser.regex.Resolver unresolved
+S doc/api.rst:172 ua_parser.loaders.load_yaml no-signature
+N signatures 3
+N fields 0
+N checked 0
+N findings 0
+N unresolved 2
+N no-signature 1
+N unparsable 0
+N builtins 0

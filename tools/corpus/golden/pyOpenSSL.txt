@@ -1,0 +1,16 @@
+S doc/api/crypto.rst:137 OpenSSL.crypto.Error -
+S doc/api/ssl.rst:159 OpenSSL.SSL.Connection -
+S doc/api/ssl.rst:170 OpenSSL.SSL.Error -
+S doc/api/ssl.rst:181 OpenSSL.SSL.ZeroReturnError -
+S doc/api/ssl.rst:194 OpenSSL.SSL.WantReadError -
+S doc/api/ssl.rst:209 OpenSSL.SSL.WantWriteError -
+S doc/api/ssl.rst:215 OpenSSL.SSL.WantX509LookupError -
+S doc/api/ssl.rst:225 OpenSSL.SSL.SysCallError -
+N signatures 8
+N fields 0
+N checked 1
+N findings 0
+N unresolved 0
+N no-signature 0
+N unparsable 0
+N builtins 0

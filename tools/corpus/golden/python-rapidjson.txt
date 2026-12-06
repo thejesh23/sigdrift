@@ -1,0 +1,26 @@
+S docs/api.rst:218 rapidjson.JSONDecodeError -
+S docs/api.rst:223 rapidjson.ValidationError -
+S docs/decoder.rst:19 rapidjson.Decoder no-signature fields=number_mode,datetime_mode,uuid_mode,parse_mode
+S docs/decoder.rst:59 rapidjson.Decoder.__call__ - fields=json,chunk_size
+S docs/decoder.rst:78 rapidjson.Decoder.end_array unresolved fields=sequence
+S docs/decoder.rst:101 rapidjson.Decoder.end_object unresolved fields=mapping
+S docs/decoder.rst:134 rapidjson.Decoder.start_object -
+S docs/decoder.rst:173 rapidjson.Decoder.string unresolved fields=s
+S docs/dump.rst:19 rapidjson.dump no-signature fields=obj,stream,skipkeys,ensure_ascii,write_mode,indent,default,sort_keys,number_mode,datetime_mode,uuid_mode,bytes_mode,iterable_mode,mapping_mode,chunk_size,allow_nan
+S docs/dumps.rst:24 rapidjson.dumps no-signature fields=obj,skipkeys,ensure_ascii,write_mode,indent,default,sort_keys,number_mode,datetime_mode,uuid_mode,bytes_mode,iterable_mode,mapping_mode,allow_nan
+S docs/encoder.rst:18 rapidjson.Encoder no-signature fields=skip_invalid_keys,ensure_ascii,write_mode,indent,sort_keys,number_mode,datetime_mode,uuid_mode,bytes_mode,iterable_mode,mapping_mode
+S docs/encoder.rst:125 rapidjson.Encoder.__call__ - fields=obj,stream,chunk_size
+S docs/encoder.rst:135 rapidjson.Encoder.default unresolved fields=value
+S docs/load.rst:19 rapidjson.load no-signature fields=stream,object_hook,number_mode,datetime_mode,uuid_mode,parse_mode,chunk_size,allow_nan
+S docs/loads.rst:21 rapidjson.loads no-signature fields=string,object_hook,number_mode,datetime_mode,uuid_mode,parse_mode,allow_nan
+S docs/rawjson.rst:19 rapidjson.RawJSON no-signature fields=value
+S docs/validator.rst:18 rapidjson.Validator no-signature fields=json_schema
+S docs/validator.rst:26 rapidjson.Validator.__call__ - fields=json
+N signatures 18
+N fields 72
+N checked 3
+N findings 0
+N unresolved 4
+N no-signature 8
+N unparsable 0
+N builtins 0

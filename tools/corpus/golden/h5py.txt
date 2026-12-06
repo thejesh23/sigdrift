@@ -1,0 +1,93 @@
+S docs/high/attr.rst:47 h5py.AttributeManager -
+S docs/high/attr.rst:53 h5py.AttributeManager.__iter__ -
+S docs/high/attr.rst:57 h5py.AttributeManager.__contains__ -
+S docs/high/attr.rst:61 h5py.AttributeManager.__getitem__ -
+S docs/high/attr.rst:65 h5py.AttributeManager.__setitem__ -
+S docs/high/attr.rst:70 h5py.AttributeManager.__delitem__ -
+S docs/high/attr.rst:74 h5py.AttributeManager.keys -
+S docs/high/attr.rst:80 h5py.AttributeManager.values -
+S docs/high/attr.rst:86 h5py.AttributeManager.items -
+S docs/high/attr.rst:92 h5py.AttributeManager.get -
+S docs/high/attr.rst:96 h5py.AttributeManager.get_id -
+S docs/high/attr.rst:101 h5py.AttributeManager.create - fields=name,name,data,shape,shape,dtype,dtype
+S docs/high/attr.rst:122 h5py.AttributeManager.modify - fields=name,name,value
+S docs/high/dataset.rst:459 h5py.Dataset -
+S docs/high/dataset.rst:466 h5py.Dataset.__getitem__ -
+S docs/high/dataset.rst:470 h5py.Dataset.__setitem__ -
+S docs/high/dataset.rst:474 h5py.Dataset.__bool__ -
+S docs/high/dataset.rst:489 h5py.Dataset.read_direct -
+S docs/high/dataset.rst:505 h5py.Dataset.write_direct -
+S docs/high/dataset.rst:513 h5py.Dataset.astype -
+S docs/high/dataset.rst:538 h5py.Dataset.asstr -
+S docs/high/dataset.rst:558 h5py.Dataset.fields -
+S docs/high/dataset.rst:570 h5py.Dataset.iter_chunks -
+S docs/high/dataset.rst:587 h5py.Dataset.resize -
+S docs/high/dataset.rst:595 h5py.Dataset.len -
+S docs/high/dataset.rst:599 h5py.Dataset.refresh -
+S docs/high/dataset.rst:604 h5py.Dataset.flush -
+S docs/high/dataset.rst:611 h5py.Dataset.make_scale -
+S docs/high/dataset.rst:621 h5py.Dataset.virtual_sources -
+S docs/high/file.rst:475 h5py.File - fields=name,mode,driver,libver,userblock_size,swmr,rdcc_nbytes,rdcc_w0,rdcc_nslots,track_order,fs_strategy,fs_persist,fs_page_size,fs_threshold,page_buf_size,min_meta_keep,min_raw_keep,locking,alignment_threshold,alignment_interval,meta_block_size,kwds
+S docs/high/file.rst:555 h5py.File.in_memory - fields=file_image,block_size
+S docs/high/file.rst:564 h5py.File.__bool__ -
+S docs/high/file.rst:576 h5py.File.close -
+S docs/high/file.rst:580 h5py.File.flush -
+S docs/high/group.rst:170 h5py.Group -
+S docs/high/group.rst:177 h5py.Group.__iter__ -
+S docs/high/group.rst:183 h5py.Group.__contains__ -
+S docs/high/group.rst:188 h5py.Group.__getitem__ -
+S docs/high/group.rst:193 h5py.Group.__setitem__ -
+S docs/high/group.rst:198 h5py.Group.__bool__ -
+S docs/high/group.rst:213 h5py.Group.keys -
+S docs/high/group.rst:221 h5py.Group.values -
+S docs/high/group.rst:228 h5py.Group.items -
+S docs/high/group.rst:235 h5py.Group.get - fields=name,default,getclass,getlink,elink_mode,elink_locking,elink_swmr
+S docs/high/group.rst:272 h5py.Group.visit -
+S docs/high/group.rst:306 h5py.Group.visititems -
+S docs/high/group.rst:316 h5py.Group.visit_links -
+S docs/high/group.rst:317 h5py.Group.visititems_links -
+S docs/high/group.rst:330 h5py.Group.move - fields=source,source,dest,dest
+S docs/high/group.rst:342 h5py.Group.copy - fields=source,dest,name,shallow,expand_soft,expand_external,expand_refs,without_attrs
+S docs/high/group.rst:366 h5py.Group.create_group - fields=name,name,track_order
+S docs/high/group.rst:381 h5py.Group.require_group -
+S docs/high/group.rst:388 h5py.Group.create_dataset - fields=name,shape,dtype,data,chunks,maxshape,compression,compression_opts,scaleoffset,shuffle,fletcher32,fillvalue,fill_time,track_times,track_order,external,allow_unknown_filter,rdcc_nbytes,rdcc_w0,rdcc_nslots
+S docs/high/group.rst:479 h5py.Group.require_dataset - fields=exact
+S docs/high/group.rst:502 h5py.Group.create_dataset_like - fields=name,other
+S docs/high/group.rst:518 h5py.Group.create_virtual_dataset - fields=name,layout,fillvalue
+S docs/high/group.rst:530 h5py.Group.build_virtual_dataset - fields=name,shape,dtype,maxshape,fillvalue
+S docs/high/group.rst:586 h5py.HardLink -
+S docs/high/group.rst:591 h5py.SoftLink - fields=path,path
+S docs/high/group.rst:604 h5py.ExternalLink - fields=filename,filename,path,path
+S docs/special.rst:58 h5py.string_dtype - fields=encoding,length
+S docs/special.rst:66 h5py.check_string_dtype -
+S docs/special.rst:71 h5py.string_info -
+S docs/special.rst:116 h5py.vlen_dtype - fields=basetype
+S docs/special.rst:122 h5py.check_vlen_dtype -
+S docs/special.rst:158 h5py.complex_compat_dtype -
+S docs/special.rst:191 h5py.enum_dtype - fields=values_dict,basetype
+S docs/special.rst:199 h5py.check_enum_dtype -
+S docs/special.rst:228 h5py.opaque_dtype -
+S docs/special.rst:232 h5py.check_opaque_dtype -
+S docs/special.rst:251 h5py.special_dtype - fields=vlen,enum,ref
+S docs/special.rst:266 h5py.check_dtype - fields=vlen,enum,ref
+S docs/vds.rst:102 h5py.VirtualLayout - fields=shape,dtype,maxshape
+S docs/vds.rst:118 h5py.VirtualSource - fields=path_or_dataset,name,shape,dtype,maxshape
+F docs/high/attr.rst:65 SD001 h5py.AttributeManager.__setitem__ val | 'val' is not accepted as a keyword; the real name is 'value'
+F docs/high/attr.rst:92 SD001 h5py.AttributeManager.get name | 'name' is not accepted as a keyword; the real name is 'key'
+F docs/high/dataset.rst:459 SD001 h5py.Dataset identifier | 'identifier' is not accepted as a keyword; the real name is 'bind'
+F docs/high/dataset.rst:489 SD001 h5py.Dataset.read_direct array | 'array' is not accepted as a keyword; the real name is 'dest'
+F docs/high/group.rst:170 SD001 h5py.Group identifier | 'identifier' is not accepted as a keyword; the real name is 'bind'
+F docs/high/group.rst:193 SD001 h5py.Group.__setitem__ value | 'value' is not accepted as a keyword; the real name is 'obj'
+F docs/high/group.rst:272 SD001 h5py.Group.visit callable | 'callable' is not accepted as a keyword; the real name is 'func'
+F docs/high/group.rst:306 SD001 h5py.Group.visititems callable | 'callable' is not accepted as a keyword; the real name is 'func'
+F docs/high/group.rst:316 SD001 h5py.Group.visit_links callable | 'callable' is not accepted as a keyword; the real name is 'func'
+F docs/high/group.rst:317 SD001 h5py.Group.visititems_links callable | 'callable' is not accepted as a keyword; the real name is 'func'
+F docs/special.rst:228 SD001 h5py.opaque_dtype dt | 'dt' is not accepted as a keyword; the real name is 'np_dtype'
+N signatures 74
+N fields 112
+N checked 54
+N findings 11
+N unresolved 0
+N no-signature 0
+N unparsable 0
+N builtins 0
