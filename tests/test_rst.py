@@ -330,3 +330,43 @@ def test_list_item_after_a_class_is_not_inside_it():
         """
     )
     assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["Ref", "create", "Other", "Other.inside"]
+
+
+def test_space_before_the_double_colon():
+    # pyopencl writes `.. class :: vec`; docutils allows one space there.
+    text = ".. module:: pkg\n\n.. class :: vec\n\n.. function ::  run(x)\n"
+    assert [(s.qualname, s.params) for s in parse_rst(Path("x.rst"), text)] == [("vec", None), ("run", "x")]
+
+
+def test_directive_text_in_another_directives_arguments_is_not_read():
+    # Sphinx's own docs: the second line continues `.. rst:directive::`.
+    text = dedent(
+        """\
+        .. rst:directive:: .. py:function:: name(parameters)
+                           .. py:function:: name[type parameters](parameters)
+
+           Describes a module-level function.
+
+        .. function:: real(x)
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["real"]
+
+
+def test_signature_lines_must_be_indented_past_the_directive():
+    text = dedent(
+        """\
+        .. list-table::
+
+           * - .. function:: a(x)
+             - .. function:: b(y)
+        """
+    )
+    sigs = parse_rst(Path("x.rst"), text)
+    assert [(s.line, s.qualname, s.params) for s in sigs] == [(3, "a", "x"), (4, "b", "y")]
+
+
+def test_decorator_option_is_skipped_like_the_decorator_directive():
+    # pytest and trio: `.. function:: hookimpl` + `:decorator:` renders "@hookimpl".
+    text = ".. function:: hookimpl()\n   :decorator:\n\n.. function:: plain(x)\n"
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["plain"]

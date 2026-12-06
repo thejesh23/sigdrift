@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+The command line now reads every corpus project as Sphinx does, except
+signatures Sphinx can't parse (see docs/validation.md, "Two readers"):
+
+- A directive with a space before its `::` (`.. class :: vec`) is read, as
+  docutils allows.
+- Fix: a directive inside another directive's arguments
+  (`.. rst:directive:: .. py:function:: name(parameters)`, continued on the
+  next line) was read as a real one.
+- A function or method with the `:decorator:` option is skipped, like
+  `.. decorator::`: Sphinx shows it as `@name`, a usage, not a call.
+
 ## 0.9.0 (2026-12-06)
 
 - Directives inside list items and list-table cells are read

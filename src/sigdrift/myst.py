@@ -172,7 +172,9 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
         class_name = None
         override = None
         sig_index = None
-        if name in CALLABLE_DIRECTIVES:
+        options = _fence_options(lines, idx) if name in CALLABLE_DIRECTIVES else {}
+        # `:decorator:` shows it as "@name": a usage, skipped like `{decorator}`.
+        if name in CALLABLE_DIRECTIVES and "decorator" not in options:
             split = _split_signature(arg)
             if split is not None:
                 qualname, params = split
@@ -180,7 +182,6 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
                 if outer and "." not in qualname:
                     qualname = f"{outer}.{qualname}"
                 sig_module = next((f.module for f in reversed(stack) if f.module is not None), module)
-                options = _fence_options(lines, idx)
                 if "module" in options:
                     # `:module:` names this object's module; empty means its name is complete.
                     value = options["module"]

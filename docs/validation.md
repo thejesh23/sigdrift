@@ -9,9 +9,9 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 |---|---|---|
 | [Golden corpus](#golden-corpus) | Any unnoticed change in output: a lost finding, a new false alarm, a name read differently | Every pull request compares sigdrift's full output on 42 pinned projects and CPython 3.15.2 with committed golden files |
 | [CPython nightly](#cpython-nightly) | False alarms and misses on docs as they change | Every night, CPython `main` is built and checked; new findings open an issue, and each is recorded as real drift or a false alarm |
-| [Two readers](#two-readers-sphinx-and-sigdrifts-parsers) | The command line reading docs differently from Sphinx | CPython: 7,958 signatures from Sphinx, 7,956 from the parsers, the 4 differences explained; it found two parser bugs, now fixed |
-| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 127 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
-| [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,421 of 11,800 names (96.8%) on 42 projects plus CPython; every gap explained |
+| [Two readers](#two-readers-sphinx-and-sigdrifts-parsers) | The command line reading docs differently from Sphinx | CPython: 7,958 signatures from Sphinx, 7,956 from the parsers, the 4 differences explained. 37 of the 41 corpus projects with Sphinx docs identical, the other 4 explained. It found five parser bugs, now fixed |
+| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 132 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
+| [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,417 of 11,796 names (96.8%) on 42 projects plus CPython; every gap explained |
 | [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 8,451 of 8,451 agree |
 | [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
 | [`:param` fields (SD004)](#param-fields-sd004) | Stale `:param` names, as in a half-done rename | 3,283 fields on 42 projects plus CPython: 19 findings, 15 real; the 4 others are Sphinx's test fixtures. SD001 to SD003 output unchanged on every project |
@@ -95,21 +95,28 @@ from the parsers, with the same `:param` fields and ignore comments.
   `perm`) written inside `list-table` cells, which the parsers didn't read.
   They do now (see [Bugs this found](#bugs-this-found)).
 
-**The 42 corpus projects** (`--bare`: plain Sphinx and MyST, without each
-project's own docs extensions): 29 identical. Of the rest:
+**The 42 corpus projects** (2026-12-06, the 0.9.0 parsers plus the fixes
+below): 41 have Sphinx docs (bitarray's are plain RST files). First with
+`--bare`, plain Sphinx and MyST without each project's own extensions; then
+the 12 that differed again with autodoc and the project's package installed,
+and psycopg2, whose docs don't build without their own `conf.py`, with it.
+37 are identical. The other 4 differ only where Sphinx can't parse the
+signature or names it something no code has:
 
-- Sphinx is right: cryptography's `openssl_version_text` gets Sphinx's full
-  name, the one in its inventory. In the first comparison, llvmlite had 202
-  signatures inside bullet items (`* .. function:: add_symbol(name,
-  address)`) that the parsers missed; they read them now, and llvmlite
-  differs only by 12 signatures with typos Sphinx can't parse.
-- The shortcut: directives nested in autodoc's `autoclass`/`automodule`, or
-  from project extensions (`awaitablefunction`, trio's `:decorator:`
-  option), don't run without the project's extensions. A real build reads
-  them.
-- One real difference: pyserial's `__init__(...):` has a stray colon, so
-  Sphinx can't parse it and shows it as text. The parsers accept it; the
-  extension skips it, as Sphinx does.
+- llvmlite (12), lmfit (2), pyserial (1): signatures with typos or a stray
+  colon (`from_data(data):`, `func(params, *args, **kws):`). Sphinx shows
+  them as text; the command line still checks them, the extension can't.
+- cryptography (1): `.. method:: openssl_version_text()` nested in
+  `.. data:: cryptography.hazmat.backends.openssl.backend`. Sphinx files it
+  under `cryptography.hazmat.backends.openssl`, the parsers under no module;
+  neither resolves, so neither checks it.
+
+What the bare run left to a real build was confirmed by one: with autodoc,
+methods written inside `autoclass` (Pillow, psycopg, scrapy, tornado) are read
+by both, the same way. The comparison also found three parser bugs, listed
+[below](#bugs-this-found). Their only effect on the golden corpus: 13
+signatures gained or lost in pyopencl, pytest, Sphinx and trio, no finding
+changed.
 
 ## Unit tests
 
@@ -145,7 +152,7 @@ the other 39. CPython was checked on a 3.16 build without Tk, so `tkinter` and
 | | |
 |---|---|
 | Keyword decisions confirmed by the code-object check | **8,451 of 8,451** |
-| Parsed names found in Sphinx's inventory | **11,421 of 11,800 (96.8%)** |
+| Parsed names found in Sphinx's inventory | **11,417 of 11,796 (96.8%)** |
 | Projects matching their inventory exactly | 26 of the 38 with one |
 
 An earlier version of this page counted CPython twice, and said 44 projects,
@@ -192,21 +199,21 @@ The remaining inventory gaps have known causes outside sigdrift:
 | pygame | 802 | 735/743 | – | 0 | 6 | 16 |
 | pyinstaller | 3 | 3/3 | – | 0 | 0 | 1 |
 | pynacl | 59 | 59/59 | 118/118 | 0 | 40 | 0 |
-| pyopencl | 187 | 186/186 | 148/148 | 61 | 79 | 17 |
+| pyopencl | 188 | 187/187 | 148/148 | 61 | 79 | 17 |
 | pyOpenSSL | 8 | 8/8 | 2/2 | 0 | 1 | 0 |
 | pyro5 | 21 | 21/21 | – | 0 | 0 | 13 |
 | pysam | 3 | 3/3 | – | 0 | 0 | 1 |
 | pyserial | 87 | 86/87 | 63/63 | 3 | 40 | 4 |
-| pytest | 11 | 11/11 | – | 9 | 5 | 0 |
+| pytest | 9 | 9/9 | – | 9 | 5 | 0 |
 | python-rapidjson | 18 | 18/18 | – | 6 | 3 | 4 |
 | scapy | 8 | 8/8 | – | 0 | 0 | 8 |
 | scrapy | 114 | 114/114 | 53/53 | 2 | 26 | 21 |
 | setuptools | 101 | 101/101 | 106/106 | 0 | 71 | 4 |
 | simplejson | 13 | 13/13 | 113/113 | 0 | 13 | 0 |
-| sphinx | 151 | 50/134 | 8/8 | 11 | 13 | 34 |
+| sphinx | 143 | 49/133 | 8/8 | 11 | 13 | 26 |
 | tenacity | 12 | 6/6 | – | 0 | 0 | 12 |
 | tornado | 12 | 12/12 | – | 0 | 0 | 1 |
-| trio | 13 | 13/13 | 3/3 | 0 | 3 | 2 |
+| trio | 11 | 11/11 | 3/3 | 0 | 3 | 2 |
 | ua-parser | 3 | n/a | – | 0 | 0 | 2 |
 | yarl | 29 | 26/26 | 40/40 | 0 | 19 | 0 |
 
@@ -373,6 +380,14 @@ Found by comparing the command line with Sphinx's own reading
   `**kwargs`. The code-object cross-check followed `__wrapped__` the same way,
   which is why it agreed; it now follows the same rule. The 32 llvmlite
   findings left all raised `TypeError` when called as documented.
+- Comparing all 41 corpus projects with Sphinx docs found three more. One
+  space before the `::` (`.. class :: vec`, pyopencl) is allowed by docutils;
+  the parsers missed the directive. A directive continuing the arguments of
+  another (`.. rst:directive:: .. py:function:: name(parameters)` with a
+  second `.. py:function::` line under it, in Sphinx's docs) was read as a
+  real one, 8 times. And `.. function:: hookimpl` with a `:decorator:` option
+  is shown as `@hookimpl`, a usage like `.. decorator::`, which the parsers
+  now skip too (pytest, trio).
 
 ## Running it
 

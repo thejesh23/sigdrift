@@ -43,16 +43,8 @@ S doc/usage/builders/index.rst:475 sphinx.builders.dummy.DummyBuilder -
 S doc/usage/builders/index.rst:487 sphinx.builders.linkcheck.CheckExternalLinksBuilder -
 S doc/usage/builders/index.rst:508 sphinx.builders.xml.XMLBuilder -
 S doc/usage/builders/index.rst:522 sphinx.builders.xml.PseudoXMLBuilder -
-S doc/usage/domains/python.rst:62 name unresolved
-S doc/usage/domains/python.rst:170 name unresolved
-S doc/usage/domains/python.rst:171 name unresolved
-S doc/usage/domains/python.rst:207 name unresolved
-S doc/usage/domains/python.rst:208 name unresolved
 S doc/usage/domains/python.rst:239 Cheese -
-S doc/usage/domains/python.rst:432 name unresolved
 S doc/usage/domains/python.rst:448 Cheese.order_more_stock -
-S doc/usage/domains/python.rst:521 name unresolved
-S doc/usage/domains/python.rst:528 name unresolved
 S doc/usage/domains/python.rst:610 compile builtins
 S doc/usage/domains/python.rst:618 compile builtins
 S doc/usage/domains/python.rst:619 compile builtins
@@ -156,11 +148,11 @@ F tests/roots/test-ext-todo/foo.rst:8 SD004 hello bug | ':param bug:' names no p
 F tests/roots/test-ext-viewcode/objects.rst:62 SD004 Time year | ':param year:' names no parameter of the documented signature
 F tests/roots/test-ext-viewcode/objects.rst:63 SD004 Time year | ':type year:' names no parameter of the documented signature
 F tests/roots/test-ext-viewcode/objects.rst:78 SD004 Time extcls | ':param extcls:' names no parameter of the documented signature
-N signatures 151
+N signatures 143
 N fields 26
 N checked 13
 N findings 7
-N unresolved 34
+N unresolved 26
 N no-signature 0
 N unparsable 0
 N builtins 6
