@@ -2,8 +2,7 @@
 
 ## 0.3.3 (2026-12-06)
 
-- Python 3.15 is now tested in CI and listed as supported. Earlier versions
-  already ran on it; it simply wasn't declared.
+- Python 3.15 is now tested in CI and listed as supported. No code changes.
 
 ## 0.3.2 (2026-12-06)
 
