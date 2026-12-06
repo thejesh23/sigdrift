@@ -1,0 +1,111 @@
+import json
+from pathlib import Path
+from textwrap import dedent
+
+import pytest
+
+from sigdrift.baseline import BaselineError, load_baseline, split, write_baseline
+from sigdrift.check import Finding
+from sigdrift.cli import main
+
+
+def finding(name, param, code="SD001", line=1):
+    return Finding(Path("doc.rst"), line, code, name, param, "msg")
+
+
+def test_write_then_load_round_trip(tmp_path):
+    path = tmp_path / "b.json"
+    assert write_baseline(path, [finding("m.f", "a"), finding("m.f", "a", line=9), finding("m.g", "b", "SD003")]) == 2
+    data = json.loads(path.read_text())
+    assert data["version"] == 1
+    assert data["findings"] == [
+        {"name": "m.f", "param": "a", "code": "SD001"},
+        {"name": "m.g", "param": "b", "code": "SD003"},
+    ]
+    assert load_baseline(path) == {("m.f", "a", "SD001"), ("m.g", "b", "SD003")}
+
+
+def test_split_ignores_line_numbers_and_reports_stale():
+    base = {("m.f", "a", "SD001"), ("m.gone", "x", "SD001")}
+    parts = split([finding("m.f", "a", line=42), finding("m.new", "b")], base)
+    assert [f.name for f in parts.new] == ["m.new"]
+    assert [f.name for f in parts.baselined] == ["m.f"]
+    assert parts.stale == [("m.gone", "x", "SD001")]
+
+
+@pytest.mark.parametrize("content", ["not json", "[]", '{"version": 2, "findings": []}', '{"version": 1, "findings": [{"name": "x"}]}'])
+def test_bad_baseline_files(tmp_path, content):
+    path = tmp_path / "b.json"
+    path.write_text(content)
+    with pytest.raises(BaselineError):
+        load_baseline(path)
+
+
+def test_missing_baseline_file(tmp_path):
+    with pytest.raises(BaselineError, match="--update-baseline"):
+        load_baseline(tmp_path / "nope.json")
+
+
+DOC = dedent(
+    """\
+    .. module:: sample_pkg
+
+    .. function:: loads(data, *, fmt=None)
+    """
+)
+
+
+@pytest.fixture
+def project(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "doc.rst").write_text(DOC)
+    return tmp_path
+
+
+def test_cli_adopt_with_baseline_then_catch_new_drift(project, capsys):
+    base = project / "sigdrift-baseline.json"
+    assert main(["doc.rst", "--baseline", str(base), "--update-baseline"]) == 0
+    assert "wrote 1 baseline entry (1 finding(s))" in capsys.readouterr().err
+
+    # Existing finding is accepted: clean run.
+    assert main(["doc.rst", "--baseline", str(base)]) == 0
+    assert "1 more accepted by the baseline" in capsys.readouterr().err
+
+    # New drift still fails.
+    (project / "doc.rst").write_text(DOC + "\n.. function:: only_positional(data)\n.. function:: loads(other, *, fmt=None)\n")
+    assert main(["doc.rst", "--baseline", str(base)]) == 1
+    out, _ = capsys.readouterr()
+    assert "'other'" in out and "'data'" not in out
+
+
+def test_cli_reports_stale_entries(project, capsys):
+    base = project / "b.json"
+    main(["doc.rst", "--baseline", str(base), "--update-baseline"])
+    (project / "doc.rst").write_text(".. module:: sample_pkg\n\n.. function:: loads(value, *, fmt=None)\n")
+    capsys.readouterr()
+    assert main(["doc.rst", "--baseline", str(base)]) == 0
+    assert "1 baseline entry no longer occur" in capsys.readouterr().err
+
+
+def test_baseline_from_config_is_relative_to_pyproject(project, capsys):
+    (project / "sub").mkdir()
+    (project / "sub" / "pyproject.toml").write_text('[tool.sigdrift]\nbaseline = "accepted.json"\n')
+    cfg = ["--config", str(project / "sub" / "pyproject.toml")]
+    assert main(["doc.rst", *cfg, "--update-baseline"]) == 0
+    assert (project / "sub" / "accepted.json").is_file()
+    assert main(["doc.rst", *cfg]) == 0
+
+
+def test_update_baseline_needs_a_path(project):
+    with pytest.raises(SystemExit) as exc:
+        main(["doc.rst", "--update-baseline"])
+    assert exc.value.code == 2
+
+
+def test_json_output_counts_baselined(project, capsys):
+    base = project / "b.json"
+    main(["doc.rst", "--baseline", str(base), "--update-baseline"])
+    capsys.readouterr()
+    main(["doc.rst", "--baseline", str(base), "--format", "json"])
+    data = json.loads(capsys.readouterr().out)
+    assert data["findings"] == [] and data["baselined"] == 1 and data["stale_baseline"] == []

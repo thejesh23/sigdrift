@@ -96,6 +96,27 @@ The summary line also counts two kinds of signatures it could not check:
 
 Run with `-v` to list them.
 
+## Adopt it on an existing project
+
+A large project may have many findings on day one. Instead of fixing them all
+first, record them as accepted and fail only on new drift:
+
+```console
+$ sigdrift Doc --baseline sigdrift-baseline.json --update-baseline
+wrote 182 baseline entries (185 finding(s)) to sigdrift-baseline.json
+$ sigdrift Doc --baseline sigdrift-baseline.json
+0 finding(s) in 3187 checked signature(s); 995 unresolved, 236 without a signature; 185 more accepted by the baseline
+```
+
+That's CPython's docs: all 185 existing findings accepted, so the next run
+passes and only new drift fails.
+
+Commit `sigdrift-baseline.json`. Findings in it are matched by documented
+name, parameter and code, not by line, so ordinary docs edits don't bring
+them back. When one is fixed, sigdrift says the entry no longer occurs, and
+`--update-baseline` drops it. Set `baseline = "sigdrift-baseline.json"` in
+`[tool.sigdrift]`, or `sigdrift_baseline` in `conf.py`, so every run uses it.
+
 ## Run it automatically
 
 ### pre-commit
@@ -104,7 +125,7 @@ Run with `-v` to list them.
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v0.3.3
+    rev: v0.4.0
     hooks:
       - id: sigdrift
         args: [docs/]
@@ -156,7 +177,8 @@ Each finding becomes a build warning at its file and line:
 - `sphinx-build -W` fails the build on findings.
 - `suppress_warnings = ["sigdrift.SD003"]` silences one code.
 - The settings are `sigdrift_select`, `sigdrift_ignore`,
-  `sigdrift_include_brackets`, `sigdrift_skip_modules` and `sigdrift_aliases`,
+  `sigdrift_include_brackets`, `sigdrift_skip_modules`, `sigdrift_aliases` and
+  `sigdrift_baseline` (relative to `conf.py`),
   with the same meaning as in Configuration.
 - With `myst_parser` enabled, Markdown pages are checked too.
 - Incremental builds only check the pages that changed.
@@ -180,6 +202,7 @@ ignore = [
 include-brackets = false               # also check old-style foo(a[, b]) parameters
 skip-modules = ["mypkg.gui"]           # never import these
 aliases = { "mypkg.loop" = "mypkg.events.EventLoop" }  # names the docs use that don't exist at runtime
+baseline = "sigdrift-baseline.json"    # accepted findings, relative to this file
 ```
 
 To silence one signature where it is written, put a comment directly above it.
@@ -206,6 +229,8 @@ Command-line options:
 | `--alias OLD=NEW` | like `aliases`; repeatable |
 | `--format text\|json\|github` | output format (default `text`) |
 | `--config FILE` | read settings from another `pyproject.toml` |
+| `--baseline FILE` | like `baseline` |
+| `--update-baseline` | write all current findings to the baseline file |
 | `-v`, `--verbose` | also list what could not be checked |
 
 Folders are searched for `.rst` and `.md` files. Hidden folders, `_build`,

@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
+from .baseline import BaselineError, load_baseline, split, write_baseline
 from .check import ALL_CODES, Finding, Report, Resolver, check_signatures
 from .config import ConfigError, load_config
 from .sources import iter_doc_files, parse_doc
@@ -54,6 +55,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="resolve a doc-only name through an importable one; repeatable",
     )
     parser.add_argument("--format", choices=("text", "json", "github"), default="text")
+    parser.add_argument(
+        "--baseline", type=Path, metavar="FILE",
+        help="don't report findings listed in FILE (default: config 'baseline')",
+    )
+    parser.add_argument(
+        "--update-baseline", action="store_true",
+        help="write all current findings to the baseline file and exit 0",
+    )
     parser.add_argument("--config", type=Path, help="pyproject.toml to read [tool.sigdrift] from")
     parser.add_argument("--verbose", "-v", action="store_true", help="also list names that could not be checked")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -69,11 +78,14 @@ def _format_github(finding: Finding) -> str:
     return f"::error file={finding.path},line={finding.line},title=sigdrift {finding.code}::{message}"
 
 
-def _summary(report: Report) -> str:
-    return (
+def _summary(report: Report, baselined: int = 0) -> str:
+    text = (
         f"{len(report.findings)} finding(s) in {report.checked} checked signature(s); "
         f"{len(report.unresolved)} unresolved, {len(report.no_signature)} without a signature"
     )
+    if baselined:
+        text += f"; {baselined} more accepted by the baseline"
+    return text
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -104,10 +116,33 @@ def main(argv: Sequence[str] | None = None) -> int:
         resolver=resolver,
     )
 
+    baseline_path = args.baseline or (config.root / config.baseline if config.baseline else None)
+    if args.update_baseline:
+        if baseline_path is None:
+            parser.error("--update-baseline needs --baseline FILE or [tool.sigdrift] baseline")
+        count = write_baseline(baseline_path, report.findings)
+        print(
+            f"wrote {count} baseline entr{'y' if count == 1 else 'ies'} "
+            f"({len(report.findings)} finding(s)) to {baseline_path}",
+            file=sys.stderr,
+        )
+        return 0
+
+    baselined: list[Finding] = []
+    stale: list[tuple[str, str, str]] = []
+    if baseline_path is not None:
+        try:
+            parts = split(report.findings, load_baseline(baseline_path))
+        except BaselineError as exc:
+            parser.error(str(exc))
+        report.findings, baselined, stale = parts.new, parts.baselined, parts.stale
+
     if args.format == "json":
         json.dump(
             {
                 "findings": [f.as_dict() for f in report.findings],
+                "baselined": len(baselined),
+                "stale_baseline": [{"name": n, "param": p, "code": c} for n, p, c in stale],
                 "checked": report.checked,
                 "unresolved": [s.fullname for s in report.unresolved],
                 "no_signature": [s.fullname for s in report.no_signature],
@@ -125,5 +160,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"{sig.path}:{sig.line}: unresolved {sig.fullname}", file=sys.stderr)
             for sig in report.no_signature:
                 print(f"{sig.path}:{sig.line}: no signature {sig.fullname}", file=sys.stderr)
-        print(_summary(report), file=sys.stderr)
+        print(_summary(report, len(baselined)), file=sys.stderr)
+        if stale:
+            print(
+                f"{len(stale)} baseline entr{'y' if len(stale) == 1 else 'ies'} no longer "
+                "occur; run with --update-baseline to drop them",
+                file=sys.stderr,
+            )
     return 1 if report.findings else 0

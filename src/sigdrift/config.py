@@ -22,6 +22,10 @@ class Config:
     include_brackets: bool = False
     skip_modules: list[str] = field(default_factory=lambda: list(DEFAULT_SKIP_MODULES))
     aliases: dict[str, str] = field(default_factory=dict)
+    #: Baseline file of accepted findings, relative to the config file.
+    baseline: str | None = None
+    #: Folder of the config file that was read (relative paths start here).
+    root: Path = field(default_factory=Path)
 
 
 _KEYS = {
@@ -31,6 +35,7 @@ _KEYS = {
     "include-brackets": bool,
     "skip-modules": list,
     "aliases": dict,
+    "baseline": str,
 }
 
 
@@ -46,6 +51,7 @@ def load_config(path: Path | None) -> Config:
     except (OSError, tomllib.TOMLDecodeError) as exc:
         raise ConfigError(f"{path}: {exc}") from exc
     table = data.get("tool", {}).get("sigdrift", {})
+    config.root = path.parent
     for key, value in table.items():
         expected = _KEYS.get(key)
         if expected is None:

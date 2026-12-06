@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 (2026-12-06)
+
+- Baselines, for adopting sigdrift on a project that already has findings:
+  `--update-baseline` records today's findings in a JSON file, and runs with
+  `--baseline FILE` (or `baseline` in `[tool.sigdrift]`, or
+  `sigdrift_baseline` in Sphinx) report only new ones. Entries are matched
+  by name, parameter and code, not line, and entries that no longer occur
+  are reported so the baseline can shrink.
+
 ## 0.3.3 (2026-12-06)
 
 - Python 3.15 is now tested in CI and listed as supported. No code changes.
