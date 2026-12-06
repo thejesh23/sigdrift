@@ -29,7 +29,8 @@ Issues = "https://github.com/thejesh23/sigdrift/issues"
 Changelog = "https://github.com/thejesh23/sigdrift/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-test = ["pytest>=8"]
+sphinx = ["sphinx>=7.3"]
+test = ["pytest>=8", "sphinx>=7.3"]
 
 [project.scripts]
 sigdrift = "sigdrift.cli:main"
