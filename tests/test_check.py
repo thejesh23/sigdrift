@@ -321,3 +321,40 @@ def test_field_check_honours_ignores_and_select():
     stale = text.replace(".. sigdrift: ignore data\n", "")
     assert fields_findings(stale, ignore=["sample_pkg.loads:data"]) == []
     assert fields_findings(stale, select=("SD001", "SD003")) == []
+
+
+def test_field_suggestion_skips_cls():
+    text = """.. module:: sample_pkg
+
+.. method:: Token.__new__(cls, text, lang)
+
+   :param value: The text.
+   :param lang: Language.
+"""
+    assert fields_findings(text) == [(5, "SD004", "value", "text")]
+
+
+def test_fields_for_positional_only_parameters_may_use_any_name():
+    text = """.. module:: sample_pkg
+
+.. function:: only_positional
+
+   :param int index: The C code calls it something else.
+"""
+    assert fields_findings(text) == []
+
+
+def test_unresolved_loose_signatures_are_trusted_over_the_parse():
+    text = """.. module:: not_a_real_module
+
+.. method:: serve(objects [host=None, use_ns=True])
+
+   :param objects: The objects.
+   :param host: Where.
+   :type ns: bool
+
+.. method:: compute(...)
+
+   :param source: Anything.
+"""
+    assert fields_findings(text) == [(7, "SD004", "ns", None)]

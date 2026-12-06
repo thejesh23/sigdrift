@@ -36,7 +36,7 @@ FIELD = "SD004"
 ALL_CODES = (RENAMED, POSITIONAL_ONLY, UNKNOWN, FIELD)
 #: SD002 is opt-in: many C callables are positional-only and older docs
 #: predate the '/' notation, so it is a different (and much larger) cleanup.
-DEFAULT_CODES = (RENAMED, UNKNOWN)
+DEFAULT_CODES = (RENAMED, UNKNOWN, FIELD)
 
 
 @dataclass(frozen=True)
@@ -363,14 +363,20 @@ def _check_fields(
         # **kwargs takes any keyword; *args may be what the fields describe.
         if any(p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD) for p in real.parameters.values()):
             return []
+        real_params = [p for p in real.parameters.values() if p.name not in ("self", "cls")]
         # Real parameters without a field of their own: what a stale field meant.
         with_field = {f.name for f in sig.fields}
-        undocumented = [p for p in real.parameters if p not in with_field]
+        undocumented = [p.name for p in real_params if p.name not in with_field]
+        # A positional-only parameter's name is not part of the API, so a
+        # field may call it anything (pygame's ``get_device(object, /)``
+        # documented as ``:param int index:``).
+        if any(_positional_only(p) for p in real_params if p.name in undocumented):
+            return []
         stale = [f for f in fields if f.name not in real.parameters]
         # Fields usually follow the signature's order, so the n-th field
         # names the n-th parameter.
         order = list(dict.fromkeys(f.name for f in sig.fields))
-        real_order = list(real.parameters)
+        real_order = [p.name for p in real_params]
         for f in stale:
             close = difflib.get_close_matches(f.name, undocumented, n=1)
             other = close[0] if close else None
@@ -385,7 +391,15 @@ def _check_fields(
         return []
     if any(p.kind in (Kind.VAR_POSITIONAL, Kind.VAR_KEYWORD) for params in overloads for p in params):
         return []
+    texts = [t or "" for t in sig.overloads or (sig.params,)]
+    # "..." means more parameters than written.
+    if any("..." in t for t in texts):
+        return []
     for f in fields:
+        # Loosely written signatures, ``serve(objects [host=None])``, can
+        # lose a name in parsing: trust the text over the parse.
+        if any(re.search(rf"(?<![\w.]){re.escape(f.name)}(?!\w)", t) for t in texts):
+            continue
         found.append((f, f"':{f.kind} {f.name}:' names no parameter of the documented signature", None))
     return found
 
