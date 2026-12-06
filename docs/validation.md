@@ -7,6 +7,7 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 
 | Check | What it would catch | Result |
 |---|---|---|
+| [Golden corpus](#golden-corpus) | Any unnoticed change in output: a lost finding, a new false alarm, a name read differently | Every pull request compares sigdrift's full output on 42 pinned projects and CPython 3.15.2 with committed golden files |
 | [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 112 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
 | [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,129 of 11,496 names (96.8%) on 42 projects plus CPython; every gap explained |
 | [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 7,989 of 7,989 agree |
@@ -30,6 +31,31 @@ Bugs these checks found in sigdrift itself are [listed below](#bugs-this-found);
   kinds exist (see the recall section); sigdrift doesn't look for them.
 - **Docs generated from the code** (autodoc) have nothing to drift, so many
   popular projects had nothing to check.
+
+## Golden corpus
+
+The checks below were each run by hand at some point. The golden corpus runs
+on every pull request ([workflow](../.github/workflows/golden.yml)), so a
+change can't slip through between them.
+
+- **What's pinned:** [`tools/corpus/corpus.toml`](../tools/corpus/corpus.toml)
+  fixes each of the 42 projects to a package version, installed from wheels in
+  its own Python 3.13.18 with dependencies as of a fixed date, and to the git
+  tag of that version for its docs. CPython's docs are taken at `v3.15.2` and
+  checked with Python 3.15.2.
+- **What's compared:** for each project, every parsed signature (file, line,
+  full name, `:param` fields, and whether it could be checked), every finding
+  of every code with its message, and the counts. That's 8,400 lines for
+  CPython alone, in [`tools/corpus/golden/`](../tools/corpus/golden).
+- **What fails:** any difference. A change in output is either a regression
+  to fix, or an improvement to accept with `--update`, with the diff explained
+  in the pull request.
+- **Stable:** two runs on the same machine give identical output. Breaking one
+  suggestion rule on purpose failed the check with a one-line diff (Pillow's
+  SD004 suggestion).
+
+Golden files are made on macOS on Apple silicon, as in the workflow, because
+which modules import depends on the platform.
 
 ## Unit tests
 
@@ -281,6 +307,15 @@ $ python tools/validate.py aiohttp path/to/aiohttp out.json \
 Run it with the Python environment that has the project and sigdrift
 installed. `--inventory` also takes a local `objects.inv` file. Set
 `SIGDRIFT_SRC=/path/to/sigdrift/src` to test an unreleased checkout.
+
+The golden corpus needs only `git` and `uv` 0.13 or later. The first run
+installs and clones everything into the work folder (about 3 minutes); later
+runs take seconds:
+
+```console
+$ python tools/golden.py ~/golden-work            # compare; exit 1 on any change
+$ python tools/golden.py ~/golden-work --update   # accept the new output
+```
 
 For SD004, run `tools/fields.py` the same way:
 
