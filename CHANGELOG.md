@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-06)
 
 Fixes found by cross-checking sigdrift against Sphinx's own inventories and
 against functions' code objects on 44 projects (see `docs/validation.md`):

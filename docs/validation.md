@@ -75,7 +75,7 @@ The remaining inventory gaps have known causes outside sigdrift:
 | ua-parser | 3 | n/a | – | 0 | 0 | 2 |
 | yarl | 29 | 26/26 | 40/40 | 0 | 19 | 0 |
 
-## Bugs this found (fixed after 0.5.0)
+## Bugs this found (fixed in 0.6.0)
 
 - Example directives inside `::` literal blocks and `code-block`s were read as
   real ones (Sphinx's docs).
