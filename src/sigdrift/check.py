@@ -185,8 +185,11 @@ def _counterpart(
         index = plain.index(param)
         if index < len(real_params) and real_params[index].kind is not inspect.Parameter.KEYWORD_ONLY:
             return real_params[index]
+    documented = {p.name for p in doc_params}
     keywordable = {
-        p.name: p for p in real_params if p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)
+        p.name: p
+        for p in real_params
+        if p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY) and p.name not in documented
     }
     close = difflib.get_close_matches(param.name, list(keywordable), n=1)
     return keywordable[close[0]] if close else None
