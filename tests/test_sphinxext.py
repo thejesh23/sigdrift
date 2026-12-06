@@ -128,3 +128,9 @@ def test_baseline_silences_accepted_findings(tmp_path):
 def test_missing_baseline_is_a_warning(tmp_path):
     _, warnings = build(tmp_path, 'sigdrift_baseline = "nope.json"\n')
     assert "baseline file not found" in warnings
+
+
+def test_default_module_setting(tmp_path):
+    page = "Sample\n======\n\n.. function:: loads(data, *, fmt=None)\n"
+    _, warnings = build(tmp_path, 'sigdrift_default_module = "sample_pkg"\n', files={"index.rst": page})
+    assert "SD001 sample_pkg.loads" in warnings

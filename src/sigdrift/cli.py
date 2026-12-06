@@ -54,6 +54,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--alias", action="append", default=[], type=_alias, metavar="OLD=NEW",
         help="resolve a doc-only name through an importable one; repeatable",
     )
+    parser.add_argument(
+        "--default-module", metavar="MODULE",
+        help="module for docs pages that don't declare one (default: config 'default-module')",
+    )
     parser.add_argument("--format", choices=("text", "json", "github"), default="text")
     parser.add_argument(
         "--baseline", type=Path, metavar="FILE",
@@ -114,6 +118,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         select=args.select or config.select,
         include_brackets=config.include_brackets if args.include_brackets is None else True,
         resolver=resolver,
+        default_module=args.default_module or config.default_module,
     )
 
     baseline_path = args.baseline or (config.root / config.baseline if config.baseline else None)
@@ -143,6 +148,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "findings": [f.as_dict() for f in report.findings],
                 "baselined": len(baselined),
                 "stale_baseline": [{"name": n, "param": p, "code": c} for n, p, c in stale],
+                "via_builtins": [s.fullname for s in report.via_builtins],
                 "checked": report.checked,
                 "unresolved": [s.fullname for s in report.unresolved],
                 "no_signature": [s.fullname for s in report.no_signature],
@@ -161,6 +167,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             for sig in report.no_signature:
                 print(f"{sig.path}:{sig.line}: no signature {sig.fullname}", file=sys.stderr)
         print(_summary(report, len(baselined)), file=sys.stderr)
+        if report.via_builtins and not (args.default_module or config.default_module):
+            n = len(report.via_builtins)
+            print(
+                f"note: {n} signature(s) with no module were checked against Python's "
+                "builtins; if they belong to your package, set default-module "
+                "(e.g. --default-module mypkg)",
+                file=sys.stderr,
+            )
         if stale:
             print(
                 f"{len(stale)} baseline entr{'y' if len(stale) == 1 else 'ies'} no longer "

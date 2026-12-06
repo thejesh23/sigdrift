@@ -126,3 +126,30 @@ def test_cython_like_methods_drop_self():
     # h5py's AttributeManager methods are wrapped by a Cython decorator.
     assert findings(sig("Store.put", "name, value", directive="method")) == []
     assert findings(sig("Store.put", "name, val", directive="method")) == [("SD001", "val", "value")]
+
+
+def test_page_without_module_falls_back_to_builtins_and_says_so():
+    # funcy documents its own all(pred, seq) on a page with no module directive.
+    report = check_signatures([sig("all", "pred, seq", module=None)], select=ALL_CODES)
+    assert [s.qualname for s in report.via_builtins] == ["all"]
+    assert report.findings  # compared with builtins.all(iterable, /): a false match
+
+
+def test_default_module_checks_the_package_instead():
+    report = check_signatures([sig("all", "pred, seq", module=None)], select=ALL_CODES, default_module="sample_pkg")
+    assert report.findings == [] and report.via_builtins == [] and report.checked == 1
+
+
+def test_default_module_still_reports_real_drift_with_full_names():
+    report = check_signatures([sig("loads", "data", module=None)], default_module="sample_pkg")
+    assert [(f.name, f.param, f.suggestion) for f in report.findings] == [("sample_pkg.loads", "data", "value")]
+
+
+def test_default_module_keeps_absolute_names_working():
+    report = check_signatures([sig("sample_pkg.loads", "data", module=None)], default_module="sample_pkg")
+    assert [f.suggestion for f in report.findings] == ["value"]
+
+
+def test_ignore_patterns_see_the_default_module():
+    report = check_signatures([sig("loads", "data", module=None)], default_module="sample_pkg", ignore=["sample_pkg.loads"])
+    assert report.findings == []
