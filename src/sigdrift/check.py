@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .params import DocParam, Kind, ParseError, parse_params
-from .rst import DocSignature
+from .rst import IGNORE_ALL, DocSignature
 
 #: Modules whose import has visible side effects.
 DEFAULT_SKIP_MODULES = ("antigravity", "this", "__main__", "__hello__", "__phello__")
@@ -256,7 +256,7 @@ def check_signatures(
     resolver = resolver or Resolver()
     report = Report()
     for sig in sigs:
-        if sig.params is None or ignored(ignore, sig.fullname):
+        if sig.params is None or IGNORE_ALL in sig.ignored or ignored(ignore, sig.fullname):
             continue
         try:
             doc_params = parse_params(sig.params)
@@ -284,7 +284,7 @@ def check_signatures(
             continue
         report.checked += 1
         for param in candidates:
-            if ignored(ignore, sig.fullname, param.name):
+            if param.name in sig.ignored or ignored(ignore, sig.fullname, param.name):
                 continue
             try:
                 real.bind_partial(**{param.name: None})

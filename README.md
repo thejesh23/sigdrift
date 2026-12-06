@@ -74,6 +74,17 @@ skip-modules = ["myapp.gui"] # never import these
 aliases = { "asyncio.loop" = "asyncio.SelectorEventLoop" }  # doc-only names
 ```
 
+To silence one directive where it is written, put an RST comment directly
+above it. Sphinx doesn't render comments:
+
+```rst
+.. sigdrift: ignore urlstring
+.. function:: urlsplit(urlstring, scheme='', allow_fragments=True)
+```
+
+`.. sigdrift: ignore` with no names skips the whole signature. The comment
+applies only to the directive right after it (blank lines in between are fine).
+
 Each setting has a command-line flag: `--select`, `--ignore`, `--include-brackets`,
 `--skip-module`, `--alias OLD=NEW`, `--config`. Use `-v` to list what could not
 be checked.
@@ -132,7 +143,6 @@ belong in an `ignore` list rather than a docs change.
 ## Roadmap
 
 - A Sphinx extension that emits these as build warnings
-- An inline ignore comment next to the directive
 - MyST Markdown directives
 
 ## License

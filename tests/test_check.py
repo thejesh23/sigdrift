@@ -103,3 +103,11 @@ def test_alias_resolves_doc_only_names():
 def test_signatures_without_params_are_not_counted():
     report = check_signatures([sig("loads", None)])
     assert report.checked == 0
+
+
+def test_inline_ignore_comment():
+    from dataclasses import replace
+
+    base = sig("loads", "data, *, fmts=None")
+    assert findings(replace(base, ignored=frozenset({"*"}))) == []
+    assert findings(replace(base, ignored=frozenset({"data"}))) == [("SD001", "fmts", "fmt")]
