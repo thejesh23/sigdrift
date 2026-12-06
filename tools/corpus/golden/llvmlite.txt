@@ -1,12 +1,50 @@
 S docs/source/user-guide/binding/analysis-utilities.rst:7 llvmlite.binding.get_function_cfg -
 S docs/source/user-guide/binding/analysis-utilities.rst:18 llvmlite.binding.view_dot_graph -
 S docs/source/user-guide/binding/context.rst:14 LLVMContextRef -
+S docs/source/user-guide/binding/context.rst:16 create_context -
+S docs/source/user-guide/binding/context.rst:20 get_global_context -
+S docs/source/user-guide/binding/dynamic-libraries.rst:11 llvmlite.binding.add_symbol -
+S docs/source/user-guide/binding/dynamic-libraries.rst:17 llvmlite.binding.address_of_symbol -
+S docs/source/user-guide/binding/dynamic-libraries.rst:23 llvmlite.binding.load_library_permanently -
+S docs/source/user-guide/binding/execution-engine.rst:15 llvmlite.binding.create_mcjit_compiler -
+S docs/source/user-guide/binding/execution-engine.rst:28 llvmlite.binding.check_jit_execution -
 S docs/source/user-guide/binding/execution-engine.rst:43 llvmlite.binding.ExecutionEngine -
+S docs/source/user-guide/binding/execution-engine.rst:48 llvmlite.binding.ExecutionEngine.add_module -
+S docs/source/user-guide/binding/execution-engine.rst:54 llvmlite.binding.ExecutionEngine.finalize_object -
+S docs/source/user-guide/binding/execution-engine.rst:59 llvmlite.binding.ExecutionEngine.get_function_address -
+S docs/source/user-guide/binding/execution-engine.rst:64 llvmlite.binding.ExecutionEngine.get_global_value_address -
+S docs/source/user-guide/binding/execution-engine.rst:70 llvmlite.binding.ExecutionEngine.remove_module -
+S docs/source/user-guide/binding/execution-engine.rst:77 llvmlite.binding.ExecutionEngine.add_object_file -
+S docs/source/user-guide/binding/execution-engine.rst:86 llvmlite.binding.ExecutionEngine.set_object_cache -
+S docs/source/user-guide/binding/initialization-finalization.rst:9 llvmlite.binding.initialize -
+S docs/source/user-guide/binding/initialization-finalization.rst:35 llvmlite.binding.initialize_all_targets -
+S docs/source/user-guide/binding/initialization-finalization.rst:40 llvmlite.binding.initialize_all_asmprinters -
+S docs/source/user-guide/binding/initialization-finalization.rst:47 llvmlite.binding.initialize_native_target -
+S docs/source/user-guide/binding/initialization-finalization.rst:53 llvmlite.binding.initialize_native_asmprinter -
+S docs/source/user-guide/binding/initialization-finalization.rst:58 llvmlite.binding.initialize_native_asmparser -
+S docs/source/user-guide/binding/initialization-finalization.rst:63 llvmlite.binding.shutdown -
 S docs/source/user-guide/binding/misc.rst:7 llvmlite.binding.ffi.register_lock_callback -
 S docs/source/user-guide/binding/misc.rst:12 llvmlite.binding.ffi.unregister_lock_callback -
+S docs/source/user-guide/binding/modules.rst:27 llvmlite.binding.parse_assembly -
+S docs/source/user-guide/binding/modules.rst:40 llvmlite.binding.parse_bitcode -
 S docs/source/user-guide/binding/modules.rst:57 llvmlite.binding.ModuleRef -
+S docs/source/user-guide/binding/modules.rst:62 llvmlite.binding.ModuleRef.as_bitcode -
+S docs/source/user-guide/binding/modules.rst:66 llvmlite.binding.ModuleRef.get_function -
+S docs/source/user-guide/binding/modules.rst:73 llvmlite.binding.ModuleRef.get_global_variable -
+S docs/source/user-guide/binding/modules.rst:81 llvmlite.binding.ModuleRef.get_struct_type -
+S docs/source/user-guide/binding/modules.rst:88 llvmlite.binding.ModuleRef.link_in -
+S docs/source/user-guide/binding/modules.rst:98 llvmlite.binding.ModuleRef.verify -
 S docs/source/user-guide/binding/object-file.rst:16 llvmlite.binding.ObjectFileRef -
+S docs/source/user-guide/binding/object-file.rst:21 llvmlite.binding.ObjectFileRef.from_data -
+S docs/source/user-guide/binding/object-file.rst:25 llvmlite.binding.ObjectFileRef.from_path -
 S docs/source/user-guide/binding/object-file.rst:38 llvmlite.binding.SectionIteratorRef -
+S docs/source/user-guide/binding/object-file.rst:42 llvmlite.binding.SectionIteratorRef.name -
+S docs/source/user-guide/binding/object-file.rst:46 llvmlite.binding.SectionIteratorRef.is_text -
+S docs/source/user-guide/binding/object-file.rst:50 llvmlite.binding.SectionIteratorRef.size -
+S docs/source/user-guide/binding/object-file.rst:54 llvmlite.binding.SectionIteratorRef.address -
+S docs/source/user-guide/binding/object-file.rst:58 llvmlite.binding.SectionIteratorRef.data -
+S docs/source/user-guide/binding/object-file.rst:62 llvmlite.binding.SectionIteratorRef.is_end -
+S docs/source/user-guide/binding/object-file.rst:69 llvmlite.binding.SectionIteratorRef.next -
 S docs/source/user-guide/binding/optimization-passes.rst:34 llvmlite.binding.create_pipeline_tuning_options -
 S docs/source/user-guide/binding/optimization-passes.rst:38 llvmlite.binding.PipelineTuningOptions -
 S docs/source/user-guide/binding/optimization-passes.rst:76 llvmlite.binding.create_pass_builder -
@@ -32,29 +70,163 @@ S docs/source/user-guide/binding/optimization-passes.rst:184 add_refprune_pass -
 S docs/source/user-guide/binding/optimization-passes.rst:297 llvmlite.binding.PassManagerBuilder -
 S docs/source/user-guide/binding/optimization-passes.rst:304 llvmlite.binding.PassManagerBuilder.populate unresolved
 S docs/source/user-guide/binding/optimization-passes.rst:337 llvmlite.binding.PassManager -
+S docs/source/user-guide/binding/optimization-passes.rst:343 llvmlite.binding.PassManager.add_constant_merge_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:347 llvmlite.binding.PassManager.add_dead_arg_elimination_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:351 llvmlite.binding.PassManager.add_function_attrs_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:355 llvmlite.binding.PassManager.add_function_inlining_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:359 llvmlite.binding.PassManager.add_global_dce_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:363 llvmlite.binding.PassManager.add_global_optimizer_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:367 llvmlite.binding.PassManager.add_ipsccp_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:371 llvmlite.binding.PassManager.add_dead_code_elimination_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:375 llvmlite.binding.PassManager.add_cfg_simplification_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:379 llvmlite.binding.PassManager.add_gvn_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:383 llvmlite.binding.PassManager.add_instruction_combining_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:387 llvmlite.binding.PassManager.add_licm_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:391 llvmlite.binding.PassManager.add_sccp_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:395 llvmlite.binding.PassManager.add_sroa_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:404 llvmlite.binding.PassManager.add_type_based_alias_analysis_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:408 llvmlite.binding.PassManager.add_basic_alias_analysis_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:412 llvmlite.binding.PassManager.add_instruction_namer_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:416 llvmlite.binding.PassManager.add_refprune_pass -
 S docs/source/user-guide/binding/optimization-passes.rst:421 llvmlite.binding.ModulePassManager -
 S docs/source/user-guide/binding/optimization-passes.rst:429 llvmlite.binding.ModulePassManager.run -
 S docs/source/user-guide/binding/optimization-passes.rst:438 llvmlite.binding.FunctionPassManager -
+S docs/source/user-guide/binding/optimization-passes.rst:446 llvmlite.binding.FunctionPassManager.finalize -
+S docs/source/user-guide/binding/optimization-passes.rst:450 llvmlite.binding.FunctionPassManager.initialize -
+S docs/source/user-guide/binding/optimization-passes.rst:454 llvmlite.binding.FunctionPassManager.run -
 S docs/source/user-guide/binding/pass_timings.rst:19 llvmlite.binding.set_time_passes -
 S docs/source/user-guide/binding/pass_timings.rst:24 llvmlite.binding.report_and_reset_timings -
+S docs/source/user-guide/binding/target-information.rst:23 llvmlite.binding.get_default_triple -
+S docs/source/user-guide/binding/target-information.rst:29 llvmlite.binding.get_process_triple -
+S docs/source/user-guide/binding/target-information.rst:38 llvmlite.binding.get_object_format -
+S docs/source/user-guide/binding/target-information.rst:44 llvmlite.binding.get_host_cpu_name -
+S docs/source/user-guide/binding/target-information.rst:49 llvmlite.binding.get_host_cpu_features -
+S docs/source/user-guide/binding/target-information.rst:68 llvmlite.binding.create_target_data -
 S docs/source/user-guide/binding/target-information.rst:76 llvmlite.binding.TargetData -
+S docs/source/user-guide/binding/target-information.rst:82 llvmlite.binding.TargetData.get_abi_size -
+S docs/source/user-guide/binding/target-information.rst:87 llvmlite.binding.TargetData.get_abi_alignment -
+S docs/source/user-guide/binding/target-information.rst:92 llvmlite.binding.TargetData.get_pointee_abi_size unresolved
+S docs/source/user-guide/binding/target-information.rst:100 llvmlite.binding.TargetData.get_pointee_abi_alignment unresolved
+S docs/source/user-guide/binding/target-information.rst:105 llvmlite.binding.TargetData.get_element_offset -
 S docs/source/user-guide/binding/target-information.rst:109 llvmlite.binding.Target -
+S docs/source/user-guide/binding/target-information.rst:114 llvmlite.binding.Target.from_triple -
+S docs/source/user-guide/binding/target-information.rst:119 llvmlite.binding.Target.from_default_triple -
+S docs/source/user-guide/binding/target-information.rst:142 llvmlite.binding.Target.create_target_machine -
 S docs/source/user-guide/binding/target-information.rst:163 llvmlite.binding.TargetMachine -
+S docs/source/user-guide/binding/target-information.rst:169 llvmlite.binding.TargetMachine.add_analysis_passes -
+S docs/source/user-guide/binding/target-information.rst:174 llvmlite.binding.TargetMachine.emit_object -
+S docs/source/user-guide/binding/target-information.rst:180 llvmlite.binding.TargetMachine.set_asm_verbosity -
+S docs/source/user-guide/binding/target-information.rst:186 llvmlite.binding.TargetMachine.emit_assembly -
 S docs/source/user-guide/binding/target-information.rst:198 llvmlite.binding.FeatureMap -
 S docs/source/user-guide/binding/target-information.rst:204 llvmlite.binding.FeatureMap.flatten -
 S docs/source/user-guide/binding/type-references.rst:14 llvmlite.binding.TypeRef -
+S docs/source/user-guide/binding/type-references.rst:81 llvmlite.binding.TypeRef.as_ir -
+S docs/source/user-guide/binding/type-references.rst:85 llvmlite.binding.TypeRef.__str__ -
 S docs/source/user-guide/binding/value-references.rst:14 llvmlite.binding.Linkage -
 S docs/source/user-guide/binding/value-references.rst:37 llvmlite.binding.Visibility -
 S docs/source/user-guide/binding/value-references.rst:46 llvmlite.binding.StorageClass -
 S docs/source/user-guide/binding/value-references.rst:55 llvmlite.binding.ValueKind -
 S docs/source/user-guide/binding/value-references.rst:90 llvmlite.binding.ValueRef -
+S docs/source/user-guide/binding/value-references.rst:214 llvmlite.binding.ValueRef.add_function_attribute -
+S docs/source/user-guide/binding/value-references.rst:220 llvmlite.binding.ValueRef.get_constant_value -
 S docs/source/user-guide/ir/ir-builder.rst:29 llvmlite.ir.IRBuilder -
 S docs/source/user-guide/ir/ir-builder.rst:62 llvmlite.ir.IRBuilder.append_basic_block -
+S docs/source/user-guide/ir/ir-builder.rst:75 llvmlite.ir.IRBuilder.position_before -
+S docs/source/user-guide/ir/ir-builder.rst:81 llvmlite.ir.IRBuilder.position_after -
+S docs/source/user-guide/ir/ir-builder.rst:87 llvmlite.ir.IRBuilder.position_at_start -
+S docs/source/user-guide/ir/ir-builder.rst:91 llvmlite.ir.IRBuilder.position_at_end -
+S docs/source/user-guide/ir/ir-builder.rst:98 llvmlite.ir.IRBuilder.goto_block -
+S docs/source/user-guide/ir/ir-builder.rst:111 llvmlite.ir.IRBuilder.goto_entry_block -
+S docs/source/user-guide/ir/ir-builder.rst:123 llvmlite.ir.IRBuilder.if_then -
+S docs/source/user-guide/ir/ir-builder.rst:141 llvmlite.ir.IRBuilder.if_else -
+S docs/source/user-guide/ir/ir-builder.rst:196 llvmlite.ir.IRBuilder.shl -
+S docs/source/user-guide/ir/ir-builder.rst:200 llvmlite.ir.IRBuilder.lshr -
+S docs/source/user-guide/ir/ir-builder.rst:204 llvmlite.ir.IRBuilder.ashr -
+S docs/source/user-guide/ir/ir-builder.rst:208 llvmlite.ir.IRBuilder.cttz -
+S docs/source/user-guide/ir/ir-builder.rst:213 llvmlite.ir.IRBuilder.ctlz -
+S docs/source/user-guide/ir/ir-builder.rst:218 llvmlite.ir.IRBuilder.add -
+S docs/source/user-guide/ir/ir-builder.rst:222 llvmlite.ir.IRBuilder.sadd_with_overflow -
+S docs/source/user-guide/ir/ir-builder.rst:227 llvmlite.ir.IRBuilder.sub -
+S docs/source/user-guide/ir/ir-builder.rst:231 llvmlite.ir.IRBuilder.ssub_with_overflow -
+S docs/source/user-guide/ir/ir-builder.rst:236 llvmlite.ir.IRBuilder.mul -
+S docs/source/user-guide/ir/ir-builder.rst:240 llvmlite.ir.IRBuilder.smul_with_overflow -
+S docs/source/user-guide/ir/ir-builder.rst:245 llvmlite.ir.IRBuilder.sdiv -
+S docs/source/user-guide/ir/ir-builder.rst:249 llvmlite.ir.IRBuilder.udiv -
+S docs/source/user-guide/ir/ir-builder.rst:253 llvmlite.ir.IRBuilder.srem -
+S docs/source/user-guide/ir/ir-builder.rst:257 llvmlite.ir.IRBuilder.urem -
+S docs/source/user-guide/ir/ir-builder.rst:261 llvmlite.ir.IRBuilder.and_ -
+S docs/source/user-guide/ir/ir-builder.rst:265 llvmlite.ir.IRBuilder.or_ -
+S docs/source/user-guide/ir/ir-builder.rst:269 llvmlite.ir.IRBuilder.xor -
+S docs/source/user-guide/ir/ir-builder.rst:273 llvmlite.ir.IRBuilder.not_ -
+S docs/source/user-guide/ir/ir-builder.rst:277 llvmlite.ir.IRBuilder.neg -
+S docs/source/user-guide/ir/ir-builder.rst:284 llvmlite.ir.IRBuilder.fadd -
+S docs/source/user-guide/ir/ir-builder.rst:288 llvmlite.ir.IRBuilder.fsub -
+S docs/source/user-guide/ir/ir-builder.rst:292 llvmlite.ir.IRBuilder.fmul -
+S docs/source/user-guide/ir/ir-builder.rst:296 llvmlite.ir.IRBuilder.fdiv -
+S docs/source/user-guide/ir/ir-builder.rst:300 llvmlite.ir.IRBuilder.frem -
+S docs/source/user-guide/ir/ir-builder.rst:304 llvmlite.ir.IRBuilder.fneg -
+S docs/source/user-guide/ir/ir-builder.rst:312 llvmlite.ir.IRBuilder.trunc -
+S docs/source/user-guide/ir/ir-builder.rst:316 llvmlite.ir.IRBuilder.zext -
+S docs/source/user-guide/ir/ir-builder.rst:320 llvmlite.ir.IRBuilder.sext -
+S docs/source/user-guide/ir/ir-builder.rst:324 llvmlite.ir.IRBuilder.fptrunc -
+S docs/source/user-guide/ir/ir-builder.rst:329 llvmlite.ir.IRBuilder.fpext -
+S docs/source/user-guide/ir/ir-builder.rst:333 llvmlite.ir.IRBuilder.fptosi -
+S docs/source/user-guide/ir/ir-builder.rst:337 llvmlite.ir.IRBuilder.fptoui -
+S docs/source/user-guide/ir/ir-builder.rst:341 llvmlite.ir.IRBuilder.sitofp -
+S docs/source/user-guide/ir/ir-builder.rst:345 llvmlite.ir.IRBuilder.uitofp -
+S docs/source/user-guide/ir/ir-builder.rst:349 llvmlite.ir.IRBuilder.ptrtoint -
+S docs/source/user-guide/ir/ir-builder.rst:357 llvmlite.ir.IRBuilder.inttoptr -
+S docs/source/user-guide/ir/ir-builder.rst:365 llvmlite.ir.IRBuilder.bitcast -
+S docs/source/user-guide/ir/ir-builder.rst:369 llvmlite.ir.IRBuilder.addrspacecast -
+S docs/source/user-guide/ir/ir-builder.rst:378 llvmlite.ir.IRBuilder.icmp_signed -
+S docs/source/user-guide/ir/ir-builder.rst:383 llvmlite.ir.IRBuilder.icmp_unsigned -
+S docs/source/user-guide/ir/ir-builder.rst:388 llvmlite.ir.IRBuilder.fcmp_ordered -
+S docs/source/user-guide/ir/ir-builder.rst:398 llvmlite.ir.IRBuilder.fcmp_unordered -
 S docs/source/user-guide/ir/ir-builder.rst:412 llvmlite.ir.IRBuilder.select -
 S docs/source/user-guide/ir/ir-builder.rst:420 llvmlite.ir.IRBuilder.phi -
+S docs/source/user-guide/ir/ir-builder.rst:429 llvmlite.ir.IRBuilder.extract_value -
+S docs/source/user-guide/ir/ir-builder.rst:437 llvmlite.ir.IRBuilder.insert_value -
+S docs/source/user-guide/ir/ir-builder.rst:447 llvmlite.ir.IRBuilder.extract_element -
+S docs/source/user-guide/ir/ir-builder.rst:451 llvmlite.ir.IRBuilder.insert_element -
+S docs/source/user-guide/ir/ir-builder.rst:456 llvmlite.ir.IRBuilder.shuffle_vector -
+S docs/source/user-guide/ir/ir-builder.rst:468 llvmlite.ir.IRBuilder.alloca -
+S docs/source/user-guide/ir/ir-builder.rst:474 llvmlite.ir.IRBuilder.load -
+S docs/source/user-guide/ir/ir-builder.rst:480 llvmlite.ir.IRBuilder.store -
+S docs/source/user-guide/ir/ir-builder.rst:486 llvmlite.ir.IRBuilder.load_atomic -
+S docs/source/user-guide/ir/ir-builder.rst:492 llvmlite.ir.IRBuilder.store_atomic -
+S docs/source/user-guide/ir/ir-builder.rst:498 llvmlite.ir.IRBuilder.gep -
+S docs/source/user-guide/ir/ir-builder.rst:504 llvmlite.ir.cmpxchg unresolved
+S docs/source/user-guide/ir/ir-builder.rst:513 llvmlite.ir.atomic_rmw unresolved
 S docs/source/user-guide/ir/ir-builder.rst:527 llvmlite.ir.IRBuilder.call -
+S docs/source/user-guide/ir/ir-builder.rst:571 llvmlite.ir.IRBuilder.branch -
+S docs/source/user-guide/ir/ir-builder.rst:575 llvmlite.ir.IRBuilder.cbranch -
+S docs/source/user-guide/ir/ir-builder.rst:582 llvmlite.ir.IRBuilder.ret -
+S docs/source/user-guide/ir/ir-builder.rst:586 llvmlite.ir.IRBuilder.ret_void -
+S docs/source/user-guide/ir/ir-builder.rst:590 llvmlite.ir.IRBuilder.switch -
+S docs/source/user-guide/ir/ir-builder.rst:598 llvmlite.ir.IRBuilder.branch_indirect -
+S docs/source/user-guide/ir/ir-builder.rst:614 llvmlite.ir.IRBuilder.invoke -
+S docs/source/user-guide/ir/ir-builder.rst:626 llvmlite.ir.IRBuilder.landingpad -
+S docs/source/user-guide/ir/ir-builder.rst:662 llvmlite.ir.IRBuilder.resume -
+S docs/source/user-guide/ir/ir-builder.rst:672 llvmlite.ir.IRBuilder.asm -
+S docs/source/user-guide/ir/ir-builder.rst:702 llvmlite.ir.IRBuilder.load_reg -
+S docs/source/user-guide/ir/ir-builder.rst:710 llvmlite.ir.IRBuilder.store_reg -
+S docs/source/user-guide/ir/ir-builder.rst:723 llvmlite.ir.IRBuilder.assume -
+S docs/source/user-guide/ir/ir-builder.rst:728 llvmlite.ir.IRBuilder.unreachable -
+S docs/source/user-guide/ir/ir-builder.rst:732 llvmlite.ir.IRBuilder.comment -
 S docs/source/user-guide/ir/modules.rst:12 llvmlite.ir.Module -
+S docs/source/user-guide/ir/modules.rst:19 llvmlite.ir.Module.add_debug_info -
+S docs/source/user-guide/ir/modules.rst:45 llvmlite.ir.Module.add_global -
+S docs/source/user-guide/ir/modules.rst:51 llvmlite.ir.Module.add_metadata -
+S docs/source/user-guide/ir/modules.rst:59 llvmlite.ir.Module.add_named_metadata -
+S docs/source/user-guide/ir/modules.rst:71 llvmlite.ir.Module.get_global -
+S docs/source/user-guide/ir/modules.rst:78 llvmlite.ir.Module.get_named_metadata -
+S docs/source/user-guide/ir/modules.rst:83 llvmlite.ir.Module.get_unique_name -
 S docs/source/user-guide/ir/types.rst:17 llvmlite.ir.Type -
+S docs/source/user-guide/ir/types.rst:22 llvmlite.ir.Type.as_pointer -
+S docs/source/user-guide/ir/types.rst:29 llvmlite.ir.Type.get_abi_size -
+S docs/source/user-guide/ir/types.rst:35 llvmlite.ir.Type.get_abi_alignment -
+S docs/source/user-guide/ir/types.rst:41 llvmlite.ir.Type.get_element_offset -
+S docs/source/user-guide/ir/types.rst:51 llvmlite.ir.Type.__call__ -
 S docs/source/user-guide/ir/types.rst:68 llvmlite.ir.IntType -
 S docs/source/user-guide/ir/types.rst:77 llvmlite.ir.HalfType -
 S docs/source/user-guide/ir/types.rst:82 llvmlite.ir.FloatType -
@@ -73,6 +245,41 @@ S docs/source/user-guide/ir/types.rst:243 llvmlite.ir.LabelType -
 S docs/source/user-guide/ir/types.rst:248 llvmlite.ir.MetaDataType -
 S docs/source/user-guide/ir/values.rst:21 llvmlite.ir.Value -
 S docs/source/user-guide/ir/values.rst:26 llvmlite.ir._ConstOpMixin -
+S docs/source/user-guide/ir/values.rst:33 llvmlite.ir._ConstOpMixin.add unresolved
+S docs/source/user-guide/ir/values.rst:37 llvmlite.ir._ConstOpMixin.sub unresolved
+S docs/source/user-guide/ir/values.rst:41 llvmlite.ir._ConstOpMixin.mul unresolved
+S docs/source/user-guide/ir/values.rst:45 llvmlite.ir._ConstOpMixin.udiv unresolved
+S docs/source/user-guide/ir/values.rst:49 llvmlite.ir._ConstOpMixin.sdiv unresolved
+S docs/source/user-guide/ir/values.rst:53 llvmlite.ir._ConstOpMixin.urem unresolved
+S docs/source/user-guide/ir/values.rst:57 llvmlite.ir._ConstOpMixin.srem unresolved
+S docs/source/user-guide/ir/values.rst:61 llvmlite.ir._ConstOpMixin.neg -
+S docs/source/user-guide/ir/values.rst:67 llvmlite.ir._ConstOpMixin.shl unresolved
+S docs/source/user-guide/ir/values.rst:71 llvmlite.ir._ConstOpMixin.ashr unresolved
+S docs/source/user-guide/ir/values.rst:75 llvmlite.ir._ConstOpMixin.lshr unresolved
+S docs/source/user-guide/ir/values.rst:79 llvmlite.ir._ConstOpMixin.or_ unresolved
+S docs/source/user-guide/ir/values.rst:83 llvmlite.ir._ConstOpMixin.and_ unresolved
+S docs/source/user-guide/ir/values.rst:87 llvmlite.ir._ConstOpMixin.xor unresolved
+S docs/source/user-guide/ir/values.rst:93 llvmlite.ir._ConstOpMixin.fadd unresolved
+S docs/source/user-guide/ir/values.rst:97 llvmlite.ir._ConstOpMixin.fsub unresolved
+S docs/source/user-guide/ir/values.rst:101 llvmlite.ir._ConstOpMixin.fmul unresolved
+S docs/source/user-guide/ir/values.rst:105 llvmlite.ir._ConstOpMixin.fdiv unresolved
+S docs/source/user-guide/ir/values.rst:109 llvmlite.ir._ConstOpMixin.frem unresolved
+S docs/source/user-guide/ir/values.rst:115 llvmlite.ir._ConstOpMixin.icmp_signed unresolved
+S docs/source/user-guide/ir/values.rst:120 llvmlite.ir._ConstOpMixin.icmp_unsigned unresolved
+S docs/source/user-guide/ir/values.rst:125 llvmlite.ir._ConstOpMixin.fcmp_ordered unresolved
+S docs/source/user-guide/ir/values.rst:130 llvmlite.ir._ConstOpMixin.fcmp_unordered unresolved
+S docs/source/user-guide/ir/values.rst:137 llvmlite.ir._ConstOpMixin.trunc unresolved
+S docs/source/user-guide/ir/values.rst:141 llvmlite.ir._ConstOpMixin.zext unresolved
+S docs/source/user-guide/ir/values.rst:145 llvmlite.ir._ConstOpMixin.sext unresolved
+S docs/source/user-guide/ir/values.rst:149 llvmlite.ir._ConstOpMixin.bitcast unresolved
+S docs/source/user-guide/ir/values.rst:156 llvmlite.ir._ConstOpMixin.fptrunc unresolved
+S docs/source/user-guide/ir/values.rst:161 llvmlite.ir._ConstOpMixin.fpext unresolved
+S docs/source/user-guide/ir/values.rst:167 llvmlite.ir._ConstOpMixin.fptoui unresolved
+S docs/source/user-guide/ir/values.rst:171 llvmlite.ir._ConstOpMixin.uitofp unresolved
+S docs/source/user-guide/ir/values.rst:175 llvmlite.ir._ConstOpMixin.fptosi unresolved
+S docs/source/user-guide/ir/values.rst:179 llvmlite.ir._ConstOpMixin.sitofp unresolved
+S docs/source/user-guide/ir/values.rst:185 llvmlite.ir._ConstOpMixin.inttoptr unresolved
+S docs/source/user-guide/ir/values.rst:190 llvmlite.ir._ConstOpMixin.ptrtoint unresolved
 S docs/source/user-guide/ir/values.rst:195 llvmlite.ir.Constant -
 S docs/source/user-guide/ir/values.rst:227 llvmlite.ir.Constant.literal_array -
 S docs/source/user-guide/ir/values.rst:237 llvmlite.ir.Constant.literal_struct -
@@ -80,6 +287,7 @@ S docs/source/user-guide/ir/values.rst:247 llvmlite.ir.Constant.gep -
 S docs/source/user-guide/ir/values.rst:256 llvmlite.ir.Argument -
 S docs/source/user-guide/ir/values.rst:261 llvmlite.ir.Argument.add_attribute -
 S docs/source/user-guide/ir/values.rst:266 llvmlite.ir.Block -
+S docs/source/user-guide/ir/values.rst:274 llvmlite.ir.Block.replace -
 S docs/source/user-guide/ir/values.rst:295 llvmlite.ir.BlockAddress -
 S docs/source/user-guide/ir/values.rst:316 llvmlite.ir.MetaDataString -
 S docs/source/user-guide/ir/values.rst:323 llvmlite.ir.MDValue -
@@ -89,8 +297,14 @@ S docs/source/user-guide/ir/values.rst:340 llvmlite.ir.NamedMetaData -
 S docs/source/user-guide/ir/values.rst:346 llvmlite.ir.NamedMetaData.add -
 S docs/source/user-guide/ir/values.rst:357 llvmlite.ir.GlobalValue -
 S docs/source/user-guide/ir/values.rst:387 llvmlite.ir.GlobalVariable -
+S docs/source/user-guide/ir/values.rst:409 llvmlite.ir.GlobalVariable.set_metadata -
 S docs/source/user-guide/ir/values.rst:439 llvmlite.ir.Function -
+S docs/source/user-guide/ir/values.rst:454 llvmlite.ir.Function.append_basic_block -
+S docs/source/user-guide/ir/values.rst:462 llvmlite.ir.Function.insert_basic_block -
+S docs/source/user-guide/ir/values.rst:468 llvmlite.ir.Function.set_metadata -
 S docs/source/user-guide/ir/values.rst:515 llvmlite.ir.Instruction -
+S docs/source/user-guide/ir/values.rst:520 llvmlite.ir.Instruction.set_metadata -
+S docs/source/user-guide/ir/values.rst:525 llvmlite.ir.Instruction.replace_usage -
 S docs/source/user-guide/ir/values.rst:538 llvmlite.ir.PredictableInstr -
 S docs/source/user-guide/ir/values.rst:545 llvmlite.ir.PredictableInstr.set_weights -
 S docs/source/user-guide/ir/values.rst:554 llvmlite.ir.SwitchInstr -
@@ -103,6 +317,7 @@ S docs/source/user-guide/ir/values.rst:589 llvmlite.ir.LandingPad -
 S docs/source/user-guide/ir/values.rst:593 llvmlite.ir.LandingPad.add_clause unresolved
 S docs/source/user-guide/ir/values.rst:605 llvmlite.ir.CatchClause -
 S docs/source/user-guide/ir/values.rst:611 llvmlite.ir.FilterClause -
+F docs/source/user-guide/binding/execution-engine.rst:77 SD001 llvmlite.binding.ExecutionEngine.add_object_file object_file | 'object_file' is not accepted as a keyword; the real name is 'obj_file'
 F docs/source/user-guide/binding/optimization-passes.rst:81 SD001 llvmlite.binding.PassBuilder pipeline_tuning_options | 'pipeline_tuning_options' is not accepted as a keyword; the real name is 'pto'
 F docs/source/user-guide/binding/optimization-passes.rst:81 SD001 llvmlite.binding.PassBuilder target_machine | 'target_machine' is not accepted as a keyword; the real name is 'tm'
 F docs/source/user-guide/binding/optimization-passes.rst:116 SD001 llvmlite.binding.ModulePassManager.run module | 'module' is not accepted as a keyword; the real name is 'IR'
@@ -111,6 +326,37 @@ F docs/source/user-guide/binding/optimization-passes.rst:125 SD001 llvmlite.bind
 F docs/source/user-guide/binding/optimization-passes.rst:125 SD001 llvmlite.binding.FunctionPassManager.run passbuilder | 'passbuilder' is not accepted as a keyword; the real name is 'pb'
 F docs/source/user-guide/binding/optimization-passes.rst:429 SD001 llvmlite.binding.ModulePassManager.run module | 'module' is not accepted as a keyword; the real name is 'IR'
 F docs/source/user-guide/binding/optimization-passes.rst:438 SD001 llvmlite.binding.FunctionPassManager module | 'module' is not accepted as a keyword; the real name is 'ptr'
+F docs/source/user-guide/binding/optimization-passes.rst:454 SD001 llvmlite.binding.FunctionPassManager.run function | 'function' is not accepted as a keyword; the real name is 'IR'
+F docs/source/user-guide/binding/target-information.rst:68 SD001 llvmlite.binding.create_target_data data_layout | 'data_layout' is not accepted as a keyword; the real name is 'layout'
+F docs/source/user-guide/binding/target-information.rst:82 SD001 llvmlite.binding.TargetData.get_abi_size type | 'type' is not accepted as a keyword; the real name is 'ty'
+F docs/source/user-guide/binding/target-information.rst:87 SD001 llvmlite.binding.TargetData.get_abi_alignment type | 'type' is not accepted as a keyword; the real name is 'ty'
+F docs/source/user-guide/binding/target-information.rst:105 SD001 llvmlite.binding.TargetData.get_element_offset type | 'type' is not accepted as a keyword; the real name is 'ty'
+F docs/source/user-guide/binding/target-information.rst:180 SD001 llvmlite.binding.TargetMachine.set_asm_verbosity is_verbose | 'is_verbose' is not accepted as a keyword; the real name is 'verbose'
+F docs/source/user-guide/ir/ir-builder.rst:75 SD001 llvmlite.ir.IRBuilder.position_before instruction | 'instruction' is not accepted as a keyword; the real name is 'instr'
+F docs/source/user-guide/ir/ir-builder.rst:81 SD001 llvmlite.ir.IRBuilder.position_after instruction | 'instruction' is not accepted as a keyword; the real name is 'instr'
+F docs/source/user-guide/ir/ir-builder.rst:208 SD001 llvmlite.ir.IRBuilder.cttz value | 'value' is not accepted as a keyword; the real name is 'operand'
+F docs/source/user-guide/ir/ir-builder.rst:213 SD001 llvmlite.ir.IRBuilder.ctlz value | 'value' is not accepted as a keyword; the real name is 'operand'
+F docs/source/user-guide/ir/ir-builder.rst:222 SD003 llvmlite.ir.IRBuilder.sadd_with_overflow flags | no parameter named 'flags'
+F docs/source/user-guide/ir/ir-builder.rst:231 SD003 llvmlite.ir.IRBuilder.ssub_with_overflow flags | no parameter named 'flags'
+F docs/source/user-guide/ir/ir-builder.rst:240 SD003 llvmlite.ir.IRBuilder.smul_with_overflow flags | no parameter named 'flags'
+F docs/source/user-guide/ir/ir-builder.rst:312 SD001 llvmlite.ir.IRBuilder.trunc value | 'value' is not accepted as a keyword; the real name is 'val'
+F docs/source/user-guide/ir/ir-builder.rst:316 SD001 llvmlite.ir.IRBuilder.zext value | 'value' is not accepted as a keyword; the real name is 'val'
+F docs/source/user-guide/ir/ir-builder.rst:320 SD001 llvmlite.ir.IRBuilder.sext value | 'value' is not accepted as a keyword; the real name is 'val'
+F docs/source/user-guide/ir/ir-builder.rst:324 SD001 llvmlite.ir.IRBuilder.fptrunc value | 'value' is not accepted as a keyword; the real name is 'val'
+F docs/source/user-guide/ir/ir-builder.rst:329 SD001 llvmlite.ir.IRBuilder.fpext value | 'value' is not accepted as a keyword; the real name is 'val'
+F docs/source/user-guide/ir/ir-builder.rst:333 SD001 llvmlite.ir.IRBuilder.fptosi value | 'value' is not accepted as a keyword; the real name is 'val'
+F docs/source/user-guide/ir/ir-builder.rst:337 SD001 llvmlite.ir.IRBuilder.fptoui value | 'value' is not accepted as a keyword; the real name is 'val'
+F docs/source/user-guide/ir/ir-builder.rst:341 SD001 llvmlite.ir.IRBuilder.sitofp value | 'value' is not accepted as a keyword; the real name is 'val'
+F docs/source/user-guide/ir/ir-builder.rst:345 SD001 llvmlite.ir.IRBuilder.uitofp value | 'value' is not accepted as a keyword; the real name is 'val'
+F docs/source/user-guide/ir/ir-builder.rst:349 SD001 llvmlite.ir.IRBuilder.ptrtoint value | 'value' is not accepted as a keyword; the real name is 'val'
+F docs/source/user-guide/ir/ir-builder.rst:357 SD001 llvmlite.ir.IRBuilder.inttoptr value | 'value' is not accepted as a keyword; the real name is 'val'
+F docs/source/user-guide/ir/ir-builder.rst:365 SD001 llvmlite.ir.IRBuilder.bitcast value | 'value' is not accepted as a keyword; the real name is 'val'
+F docs/source/user-guide/ir/ir-builder.rst:369 SD001 llvmlite.ir.IRBuilder.addrspacecast value | 'value' is not accepted as a keyword; the real name is 'val'
+F docs/source/user-guide/ir/ir-builder.rst:429 SD001 llvmlite.ir.IRBuilder.extract_value index | 'index' is not accepted as a keyword; the real name is 'idx'
+F docs/source/user-guide/ir/ir-builder.rst:437 SD001 llvmlite.ir.IRBuilder.insert_value index | 'index' is not accepted as a keyword; the real name is 'idx'
+F docs/source/user-guide/ir/ir-builder.rst:598 SD001 llvmlite.ir.IRBuilder.branch_indirect address | 'address' is not accepted as a keyword; the real name is 'addr'
+F docs/source/user-guide/ir/ir-builder.rst:626 SD001 llvmlite.ir.IRBuilder.landingpad personality | 'personality' is not accepted as a keyword; the real name is 'name'
+F docs/source/user-guide/ir/types.rst:41 SD001 llvmlite.ir.Type.get_element_offset position | 'position' is not accepted as a keyword; the real name is 'ndx'
 F docs/source/user-guide/ir/types.rst:194 SD001 llvmlite.ir.LiteralStructType elements | 'elements' is not accepted as a keyword; the real name is 'elems'
 F docs/source/user-guide/ir/values.rst:227 SD001 llvmlite.ir.Constant.literal_array elements | 'elements' is not accepted as a keyword; the real name is 'elems'
 F docs/source/user-guide/ir/values.rst:237 SD001 llvmlite.ir.Constant.literal_struct elements | 'elements' is not accepted as a keyword; the real name is 'elems'
@@ -118,11 +364,11 @@ F docs/source/user-guide/ir/values.rst:316 SD001 llvmlite.ir.MetaDataString modu
 F docs/source/user-guide/ir/values.rst:316 SD001 llvmlite.ir.MetaDataString value | 'value' is not accepted as a keyword; the real name is 'string'
 F docs/source/user-guide/ir/values.rst:439 SD001 llvmlite.ir.Function typ | 'typ' is not accepted as a keyword; the real name is 'ftype'
 F docs/source/user-guide/ir/values.rst:573 SD001 llvmlite.ir.IndirectBranch.add_destination value | 'value' is not accepted as a keyword; the real name is 'block'
-N signatures 105
+N signatures 319
 N fields 0
-N checked 43
-N findings 15
-N unresolved 2
+N checked 170
+N findings 47
+N unresolved 40
 N no-signature 0
 N unparsable 0
 N builtins 0

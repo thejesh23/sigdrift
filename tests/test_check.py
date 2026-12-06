@@ -378,3 +378,15 @@ def test_inspect_failing_on_an_object_means_no_signature(monkeypatch):
     report = check_signatures([sig("loads", "data")], select=ALL_CODES)
     assert report.findings == []
     assert [s.qualname for s in report.no_signature] == ["loads"]
+
+
+def test_wrapper_with_its_own_parameters_decides():
+    # llvmlite: inspect.signature shows the wrapped (lhs, rhs, name=''), but
+    # the wrapper that runs takes flags=() too.
+    assert findings(sig("binop", "lhs, rhs, name='', flags=()")) == []
+    assert findings(sig("binop", "lhs, rhs, nam=''")) == [("SD001", "nam", "name")]
+
+
+def test_passthrough_wrapper_is_checked_against_the_wrapped_function():
+    assert findings(sig("passed", "value, *, fmt=None")) == []
+    assert findings(sig("passed", "data, *, fmt=None")) == [("SD001", "data", "value")]

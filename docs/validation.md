@@ -9,10 +9,10 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 |---|---|---|
 | [Golden corpus](#golden-corpus) | Any unnoticed change in output: a lost finding, a new false alarm, a name read differently | Every pull request compares sigdrift's full output on 42 pinned projects and CPython 3.15.2 with committed golden files |
 | [CPython nightly](#cpython-nightly) | False alarms and misses on docs as they change | Every night, CPython `main` is built and checked; new findings open an issue, and each is recorded as real drift or a false alarm |
-| [Two readers](#two-readers-sphinx-and-sigdrifts-parsers) | The command line reading docs differently from Sphinx | CPython: Sphinx finds every signature sigdrift's parsers find (one under a better name), plus 94; 29 of 42 corpus projects identical, the rest explained |
-| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 112 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
-| [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,129 of 11,496 names (96.8%) on 42 projects plus CPython; every gap explained |
-| [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 7,989 of 7,989 agree |
+| [Two readers](#two-readers-sphinx-and-sigdrifts-parsers) | The command line reading docs differently from Sphinx | CPython: 7,958 signatures from Sphinx, 7,956 from the parsers, the 4 differences explained; it found two parser bugs, now fixed |
+| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 127 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
+| [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,421 of 11,800 names (96.8%) on 42 projects plus CPython; every gap explained |
+| [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 8,451 of 8,451 agree |
 | [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
 | [`:param` fields (SD004)](#param-fields-sd004) | Stale `:param` names, as in a half-done rename | 3,283 fields on 42 projects plus CPython: 19 findings, 15 real; the 4 others are Sphinx's test fixtures. SD001 to SD003 output unchanged on every project |
 | [Findings confirmed by calling](#findings-confirmed-by-calling) | False alarms | Every finding filed upstream raised `TypeError` when called as documented |
@@ -83,24 +83,26 @@ source with sigdrift's own RST and MyST parsers. `tools/compare_readers.py`
 builds a project's docs and lists every signature only one of them found,
 with Sphinx as the reference.
 
-**CPython (`main`, its own `conf.py`):** 7,958 signatures from Sphinx, 7,865
+**CPython (`main`, its own `conf.py`):** 7,958 signatures from Sphinx, 7,956
 from the parsers, with the same `:param` fields and ignore comments.
 
-- 94 found only by Sphinx: 78 ctypes.wintypes classes and the six `math`
-  aliases (`comb`, `factorial`, `gcd`, `isqrt`, `lcm`, `perm`) are written
-  inside `list-table` cells, which the parsers don't read; the rest have no
-  parameters. The `math` ones are checked only by the extension.
-- 1 found only by the parsers: `imaplib.Idler.burst`, which Sphinx names
-  `IMAP4.Idler.burst`. That was one of the four unexplained CPython names in
-  the inventory check above.
+- 3 found only by Sphinx: two `.. method:: .split()` lines in the regex HOWTO,
+  whose name the parsers don't accept and which have no parameters, and
+  `IMAP4.Idler.burst`, which the parsers name `Idler.burst` (the 1 found only
+  by the parsers).
+- The first comparison had 94 found only by Sphinx: 78 ctypes.wintypes
+  classes and six `math` aliases (`comb`, `factorial`, `gcd`, `isqrt`, `lcm`,
+  `perm`) written inside `list-table` cells, which the parsers didn't read.
+  They do now (see [Bugs this found](#bugs-this-found)).
 
 **The 42 corpus projects** (`--bare`: plain Sphinx and MyST, without each
 project's own docs extensions): 29 identical. Of the rest:
 
-- Sphinx is right: llvmlite writes 202 signatures inside bullet items
-  (`* .. function:: add_symbol(name, address)`), which the parsers miss, so
-  the command line has never checked them; cryptography's
-  `openssl_version_text` gets Sphinx's full name, the one in its inventory.
+- Sphinx is right: cryptography's `openssl_version_text` gets Sphinx's full
+  name, the one in its inventory. In the first comparison, llvmlite had 202
+  signatures inside bullet items (`* .. function:: add_symbol(name,
+  address)`) that the parsers missed; they read them now, and llvmlite
+  differs only by 12 signatures with typos Sphinx can't parse.
 - The shortcut: directives nested in autodoc's `autoclass`/`automodule`, or
   from project extensions (`awaitablefunction`, trio's `:decorator:`
   option), don't run without the project's extensions. A real build reads
@@ -142,12 +144,14 @@ the other 39. CPython was checked on a 3.16 build without Tk, so `tkinter` and
 
 | | |
 |---|---|
-| Keyword decisions confirmed by the code-object check | **7,989 of 7,989** |
-| Parsed names found in Sphinx's inventory | **11,129 of 11,496 (96.8%)** |
-| Projects matching their inventory exactly | 27 of the 38 with one |
+| Keyword decisions confirmed by the code-object check | **8,451 of 8,451** |
+| Parsed names found in Sphinx's inventory | **11,421 of 11,800 (96.8%)** |
+| Projects matching their inventory exactly | 26 of the 38 with one |
 
 An earlier version of this page counted CPython twice, and said 44 projects,
-18,759 names and 13,484 decisions. The numbers above are corrected.
+18,759 names and 13,484 decisions; that was corrected to 11,129 names and
+7,989 decisions. The numbers above are from the run after reading list items
+and table cells (below), which added 214 llvmlite and 91 CPython signatures.
 
 The remaining inventory gaps have known causes outside sigdrift:
 
@@ -156,46 +160,50 @@ The remaining inventory gaps have known causes outside sigdrift:
 - Sphinx: its test fixtures and deliberately rendered `:no-index:` examples.
 - CPython (4 names): three are marked `:noindex:`, so Sphinx leaves them out on
   purpose. The fourth, `Idler.burst`, is nested under a method, and Sphinx
-  files it as `imaplib.IMAP4.Idler.burst`. sigdrift keeps `imaplib.Idler.burst`,
-  the name that imports.
+  files it as `imaplib.IMAP4.Idler.burst`. The command line keeps
+  `imaplib.Idler.burst`, the name that imports; the Sphinx extension uses
+  Sphinx's.
+- llvmlite (12 names): signatures with typos Sphinx can't parse, such as
+  `from_data(data):` and `sdiv(other)a`. Sphinx shows them as text and
+  registers nothing; the command line still checks them.
 
 | Project | Directives parsed | In Sphinx's inventory | Keyword decisions confirmed | Not in Python (C/Rust) | Signatures checked | Unresolved |
 |---|---|---|---|---|---|---|
-| aiohttp | 349 | 349/349 | 571/571 | 0 | 182 | 2 |
+| aiohttp | 349 | 349/349 | 571/571 | 0 | 183 | 2 |
 | bitstring | 156 | 156/156 | 166/166 | 0 | 109 | 0 |
-| CPython (Doc/) | 7865 | 7668/7672 | 5209/5209 | 1402 | 3148 | 1034 |
+| CPython (Doc/) | 7956 | 7759/7763 | 5357/5357 | 1408 | 3204 | 993 |
 | cryptography | 768 | 767/768 | 471/471 | 407 | 465 | 4 |
-| distlib | 118 | 118/118 | 114/114 | 0 | 66 | 0 |
+| distlib | 118 | 118/118 | 114/114 | 0 | 68 | 0 |
 | doit | 10 | 1/2 | – | 0 | 0 | 0 |
 | eventlet | 16 | 16/16 | 23/23 | 0 | 11 | 0 |
 | funcy | 163 | 0/163 | 231/231 | 5 | 143 | 0 |
-| h5py | 74 | 74/74 | 102/102 | 13 | 51 | 0 |
-| llvmlite | 105 | 101/101 | 79/79 | 0 | 43 | 2 |
+| h5py | 74 | 74/74 | 102/102 | 13 | 54 | 0 |
+| llvmlite | 319 | 302/314 | 393/393 | 0 | 170 | 40 |
 | lmfit | 4 | 2/4 | – | 0 | 0 | 2 |
-| moderngl | 126 | 30/126 | 2/2 | 0 | 1 | 49 |
+| moderngl | 126 | 30/126 | 2/2 | 0 | 1 | 51 |
 | multidict | 44 | 39/39 | – | 1 | 1 | 4 |
 | mutagen | 6 | 6/6 | – | 0 | 0 | 1 |
 | numba | 125 | 119/119 | 143/143 | 1 | 82 | 16 |
 | pebble | 23 | 23/23 | 27/27 | 0 | 10 | 0 |
-| Pillow | 72 | 66/72 | 145/145 | 7 | 38 | 8 |
-| psycopg | 13 | 9/10 | 20/20 | 0 | 8 | 3 |
-| psycopg2 | 112 | 112/112 | 20/20 | 0 | 7 | 21 |
+| Pillow | 72 | 66/72 | 145/145 | 7 | 38 | 9 |
+| psycopg | 13 | 9/10 | 20/20 | 0 | 8 | 4 |
+| psycopg2 | 112 | 112/112 | 20/20 | 0 | 7 | 22 |
 | pycryptodome | 21 | n/a | 12/12 | 1 | 8 | 4 |
-| pygame | 802 | 735/743 | – | 0 | 0 | 16 |
+| pygame | 802 | 735/743 | – | 0 | 6 | 16 |
 | pyinstaller | 3 | 3/3 | – | 0 | 0 | 1 |
 | pynacl | 59 | 59/59 | 118/118 | 0 | 40 | 0 |
 | pyopencl | 187 | 186/186 | 148/148 | 61 | 79 | 17 |
 | pyOpenSSL | 8 | 8/8 | 2/2 | 0 | 1 | 0 |
-| pyro5 | 21 | 21/21 | – | 0 | 0 | 9 |
+| pyro5 | 21 | 21/21 | – | 0 | 0 | 13 |
 | pysam | 3 | 3/3 | – | 0 | 0 | 1 |
 | pyserial | 87 | 86/87 | 63/63 | 3 | 40 | 4 |
-| pytest | 11 | 11/11 | – | 9 | 4 | 0 |
+| pytest | 11 | 11/11 | – | 9 | 5 | 0 |
 | python-rapidjson | 18 | 18/18 | – | 6 | 3 | 4 |
 | scapy | 8 | 8/8 | – | 0 | 0 | 8 |
 | scrapy | 114 | 114/114 | 53/53 | 2 | 26 | 21 |
 | setuptools | 101 | 101/101 | 106/106 | 0 | 71 | 4 |
 | simplejson | 13 | 13/13 | 113/113 | 0 | 13 | 0 |
-| sphinx | 151 | 50/134 | 8/8 | 11 | 13 | 31 |
+| sphinx | 151 | 50/134 | 8/8 | 11 | 13 | 34 |
 | tenacity | 12 | 6/6 | – | 0 | 0 | 12 |
 | tornado | 12 | 12/12 | – | 0 | 0 | 1 |
 | trio | 13 | 13/13 | 3/3 | 0 | 3 | 2 |
@@ -348,6 +356,23 @@ in 0.7.1:
 - A class directive naming several classes nested its methods under the first
   name; Sphinx uses the last (`Sequence` / `MutableSequence` in
   collections.abc).
+
+Found by comparing the command line with Sphinx's own reading
+([Two readers](#two-readers-sphinx-and-sigdrifts-parsers)):
+
+- Directives inside list items and table cells (`* .. function::`,
+  `* - .. function::`) weren't read: 214 llvmlite signatures and CPython's
+  `math` aliases were never checked. A directive in a list item right after a
+  class was also nested inside it, though RST puts it outside.
+- Checking the new llvmlite findings by calling showed a matching bug.
+  `inspect.signature()` follows a decorator's `__wrapped__`, but a call binds
+  against the wrapper, the function that runs. llvmlite's `IRBuilder.add` is
+  `wrapped(self, lhs, rhs, name='', flags=())` around
+  `add(self, lhs, rhs, name='')`, so `flags=` works, and sigdrift would have
+  reported it 23 times. A wrapper's own parameters now decide unless it takes
+  `**kwargs`. The code-object cross-check followed `__wrapped__` the same way,
+  which is why it agreed; it now follows the same rule. The 32 llvmlite
+  findings left all raised `TypeError` when called as documented.
 
 ## Running it
 

@@ -186,11 +186,34 @@ def _is_unbound_method(
 FUNCTION_DIRECTIVES = frozenset({"function", "coroutinefunction", "awaitablefunction"})
 
 
+def _binding_signature(obj: object) -> inspect.Signature:
+    """The signature a call binds its keywords against.
+
+    inspect.signature() follows ``__wrapped__`` to the decorated function. But
+    a call binds against the wrapper, the function that actually runs: if the
+    wrapper has no ``**kwargs``, its own parameters decide which keywords work.
+    llvmlite's ``IRBuilder.add`` is ``wrapped(self, lhs, rhs, name='',
+    flags=())`` around ``add(self, lhs, rhs, name='')``, so ``flags=`` works.
+    Only a wrapper that takes ``**kwargs`` passes keywords on, and then the
+    wrapped signature is the one that decides.
+    """
+    sig = inspect.signature(obj)
+    if not hasattr(obj, "__wrapped__"):
+        return sig
+    try:
+        raw = inspect.signature(obj, follow_wrapped=False)
+    except (TypeError, ValueError):
+        return sig
+    if any(p.kind is p.VAR_KEYWORD for p in raw.parameters.values()):
+        return sig
+    return raw
+
+
 def real_signature(
     obj: object, parent: object | None, attr: str, directive: str | None = None
 ) -> inspect.Signature | None:
     try:
-        sig = inspect.signature(obj)
+        sig = _binding_signature(obj)
     except Exception:  # noqa: BLE001
         # TypeError/ValueError: nothing to introspect. Anything else is
         # inspect failing on the object, e.g. on Linux, select.epoll.register's

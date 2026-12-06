@@ -42,7 +42,12 @@ LITERAL_DIRECTIVES = frozenset(
     }
 )
 
-_DIRECTIVE = re.compile(r"^(?P<indent>\s*)\.\.\s+(?:py:)?(?P<name>[a-z][a-z-]*)::\s*(?P<arg>.*)$")
+# A directive may start a list item or a list-table cell: `* .. function::`,
+# `#. .. class::`, `* - .. function::`. Its indent is then the column of "..".
+_LIST_MARKERS = r"(?:(?:[*+-]|#\.|\d+[.)])[ \t]+)*"
+_DIRECTIVE = re.compile(
+    rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.\s+(?:py:)?(?P<name>[a-z][a-z-]*)::\s*(?P<arg>.*)$"
+)
 _OPTION = re.compile(r"^\s*:[\w-]+:")
 _OPTION_VALUE = re.compile(r"^\s*:(?P<key>[\w-]+):\s*(?P<value>.*)$")
 # An RST comment (Sphinx never renders it) placed just above a directive:
@@ -266,9 +271,13 @@ def parse_rst(
                     literal_indent = line_indent
             continue
         ignored, pending_ignore = pending_ignore, frozenset()
+        # The column of "..": the directive's own body is indented past it.
         indent = len(match["indent"].expandtabs())
         name, arg = match["name"], match["arg"]
-        while scopes and scopes[-1][0] >= indent:
+        # Whether it sits inside an enclosing class depends on where its line
+        # starts: `* .. function::` at column 0 is outside a class at column 0,
+        # even though its ".." is further right.
+        while scopes and scopes[-1][0] >= line_indent:
             scopes.pop()
 
         if name in ("module", "currentmodule", "automodule"):
