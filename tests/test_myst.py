@@ -1,0 +1,107 @@
+from pathlib import Path
+from textwrap import dedent
+
+from sigdrift.myst import parse_myst
+
+DOC = dedent(
+    """\
+    # Title
+
+    ```{module} pkg
+    ```
+
+    % sigdrift: ignore
+    ```{function} loads(data, *, fmt=None)
+    :no-index:
+
+    Body.
+    ```
+
+    ````{class} Widget(size)
+    Text.
+
+    ```{method} resize(width, height)
+    ```
+
+    ```{py:staticmethod} build(spec)
+    ```
+    ````
+
+    ```{method} Other.go(x)
+    ```
+
+    :::{py:function} colon(a, b)
+    :::
+
+    ```{eval-rst}
+    .. function:: from_rst(x)
+
+    .. class:: Inner
+
+       .. method:: go(y)
+    ```
+
+    ```{function} two(a)
+    two(a, b) is body text in MyST, not a second signature.
+    ```
+
+    ```python
+    ```{function} in_code_block(z)
+    ```
+
+    ```{code-block} markdown
+    % sigdrift: ignore
+    ```
+
+    <!-- sigdrift: ignore parts -->
+    ```{function} html_ignored(parts, other)
+    ```
+
+    ```{currentmodule} None
+    ```
+
+    ```{function} open(file)
+    ```
+    """
+)
+
+
+def sigs():
+    return parse_myst(Path("doc.md"), DOC)
+
+
+def test_finds_directives_with_module_classes_and_eval_rst():
+    assert [(s.fullname, s.params) for s in sigs()] == [
+        ("pkg.loads", "data, *, fmt=None"),
+        ("pkg.Widget", "size"),
+        ("pkg.Widget.resize", "width, height"),
+        ("pkg.Widget.build", "spec"),
+        ("pkg.Other.go", "x"),
+        ("pkg.colon", "a, b"),
+        ("pkg.from_rst", "x"),
+        ("pkg.Inner", None),
+        ("pkg.Inner.go", "y"),
+        ("pkg.two", "a"),
+        ("pkg.html_ignored", "parts, other"),
+        ("open", "file"),
+    ]
+
+
+def test_line_numbers_include_eval_rst_offset():
+    lines = {s.fullname: s.line for s in sigs()}
+    text_lines = DOC.splitlines()
+    assert text_lines[lines["pkg.loads"] - 1].startswith("```{function} loads")
+    assert text_lines[lines["pkg.from_rst"] - 1] == ".. function:: from_rst(x)"
+    assert text_lines[lines["pkg.Inner.go"] - 1].strip() == ".. method:: go(y)"
+
+
+def test_ignore_comments():
+    ignored = {s.fullname: s.ignored for s in sigs()}
+    assert ignored["pkg.loads"] == frozenset({"*"})
+    assert ignored["pkg.html_ignored"] == frozenset({"parts"})
+    assert ignored["pkg.Widget"] == frozenset()
+
+
+def test_unclosed_eval_rst_is_still_read():
+    text = "```{eval-rst}\n.. function:: tail(a)\n"
+    assert [s.fullname for s in parse_myst(Path("x.md"), text)] == ["tail"]

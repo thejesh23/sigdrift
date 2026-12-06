@@ -15,7 +15,7 @@ from pathlib import Path
 from . import __version__
 from .check import ALL_CODES, Finding, Report, Resolver, check_signatures
 from .config import ConfigError, load_config
-from .rst import iter_rst_files, parse_rst
+from .sources import iter_doc_files, parse_doc
 
 
 def _codes(text: str) -> list[str]:
@@ -36,9 +36,9 @@ def _alias(text: str) -> tuple[str, str]:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sigdrift",
-        description="Find parameter names in Sphinx docs that the real callable rejects as keywords.",
+        description="Find parameter names in Sphinx docs (RST or MyST) that the real callable rejects as keywords.",
     )
-    parser.add_argument("paths", nargs="*", type=Path, help=".rst files or folders (default: config 'paths')")
+    parser.add_argument("paths", nargs="*", type=Path, help=".rst/.md files or folders (default: config 'paths')")
     parser.add_argument("--select", type=_codes, help=f"comma-separated codes to report ({', '.join(ALL_CODES)})")
     parser.add_argument(
         "--ignore", action="append", default=[], metavar="PATTERN",
@@ -86,7 +86,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     paths = args.paths or [Path(p) for p in config.paths]
     if not paths:
-        parser.error("no paths given (pass .rst files or folders, or set [tool.sigdrift] paths)")
+        parser.error("no paths given (pass .rst/.md files or folders, or set [tool.sigdrift] paths)")
     missing = [str(p) for p in paths if not p.exists()]
     if missing:
         parser.error(f"no such file or folder: {', '.join(missing)}")
@@ -95,7 +95,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         skip_modules=config.skip_modules + args.skip_module,
         aliases={**config.aliases, **dict(args.alias)},
     )
-    sigs = [sig for path in iter_rst_files(paths) for sig in parse_rst(path)]
+    sigs = [sig for path in iter_doc_files(paths) for sig in parse_doc(path)]
     report = check_signatures(
         sigs,
         ignore=config.ignore + args.ignore,

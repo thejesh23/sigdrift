@@ -22,7 +22,7 @@ from sphinx.util import logging
 
 from . import __version__
 from .check import DEFAULT_CODES, DEFAULT_SKIP_MODULES, Resolver, check_signatures
-from .rst import parse_rst
+from .sources import parse_doc
 
 logger = logging.getLogger(__name__)
 
@@ -40,9 +40,11 @@ def _resolver(app: Sphinx) -> Resolver:
 
 def _on_source_read(app: Sphinx, docname: str, source: list[str]) -> None:
     path = Path(app.env.doc2path(docname))
-    if path.suffix != ".rst":
+    # source_suffix maps each suffix to "restructuredtext" or "markdown".
+    filetype = dict(app.config.source_suffix).get(path.suffix)
+    if filetype not in ("restructuredtext", "markdown"):
         return
-    sigs = parse_rst(path, source[0])
+    sigs = parse_doc(path, source[0], filetype)
     if not sigs:
         return
     report = check_signatures(

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- MyST Markdown support: ```` ```{function} ```` and `:::{function}` fences,
+  nested class fences, `{module}` / `{currentmodule}`, and `{eval-rst}` blocks.
+  Plain code fences are skipped.
+- MyST ignore comments: `% sigdrift: ignore [params]` or
+  `<!-- sigdrift: ignore [params] -->`.
+- The CLI now searches folders for `.md` files as well as `.rst`, skipping
+  hidden folders, `_build`, `build`, `node_modules` and `site-packages`.
+- The Sphinx extension checks Markdown pages when `myst_parser` is enabled.
+
 ## 0.2.0 (2026-12-06)
 
 - Sphinx extension `sigdrift.sphinxext`: findings become build warnings

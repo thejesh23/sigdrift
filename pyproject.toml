@@ -5,13 +5,13 @@ build-backend = "hatchling.build"
 [project]
 name = "sigdrift"
 version = "0.2.0"
-description = "Find parameter names in hand-written Sphinx docs that the real function rejects as keywords."
+description = "Find parameter names in hand-written Sphinx docs (RST or MyST) that the real function rejects as keywords."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Thejesh" }]
-keywords = ["sphinx", "documentation", "lint", "signature", "rst"]
+keywords = ["sphinx", "documentation", "lint", "signature", "rst", "myst", "markdown"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
@@ -30,7 +30,7 @@ Changelog = "https://github.com/thejesh23/sigdrift/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 sphinx = ["sphinx>=7.3"]
-test = ["pytest>=8", "sphinx>=7.3"]
+test = ["pytest>=8", "sphinx>=7.3", "myst-parser>=3"]
 
 [project.scripts]
 sigdrift = "sigdrift.cli:main"

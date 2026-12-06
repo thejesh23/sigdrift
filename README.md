@@ -1,7 +1,7 @@
 # sigdrift
 
-Find parameter names in hand-written Sphinx docs that the real function
-rejects as keywords.
+Find parameter names in hand-written Sphinx docs (reStructuredText or MyST
+Markdown) that the real function rejects as keywords.
 
 ```rst
 .. function:: loads(data, *, fmt=None, dict_type=dict, aware_datetime=False)
@@ -15,7 +15,7 @@ TypeError: loads() got an unexpected keyword argument 'data'
 The docs say `data`; the code says `value`. Anyone who copies the name from
 the docs, including a code assistant, gets a `TypeError`. Docstring linters
 such as docsig and pylint's `docparams` don't see this, because the signature
-lives in an `.rst` file and not in a docstring. sigdrift reads those
+lives in an `.rst` or MyST `.md` file and not in a docstring. sigdrift reads those
 directives, imports what they describe and asks Python whether each
 documented keyword would bind.
 
@@ -40,7 +40,7 @@ Run sigdrift **with the interpreter whose packages the docs describe**, since
 it imports them to read their real signatures:
 
 ```console
-python -m sigdrift docs/                # folders are searched for *.rst
+python -m sigdrift docs/                # folders are searched for *.rst and *.md
 python -m sigdrift docs/api.rst --format json
 python -m sigdrift docs/ --format github   # annotations in GitHub Actions
 ```
@@ -77,6 +77,8 @@ api.rst:12: WARNING: SD001 mypkg.loads: 'data' is not accepted as a keyword; the
   `sigdrift_include_brackets`, `sigdrift_skip_modules`, `sigdrift_aliases`.
 - Only pages Sphinx reads are checked, so an incremental build checks only
   the pages that changed.
+- With `myst_parser` enabled, Markdown pages are checked too (any suffix that
+  `source_suffix` maps to `markdown`).
 
 Sphinx 7.3 or later. `pip install "sigdrift[sphinx]"` installs it if you
 don't have it.
@@ -97,13 +99,15 @@ skip-modules = ["myapp.gui"] # never import these
 aliases = { "asyncio.loop" = "asyncio.SelectorEventLoop" }  # doc-only names
 ```
 
-To silence one directive where it is written, put an RST comment directly
-above it. Sphinx doesn't render comments:
+To silence one directive where it is written, put a comment directly above
+it. Sphinx doesn't render comments:
 
 ```rst
 .. sigdrift: ignore urlstring
 .. function:: urlsplit(urlstring, scheme='', allow_fragments=True)
 ```
+
+In MyST, use `% sigdrift: ignore urlstring` or `<!-- sigdrift: ignore urlstring -->`.
 
 `.. sigdrift: ignore` with no names skips the whole signature. The comment
 applies only to the directive right after it (blank lines in between are fine).
@@ -116,7 +120,10 @@ be checked.
 
 1. Each `function`, `method`, `class`, `exception`, `classmethod`,
    `staticmethod` and coroutine directive is read along with its signature
-   lines, tracking `module` / `currentmodule` and nested classes.
+   lines, tracking `module` / `currentmodule` and nested classes. In MyST
+   files these are fenced blocks (```` ```{function} ```` or `:::{function}`),
+   classes nest by fence length, and `{eval-rst}` blocks are read as RST.
+   Plain code fences are skipped.
 2. The documented parameter list is parsed, including `/`, `*`, defaults that
    contain commas, and the old `foo(a[, b])` bracket notation.
 3. The documented name is imported, and every parameter the docs present as
@@ -167,10 +174,6 @@ Examples, each confirmed to raise `TypeError` when called as documented:
 
 A few are deliberate, like `copy.copy(obj)` and `urlsplit(urlstring)`, and
 belong in an `ignore` list rather than a docs change.
-
-## Roadmap
-
-- MyST Markdown directives
 
 ## License
 

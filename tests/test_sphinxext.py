@@ -29,11 +29,12 @@ INDEX = dedent(
 )
 
 
-def build(tmp_path, conf="", warningiserror=False):
+def build(tmp_path, conf="", warningiserror=False, files=None):
     src = tmp_path / "src"
     src.mkdir()
     (src / "conf.py").write_text('extensions = ["sigdrift.sphinxext"]\n' + conf)
-    (src / "index.rst").write_text(INDEX)
+    for name, text in (files or {"index.rst": INDEX}).items():
+        (src / name).write_text(text)
     warnings = io.StringIO()
     # Isolate docutils' global registries between the builds in this process.
     with docutils_namespace():
@@ -85,3 +86,32 @@ def test_warning_is_error_fails_the_build(tmp_path):
         assert "SD001" in str(exc)
     else:
         assert app.statuscode == 1
+
+
+MYST_INDEX = dedent(
+    """\
+    # Sample
+
+    ```{module} sample_pkg
+    ```
+
+    ```{function} loads(data, *, fmt=None)
+    ```
+
+    % sigdrift: ignore
+    ```{method} Widget.resize(w, h)
+    ```
+    """
+)
+
+
+def test_myst_pages(tmp_path):
+    pytest.importorskip("myst_parser")
+    _, warnings = build(
+        tmp_path,
+        'extensions.append("myst_parser")\n',
+        files={"index.md": MYST_INDEX},
+    )
+    lines = [line for line in warnings.splitlines() if "SD0" in line]
+    assert len(lines) == 1, warnings
+    assert "index.md:6" in lines[0] and "SD001 sample_pkg.loads" in lines[0]
