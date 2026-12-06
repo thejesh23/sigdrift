@@ -175,6 +175,28 @@ Examples, each confirmed to raise `TypeError` when called as documented:
 A few are deliberate, like `copy.copy(obj)` and `urlsplit(urlstring)`, and
 belong in an `ignore` list rather than a docs change.
 
+## Case study: psutil
+
+psutil's API reference is hand-written RST. Checked with psutil 7.2.2 from
+PyPI against the docs at the `release-7.2.2` tag, on macOS:
+
+| | |
+|---|---|
+| Callable directives found | 90 |
+| Signatures checked | 26 |
+| Findings | 2 |
+| Unresolved | 6 (Linux- and Windows-only APIs, not guessed) |
+
+Both findings are real, and each raises `TypeError` when called as documented:
+
+| Docs | Code |
+|---|---|
+| `TimeoutExpired(seconds, pid=None, name=None, msg=None)` | no `msg` parameter (SD003) |
+| `Process.send_signal(signal)` | `send_signal(self, sig)` (SD001) |
+
+The psutil maintainers had already fixed both in the reorganised docs on
+`master`, after 7.2.2 was released.
+
 ## License
 
 MIT
