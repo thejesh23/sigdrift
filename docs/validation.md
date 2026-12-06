@@ -8,6 +8,7 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 | Check | What it would catch | Result |
 |---|---|---|
 | [Golden corpus](#golden-corpus) | Any unnoticed change in output: a lost finding, a new false alarm, a name read differently | Every pull request compares sigdrift's full output on 42 pinned projects and CPython 3.15.2 with committed golden files |
+| [CPython nightly](#cpython-nightly) | False alarms and misses on docs as they change | Every night, CPython `main` is built and checked; new findings open an issue, and each is recorded as real drift or a false alarm |
 | [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 112 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
 | [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,129 of 11,496 names (96.8%) on 42 projects plus CPython; every gap explained |
 | [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 7,989 of 7,989 agree |
@@ -56,6 +57,23 @@ change can't slip through between them.
 
 Golden files are made on macOS on Apple silicon, as in the workflow, because
 which modules import depends on the platform.
+
+## CPython nightly
+
+The golden corpus is frozen on purpose. The nightly run is the opposite: it
+follows CPython's docs as they change, so it sees new drift as it lands and
+any false alarm sigdrift raises on new text
+([workflow](../.github/workflows/cpython-nightly.yml),
+[`tools/cpython_nightly.py`](../tools/cpython_nightly.py)).
+
+- It builds CPython `main` on Linux and runs sigdrift with that build, so the
+  docs are compared with the code they describe, not with a released Python.
+- Each night's counts go on the
+  [`nightly-data`](https://github.com/thejesh23/sigdrift/tree/nightly-data)
+  branch (`history.jsonl`), with the CPython and sigdrift commits.
+- A finding new since the night before, in the default codes, opens an issue
+  labelled `cpython-nightly`. Each issue is closed with a note saying whether
+  it was real drift (and the fix) or a false alarm (and the sigdrift fix).
 
 ## Unit tests
 
