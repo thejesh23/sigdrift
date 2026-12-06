@@ -1,0 +1,109 @@
+"""Compare the extension's reader (what Sphinx parsed) with the command line's.
+
+    python tools/compare_readers.py DOCS_DIR [--bare]
+
+Builds the docs with Sphinx's "dummy" builder (reading only, nothing
+written) and, for every document, collects the signatures both ways:
+
+- doctree: what the Sphinx extension checks (sigdrift.doctree);
+- source: what ``sigdrift DOCS_DIR`` checks (sigdrift's RST and MyST parsers).
+
+Then prints each signature only one of them found. Sphinx is the reference:
+a signature only Sphinx found is one the command line misses, and one only
+the command line found is usually text Sphinx doesn't treat as a signature.
+
+``--bare`` uses a minimal conf.py (MyST only) instead of the project's own,
+so the project's docs dependencies needn't be installed. Directives from
+missing extensions (autodoc's ``automodule``, project-specific ones) then
+don't run, which shows up as differences that a real build wouldn't have.
+
+Run it with a Python that has Sphinx (and myst-parser for .md pages).
+Set SIGDRIFT_SRC=/path/to/sigdrift/src to test an unreleased checkout.
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import os
+import re
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+if os.environ.get("SIGDRIFT_SRC"):
+    sys.path.insert(0, os.environ["SIGDRIFT_SRC"])
+
+from sphinx.application import Sphinx  # noqa: E402
+
+from sigdrift.doctree import capture, take_signatures  # noqa: E402
+from sigdrift.sources import parse_doc  # noqa: E402
+
+# Directives Sphinx records under a more general object type.
+_SAME_AS = {
+    "classmethod": "method", "staticmethod": "method", "abstractmethod": "method",
+    "coroutinemethod": "method", "awaitablemethod": "method",
+    "coroutinefunction": "function", "awaitablefunction": "function",
+}
+
+BARE_CONF = (
+    "extensions = ['myst_parser']\n"
+    "myst_enable_extensions = ['fieldlist']\n"
+    "source_suffix = {'.rst': 'restructuredtext', '.md': 'markdown'}\n"
+    "exclude_patterns = ['_build', '**/.venv', '**/node_modules']\n"
+)
+
+
+def key(sig, root: Path) -> tuple:
+    path = Path(sig.path).resolve()
+    rel = path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
+    params = re.sub(r"\s+", " ", sig.params) if sig.params else sig.params
+    return (rel, _SAME_AS.get(sig.directive, sig.directive), sig.module, sig.qualname, params,
+            tuple(f.name for f in sig.fields), tuple(sorted(sig.ignored)))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("docs", type=Path)
+    ap.add_argument("--bare", action="store_true", help="minimal conf.py instead of the project's")
+    args = ap.parse_args()
+
+    root = args.docs.resolve()
+    work = Path(tempfile.mkdtemp())
+    confdir = root
+    if args.bare:
+        confdir = work / "conf"
+        confdir.mkdir()
+        (confdir / "conf.py").write_text(BARE_CONF)
+
+    from_sphinx: Counter = Counter()
+    from_source: Counter = Counter()
+
+    def on_read(app, doctree):
+        for sig in take_signatures(doctree):
+            from_sphinx[key(sig, root)] += 1
+        path = Path(app.env.doc2path(app.env.docname))
+        filetype = dict(app.config.source_suffix).get(path.suffix)
+        if filetype in ("restructuredtext", "markdown"):
+            for sig in parse_doc(path, path.read_text(encoding="utf-8"), filetype):
+                from_source[key(sig, root)] += 1
+
+    app = Sphinx(root, confdir, work / "out", work / "doctrees", "dummy",
+                 status=io.StringIO(), warning=io.StringIO(), freshenv=True)
+    app.connect("object-description-transform", capture)
+    app.connect("doctree-read", on_read)
+    app.build()
+
+    only_sphinx = sorted((from_sphinx - from_source).elements())
+    only_source = sorted((from_source - from_sphinx).elements())
+    print(f"{sum(from_sphinx.values())} signatures from Sphinx, {sum(from_source.values())} from "
+          f"sigdrift's parsers; {len(only_sphinx)} only from Sphinx, {len(only_source)} only from the parsers")
+    for label, group in (("sphinx-only", only_sphinx), ("parser-only", only_source)):
+        for path, directive, module, qualname, params, fields, ignored in group:
+            name = f"{module}.{qualname}" if module else qualname
+            print(f"{label} {path} {directive} {name}({params if params is not None else ''})")
+
+
+if __name__ == "__main__":
+    main()

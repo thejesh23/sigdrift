@@ -9,6 +9,7 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 |---|---|---|
 | [Golden corpus](#golden-corpus) | Any unnoticed change in output: a lost finding, a new false alarm, a name read differently | Every pull request compares sigdrift's full output on 42 pinned projects and CPython 3.15.2 with committed golden files |
 | [CPython nightly](#cpython-nightly) | False alarms and misses on docs as they change | Every night, CPython `main` is built and checked; new findings open an issue, and each is recorded as real drift or a false alarm |
+| [Two readers](#two-readers-sphinx-and-sigdrifts-parsers) | The command line reading docs differently from Sphinx | CPython: Sphinx finds every signature sigdrift's parsers find (one under a better name), plus 94; 29 of 42 corpus projects identical, the rest explained |
 | [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 112 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
 | [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,129 of 11,496 names (96.8%) on 42 projects plus CPython; every gap explained |
 | [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 7,989 of 7,989 agree |
@@ -74,6 +75,39 @@ any false alarm sigdrift raises on new text
 - A finding new since the night before, in the default codes, opens an issue
   labelled `cpython-nightly`. Each issue is closed with a note saying whether
   it was real drift (and the fix) or a false alarm (and the sigdrift fix).
+
+## Two readers: Sphinx and sigdrift's parsers
+
+The Sphinx extension reads what Sphinx parsed; the command line reads the
+source with sigdrift's own RST and MyST parsers. `tools/compare_readers.py`
+builds a project's docs and lists every signature only one of them found,
+with Sphinx as the reference.
+
+**CPython (`main`, its own `conf.py`):** 7,958 signatures from Sphinx, 7,865
+from the parsers, with the same `:param` fields and ignore comments.
+
+- 94 found only by Sphinx: 78 ctypes.wintypes classes and the six `math`
+  aliases (`comb`, `factorial`, `gcd`, `isqrt`, `lcm`, `perm`) are written
+  inside `list-table` cells, which the parsers don't read; the rest have no
+  parameters. The `math` ones are checked only by the extension.
+- 1 found only by the parsers: `imaplib.Idler.burst`, which Sphinx names
+  `IMAP4.Idler.burst`. That was one of the four unexplained CPython names in
+  the inventory check above.
+
+**The 42 corpus projects** (`--bare`: plain Sphinx and MyST, without each
+project's own docs extensions): 29 identical. Of the rest:
+
+- Sphinx is right: llvmlite writes 202 signatures inside bullet items
+  (`* .. function:: add_symbol(name, address)`), which the parsers miss, so
+  the command line has never checked them; cryptography's
+  `openssl_version_text` gets Sphinx's full name, the one in its inventory.
+- The shortcut: directives nested in autodoc's `autoclass`/`automodule`, or
+  from project extensions (`awaitablefunction`, trio's `:decorator:`
+  option), don't run without the project's extensions. A real build reads
+  them.
+- One real difference: pyserial's `__init__(...):` has a stray colon, so
+  Sphinx can't parse it and shows it as text. The parsers accept it; the
+  extension skips it, as Sphinx does.
 
 ## Unit tests
 
