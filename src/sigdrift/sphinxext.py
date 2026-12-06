@@ -31,7 +31,7 @@ from sphinx.util import logging
 from . import __version__
 from .baseline import BaselineError, Key, key, load_baseline
 from .check import DEFAULT_CODES, DEFAULT_SKIP_MODULES, Resolver, check_signatures
-from .doctree import capture_fields, read_doctree
+from .doctree import capture, take_signatures
 from .sources import parse_doc
 
 logger = logging.getLogger(__name__)
@@ -100,7 +100,7 @@ def _on_doctree_read(app: Sphinx, doctree: nodes.document) -> None:
     """The default reader: what Sphinx itself parsed."""
     if app.config.sigdrift_reader != "doctree":
         return
-    _report(app, app.env.docname, read_doctree(doctree))
+    _report(app, app.env.docname, take_signatures(doctree))
 
 
 def _on_source_read(app: Sphinx, docname: str, source: list[str]) -> None:
@@ -124,7 +124,7 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.add_config_value("sigdrift_baseline", "", "env", str)
     app.add_config_value("sigdrift_default_module", "", "env", str)
     app.add_config_value("sigdrift_reader", "doctree", "env", str)
-    app.connect("object-description-transform", capture_fields)
+    app.connect("object-description-transform", capture)
     app.connect("doctree-read", _on_doctree_read)
     app.connect("source-read", _on_source_read)
     return {"version": __version__, "parallel_read_safe": True, "parallel_write_safe": True}

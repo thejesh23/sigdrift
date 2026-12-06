@@ -11,7 +11,7 @@ pytest.importorskip("sphinx")
 from sphinx.application import Sphinx  # noqa: E402
 from sphinx.util.docutils import docutils_namespace  # noqa: E402
 
-from sigdrift.doctree import capture_fields, read_doctree  # noqa: E402
+from sigdrift.doctree import capture, take_signatures  # noqa: E402
 from sigdrift.rst import IGNORE_ALL, parse_rst  # noqa: E402
 
 from test_sphinxext import build  # noqa: E402
@@ -59,7 +59,7 @@ def read(tmp_path, files, conf=""):
     seen = {}
 
     def on_read(app, doctree):
-        seen[app.env.docname] = read_doctree(doctree)
+        seen[app.env.docname] = take_signatures(doctree)
 
     (src / "conf.py").write_text(conf)
     for name, text in files.items():
@@ -67,7 +67,7 @@ def read(tmp_path, files, conf=""):
     with docutils_namespace():
         app = Sphinx(src, src, tmp_path / "out", tmp_path / "doctrees", "dummy",
                      status=io.StringIO(), warning=io.StringIO(), freshenv=True)
-        app.connect("object-description-transform", capture_fields)
+        app.connect("object-description-transform", capture)
         app.connect("doctree-read", on_read)
         app.build()
     return seen
@@ -173,3 +173,26 @@ def test_source_reader_is_still_available(tmp_path):
     _, warnings = build(tmp_path, 'sigdrift_reader = "source"\n', files={"index.rst": page})
     lines = [line for line in warnings.splitlines() if "SD0" in line]
     assert len(lines) == 1 and "index.rst:6" in lines[0], warnings
+
+
+def test_no_typesetting_directives_are_still_read(tmp_path):
+    # CPython documents aliases this way; Sphinx keeps no entry for them.
+    page = dedent(
+        """\
+        Sample
+        ======
+
+        .. module:: sample_pkg
+
+        .. function:: loads(data, *, fmt=None)
+           :no-typesetting:
+        """
+    )
+    sigs = read(tmp_path, {"index.rst": page})["index"]
+    assert [(s.line, s.qualname, s.params) for s in sigs] == [(6, "loads", "data, *, fmt=None")]
+
+
+def test_decorators_are_skipped_as_on_the_command_line(tmp_path):
+    page = "Sample\n======\n\n.. module:: sample_pkg\n\n.. decorator:: loads(user_function)\n"
+    assert read(tmp_path, {"index.rst": page})["index"] == []
+    assert parse_rst(Path("index.rst"), page) == []
