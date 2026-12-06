@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-06)
 
 - Baselines, for adopting sigdrift on a project that already has findings:
   `--update-baseline` records today's findings in a JSON file, and runs with
