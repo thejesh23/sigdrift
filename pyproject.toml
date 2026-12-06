@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sigdrift"
-version = "0.3.2"
+version = "0.3.3"
 description = "Find parameter names in hand-written Sphinx docs (RST or MyST) that the real function rejects as keywords."
 readme = "README.md"
 license = "MIT"
@@ -22,6 +22,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Documentation :: Sphinx",
     "Topic :: Software Development :: Quality Assurance",
 ]

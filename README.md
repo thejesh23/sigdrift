@@ -104,7 +104,7 @@ Run with `-v` to list them.
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v0.3.2
+    rev: v0.3.3
     hooks:
       - id: sigdrift
         args: [docs/]

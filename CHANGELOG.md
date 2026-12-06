@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 (2026-12-06)
+
+- Python 3.15 is now tested in CI and listed as supported. No code changes.
+
 ## 0.3.2 (2026-12-06)
 
 Three false positives, found while running sigdrift on popular projects:
