@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `default-module` (`--default-module`, `sigdrift_default_module` in Sphinx):
+  the module for docs pages that never declare one. Previously such names were
+  unresolved, or matched against a Python builtin of the same name, so a
+  package documenting its own `all(pred, seq)` got a false finding. On funcy's
+  docs, 140 unresolved names drop to 0.
+- When signatures with no module were checked against builtins, the summary
+  now says so and suggests `default-module`. JSON output lists them as
+  `via_builtins`.
+
 ## 0.4.1 (2026-12-06)
 
 - Shorter README; the full settings and details are in

@@ -124,8 +124,9 @@ Each finding becomes a build warning at its file and line:
 - `sphinx-build -W` fails the build on findings.
 - `suppress_warnings = ["sigdrift.SD003"]` silences one code.
 - The settings are `sigdrift_select`, `sigdrift_ignore`,
-  `sigdrift_include_brackets`, `sigdrift_skip_modules`, `sigdrift_aliases` and
-  `sigdrift_baseline` (relative to `conf.py`), with the same meaning as in
+  `sigdrift_include_brackets`, `sigdrift_skip_modules`, `sigdrift_aliases`,
+  `sigdrift_default_module` and `sigdrift_baseline` (relative to `conf.py`),
+  with the same meaning as in
   [Configuration](#configuration).
 - With `myst_parser` enabled, Markdown pages are checked too (any suffix that
   `source_suffix` maps to `markdown`).
@@ -154,7 +155,16 @@ include-brackets = false               # also check old-style foo(a[, b]) parame
 skip-modules = ["mypkg.gui"]           # never import these
 aliases = { "mypkg.loop" = "mypkg.events.EventLoop" }  # names the docs use that don't exist at runtime
 baseline = "sigdrift-baseline.json"    # accepted findings, relative to this file
+default-module = "mypkg"               # for docs pages with no module directive
 ```
+
+`default-module` is for docs that never say which module a page documents
+(no `.. module::` or `.. currentmodule::` directive). Without it, sigdrift
+checks those names against Python's builtins, which is right for docs about
+builtins (CPython's) but wrong for a package that has its own `all` or `any`.
+When signatures were checked that way, the summary says so and suggests
+`default-module`. Docs of builtins can say so explicitly with
+`default-module = "builtins"`, which also silences the note.
 
 `aliases` covers names that exist only in the docs. For example, CPython's
 docs describe event loop methods on `asyncio.loop`, which doesn't exist at
@@ -190,6 +200,7 @@ directive right after it.
 | `--alias OLD=NEW` | like `aliases`; repeatable |
 | `--format text\|json\|github` | output format (default `text`) |
 | `--config FILE` | read settings from another `pyproject.toml` |
+| `--default-module MODULE` | like `default-module` |
 | `--baseline FILE` | like `baseline` |
 | `--update-baseline` | write all current findings to the baseline file |
 | `-v`, `--verbose` | also list what could not be checked |
