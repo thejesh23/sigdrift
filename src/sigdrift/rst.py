@@ -44,10 +44,13 @@ LITERAL_DIRECTIVES = frozenset(
 
 # A directive may start a list item or a list-table cell: `* .. function::`,
 # `#. .. class::`, `* - .. function::`. Its indent is then the column of "..".
+# As in docutils, one space may come before the "::" (`.. class :: vec`).
 _LIST_MARKERS = r"(?:(?:[*+-]|#\.|\d+[.)])[ \t]+)*"
 _DIRECTIVE = re.compile(
-    rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.\s+(?:py:)?(?P<name>[a-z][a-z-]*)::\s*(?P<arg>.*)$"
+    rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.\s+(?:py:)?(?P<name>[a-z][a-z-]*) ?::\s*(?P<arg>.*)$"
 )
+# Any directive, of any domain (`.. rst:directive::`): its arguments may run on.
+_ANY_DIRECTIVE = re.compile(rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.\s+[\w.:-]+ ?::(?:\s|$)")
 _OPTION = re.compile(r"^\s*:[\w-]+:")
 _OPTION_VALUE = re.compile(r"^\s*:(?P<key>[\w-]+):\s*(?P<value>.*)$")
 # An RST comment (Sphinx never renders it) placed just above a directive:
@@ -165,11 +168,23 @@ def _split_signature(text: str) -> tuple[str, str | None] | None:
     return None  # unbalanced parentheses
 
 
-def _directive_arguments(lines: list[str], start: int, first: str) -> list[tuple[int, str]]:
+def _is_argument_line(line: str, indent: int) -> bool:
+    """Whether ``line``, right after a directive's first line, continues its
+    arguments: not blank, not an option, and indented past the ".." column."""
+    if not line.strip() or _OPTION.match(line):
+        return False
+    expanded = line.expandtabs()
+    return len(expanded) - len(expanded.lstrip()) > indent
+
+
+def _directive_arguments(
+    lines: list[str], start: int, first: str, indent: int
+) -> list[tuple[int, str]]:
     """Collect the signature lines of a directive starting at ``lines[start]``.
 
-    Sphinx treats each following indented, non-option line as another
-    signature, and a trailing backslash as a line continuation.
+    Sphinx treats each following line indented past the directive's ".." (and
+    not an option) as another signature, and a trailing backslash as a line
+    continuation.
     """
     sigs: list[tuple[int, str]] = []
     current, current_line = first, start + 1
@@ -184,7 +199,7 @@ def _directive_arguments(lines: list[str], start: int, first: str) -> list[tuple
         if i >= len(lines):
             break
         nxt = lines[i]
-        if not nxt.strip() or _OPTION.match(nxt) or not nxt[:1].isspace():
+        if not _is_argument_line(nxt, indent):
             break
         current, current_line = nxt, i + 1
         i += 1
@@ -250,8 +265,14 @@ def parse_rst(
     # Indent of the line that opened a literal block (``Example::`` or a
     # code-block); more-indented lines after it are example text.
     literal_indent: int | None = None
+    # Lines before this index continue the arguments of the directive above
+    # them, so a directive written there (`.. rst:directive:: .. py:function::`
+    # on two lines) is only text.
+    arguments_end = 0
 
     for idx, line in enumerate(lines):
+        if idx < arguments_end:
+            continue
         line_indent = len(line) - len(line.lstrip())
         if literal_indent is not None:
             if not line.strip() or line_indent > literal_indent:
@@ -262,6 +283,12 @@ def parse_rst(
             names = [n for n in re.split(r"[\s,]+", ignore["params"]) if n]
             pending_ignore = frozenset(names or [IGNORE_ALL])
             continue
+        any_directive = _ANY_DIRECTIVE.match(line)
+        if any_directive:
+            column = len(any_directive["indent"].expandtabs())
+            arguments_end = idx + 1
+            while arguments_end < len(lines) and _is_argument_line(lines[arguments_end], column):
+                arguments_end += 1
         match = _DIRECTIVE.match(line)
         if not match:
             if line.strip():
@@ -304,12 +331,14 @@ def parse_rst(
         # A scope's module override: None inherits; "" means no module at all.
         sig_module = scopes[-1][2] if scopes and scopes[-1][2] is not None else module
         options = _directive_options(lines, idx)
+        if "decorator" in options:
+            continue  # shown as "@name": it describes a usage, like `.. decorator::`
         override = None
         if "module" in options:
             # `:module:` names this object's module; empty means its name is complete.
             override = sig_module = options["module"] if options["module"] not in ("", "None") else ""
         first = len(found)
-        for lineno, sig in _directive_arguments(lines, idx, arg):
+        for lineno, sig in _directive_arguments(lines, idx, arg, indent):
             split = _split_signature(sig)
             if split is None:
                 continue
