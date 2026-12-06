@@ -1,5 +1,45 @@
 # Validation
 
+Everything sigdrift has been tested against, how, and what each test found.
+The harnesses are in [`tools/`](../tools), so every number here can be rerun.
+
+## Summary
+
+| Check | What it would catch | Result |
+|---|---|---|
+| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 90 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
+| [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 18,759 of 19,154 names (97.9%) on 44 projects; every gap explained |
+| [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 13,484 of 13,484 agree |
+| [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
+| [Findings confirmed by calling](#findings-confirmed-by-calling) | False alarms | Every finding filed upstream raised `TypeError` when called as documented |
+| [Playground](https://github.com/thejesh23/sigdrift-playground) | Broken setups | 13 scenarios run end to end: command line, MyST, baselines, pre-commit, Sphinx `-W` and GitHub Actions |
+
+Bugs these checks found in sigdrift itself are [listed below](#bugs-this-found); all are fixed.
+
+## What this doesn't show
+
+- **The false-alarm rate is from hand checks, not a statistical sample.** Every
+  finding was read, and those filed upstream were proved by calling, but that
+  is a few dozen findings across these projects.
+- **Callables written in C or Rust** can't be cross-checked against a code
+  object (1,402 decisions in CPython alone). For them sigdrift relies on the
+  signature Python reports.
+- **Out of scope, so not tested:** docstrings in `.py` files, default values,
+  required-versus-optional, and keyword-only markers. Real docs fixes of those
+  kinds exist (see the recall section); sigdrift doesn't look for them.
+- **Docs generated from the code** (autodoc) have nothing to drift, so many
+  popular projects had nothing to check.
+
+## Unit tests
+
+`tests/` runs on every pull request ([CI](../.github/workflows/ci.yml)): 15
+operating-system and Python combinations, plus a job with the oldest
+supported Sphinx. They cover the RST and MyST parsers, parameter parsing,
+the matching rules, ignores, baselines, configuration, the command-line output
+formats and the Sphinx extension. Each bug listed below has a test.
+
+## Parsing and keyword decisions
+
 sigdrift is checked against two independent sources of truth on real projects,
 with [`tools/validate.py`](../tools/validate.py):
 
@@ -13,7 +53,7 @@ with [`tools/validate.py`](../tools/validate.py):
    following `__wrapped__` to the real function. Callables written in C or Rust
    have no code object and are counted separately.
 
-## Results (2026-12-06)
+### Results (2026-12-06)
 
 43 projects plus CPython's docs. Packages were installed from PyPI wheels, and
 docs were taken from the git tag of the installed version.
@@ -36,7 +76,6 @@ The remaining inventory gaps have known causes outside sigdrift:
 | aiohttp | 349 | 349/349 | 571/571 | 0 | 182 | 2 |
 | bitstring | 156 | 156/156 | 166/166 | 0 | 109 | 0 |
 | CPython (Doc/) | 7862 | 7652/7669 | 5352/5352 | 1402 | 3187 | 995 |
-| cpython-before | 7862 | 7648/7669 | 5352/5352 | 1402 | 3187 | 995 |
 | cryptography | 768 | 767/768 | 471/471 | 407 | 465 | 4 |
 | distlib | 118 | 118/118 | 114/114 | 0 | 66 | 0 |
 | doit | 10 | 1/2 | – | 0 | 0 | 0 |
@@ -75,25 +114,10 @@ The remaining inventory gaps have known causes outside sigdrift:
 | ua-parser | 3 | n/a | – | 0 | 0 | 2 |
 | yarl | 29 | 26/26 | 40/40 | 0 | 19 | 0 |
 
-## Bugs this found (fixed in 0.6.0)
+## Recall on real docs fixes
 
-- Example directives inside `::` literal blocks and `code-block`s were read as
-  real ones (Sphinx's docs).
-- `automodule`, `autoclass` and `autoexception` didn't set the module or class
-  for hand-written directives inside them (tornado, psycopg2, scrapy).
-- A dotted name under a module of the same prefix was reported with the module
-  twice (`asyncio.asyncio.subprocess.Process`). sigdrift now follows Sphinx: a
-  submodule path is complete, and `datetime.now` under `datetime` is
-  `datetime.datetime.now`.
-- A function in a class body documented with `.. function::` lost its first
-  parameter, as if it were `self` (numba's `cuda.shared.array`).
-- `__name` parameters, positional-only by typing convention and stored as
-  `_Class__name`, were reported as renamed instead of positional-only
-  (psycopg's Protocol classes).
-
-## Recall on real docs fixes (2026-12-06)
-
-The checks above test what sigdrift reports. This one tests what it misses:
+The checks above test what sigdrift reports. This one, run on 2026-12-06,
+tests what it misses:
 real pull requests from the past year that fixed a documented parameter name,
 used as an answer key. [`tools/recall.py`](../tools/recall.py) takes each
 signature line a PR changed, runs sigdrift on the file before the PR, and
@@ -140,6 +164,41 @@ The new `**kwargs` rule found three more real cases on the 43 validation
 projects, each proved by calling it as documented: aiohttp
 `TestClient(app_or_server)`, distlib `DirectoryLocator(base_dir)` and eventlet
 `import_patched(modulename)`. It added no false positives.
+
+## Findings confirmed by calling
+
+A finding is only as good as the bug behind it. Before anything was reported
+upstream or listed in the README, it was checked like this:
+
+- **Proved by calling:** the callable was called with the documented name and
+  raised `TypeError`, and called with the real name and got past argument
+  binding.
+- **Still present:** the wrong line is still on the project's main branch, and
+  the code there still uses the other name.
+- **Not a stub question:** no type stub or interface disagrees with the code.
+
+The README's [results table](../README.md#results-on-real-projects) lists the
+projects where findings were reported. Findings that turned out to be
+sigdrift's mistakes became the bugs listed below.
+
+## Bugs this found
+
+- Example directives inside `::` literal blocks and `code-block`s were read as
+  real ones (Sphinx's docs).
+- `automodule`, `autoclass` and `autoexception` didn't set the module or class
+  for hand-written directives inside them (tornado, psycopg2, scrapy).
+- A dotted name under a module of the same prefix was reported with the module
+  twice (`asyncio.asyncio.subprocess.Process`). sigdrift now follows Sphinx: a
+  submodule path is complete, and `datetime.now` under `datetime` is
+  `datetime.datetime.now`.
+- A function in a class body documented with `.. function::` lost its first
+  parameter, as if it were `self` (numba's `cuda.shared.array`).
+- `__name` parameters, positional-only by typing convention and stored as
+  `_Class__name`, were reported as renamed instead of positional-only
+  (psycopg's Protocol classes). Fixed in 0.6.0, like those above.
+- A name that binds only because of `**kwargs` wasn't reported, even when it
+  left a required parameter unset (`assertRaises(exception)`). Found by the
+  recall test, fixed in 0.7.0.
 
 ## Running it
 
