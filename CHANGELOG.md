@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 (2026-12-06)
 
 - Directives inside list items and list-table cells are read
   (`* .. function:: f(x)`, `* - .. class:: C`): llvmlite writes 214
