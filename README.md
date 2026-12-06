@@ -1,7 +1,7 @@
 # sigdrift
 
 [![PyPI](https://img.shields.io/pypi/v/sigdrift)](https://pypi.org/project/sigdrift/)
-[![Python](https://img.shields.io/pypi/pyversions/sigdrift)](https://pypi.org/project/sigdrift/)
+[![Python](https://img.shields.io/pypi/pyversions/sigdrift?cacheSeconds=3600)](https://pypi.org/project/sigdrift/)
 [![CI](https://github.com/thejesh23/sigdrift/actions/workflows/ci.yml/badge.svg)](https://github.com/thejesh23/sigdrift/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/pypi/l/sigdrift)](https://github.com/thejesh23/sigdrift/blob/main/LICENSE)
 
