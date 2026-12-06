@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- A documented name that only binds because the function takes `**kwargs` is
+  now reported when it leaves a required parameter unset. For example
+  `assertRaises(exception, ...)` for `def assertRaises(self, expected_exception,
+  *args, **kwargs)`: `exception=` lands in `**kwargs`, and the call fails with
+  "missing 1 required positional argument". The parameter at the same position
+  must be required and named differently, so optional extras stay quiet.
+- `tools/recall.py`: tests sigdrift against real docs fixes from GitHub pull
+  requests (see `docs/validation.md`).
+
 ## 0.6.0 (2026-12-06)
 
 Fixes found by cross-checking sigdrift against Sphinx's own inventories and

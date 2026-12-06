@@ -91,6 +91,56 @@ The remaining inventory gaps have known causes outside sigdrift:
   `_Class__name`, were reported as renamed instead of positional-only
   (psycopg's Protocol classes).
 
+## Recall on real docs fixes (2026-12-06)
+
+The checks above test what sigdrift reports. This one tests what it misses:
+real pull requests from the past year that fixed a documented parameter name,
+used as an answer key. [`tools/recall.py`](../tools/recall.py) takes each
+signature line a PR changed, runs sigdrift on the file before the PR, and
+again after it.
+
+**CPython** (`Doc/`, 112 PRs searched, 76 renamed-parameter cases, run on a
+3.16 build):
+
+| | |
+|---|---|
+| Caught before the fix | **62 of 76** (SD001: 47, SD002: 15) |
+| Clean after the fix | 72 of 76 |
+
+The 14 misses:
+
+- 12 use the old `foo(a[, b])` notation (`list.pop([i])`, `str.index(sub[,
+  start[, end]])`, `zlib`'s `flush([mode])`), which sigdrift skips by default.
+  With `--include-brackets`, `list.pop` and `list.index` are caught; `deque.index`
+  and `OrderedDict` have no introspectable signature; `zlib.Compress` isn't
+  importable under that name; `UserDict([initialdata])` binds through
+  `**kwargs` to an optional parameter, which is left quiet on purpose.
+- `inspect.getattr_static`: the PR changed how the default is shown, not a name.
+- `SSLContext.set_outer_alpn_protocols`: not in the build that was checked.
+
+The 4 cases not clean after their fix are `index` methods still documented
+without `/` though they're positional-only (SD002, off by default).
+
+This run found one real gap, now fixed: `assertRaises`, `assertRaisesRegex`,
+`assertWarns` and `assertWarnsRegex` documented `exception`/`warning` for a
+required `expected_exception`/`expected_warning` that `**kwargs` hid.
+
+**Other projects** (28 repos with hand-written docs, 33 PRs found by title):
+every renamed-parameter case was caught: aiohttp's `UnixConnector`
+(`conn_timeout`), Pillow's `ImageDraw.getdraw` (`hints`), and all 26 cases in
+the fixes sigdrift itself had found (aiohttp, cryptography, h5py, pyserial).
+Two aiohttp PRs removed parameters (`DummyCookieJar(loop)`,
+`FormData.add_field(content_transfer_encoding)`) that the released 3.14.5
+still accepts, so sigdrift is right to stay quiet against that release. The
+rest were out of scope: changed defaults or keyword-only markers (pytest,
+aiohttp), docstrings in `.py` files (psycopg, Pillow, pyzmq, numba), or not
+about the docs at all.
+
+The new `**kwargs` rule found three more real cases on the 43 validation
+projects, each proved by calling it as documented: aiohttp
+`TestClient(app_or_server)`, distlib `DirectoryLocator(base_dir)` and eventlet
+`import_patched(modulename)`. It added no false positives.
+
 ## Running it
 
 ```console
@@ -101,3 +151,10 @@ $ python tools/validate.py aiohttp path/to/aiohttp out.json \
 Run it with the Python environment that has the project and sigdrift
 installed. `--inventory` also takes a local `objects.inv` file. Set
 `SIGDRIFT_SRC=/path/to/sigdrift/src` to test an unreleased checkout.
+
+For recall, list the pull requests as `number<TAB>state<TAB>title` lines and
+run, with `gh` signed in:
+
+```console
+$ python tools/recall.py python/cpython candidates.tsv out.json
+```
