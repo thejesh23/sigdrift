@@ -12,6 +12,9 @@ Three false positives, found while running sigdrift on popular projects:
 - Methods that aren't plain Python functions, such as Cython-compiled ones,
   kept `self`, so their parameters were compared one position off.
 
+Also: the README is rewritten, and the package lists Python 3.11–3.14 as
+classifiers.
+
 ## 0.3.1 (2026-12-06)
 
 - The pre-commit hook now runs when Python, RST or Markdown files change.
