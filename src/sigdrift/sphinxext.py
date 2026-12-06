@@ -70,6 +70,7 @@ def _on_source_read(app: Sphinx, docname: str, source: list[str]) -> None:
         select=app.config.sigdrift_select,
         include_brackets=app.config.sigdrift_include_brackets,
         resolver=_resolver(app),
+        default_module=app.config.sigdrift_default_module or None,
     )
     accepted = _baseline(app)
     for finding in report.findings:
@@ -94,5 +95,6 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.add_config_value("sigdrift_skip_modules", [], "env", list)
     app.add_config_value("sigdrift_aliases", {}, "env", dict)
     app.add_config_value("sigdrift_baseline", "", "env", str)
+    app.add_config_value("sigdrift_default_module", "", "env", str)
     app.connect("source-read", _on_source_read)
     return {"version": __version__, "parallel_read_safe": True, "parallel_write_safe": True}
