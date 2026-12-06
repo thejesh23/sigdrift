@@ -8,13 +8,11 @@ S docs/source/reference-lowlevel.rst:184 trio.lowlevel.wait_readable -
 S docs/source/reference-lowlevel.rst:208 trio.lowlevel.wait_writable -
 S docs/source/reference-lowlevel.rst:223 trio.lowlevel.notify_closing -
 S docs/source/reference-lowlevel.rst:292 trio.lowlevel.WaitForSingleObject unresolved fields=handle
-S docs/source/reference-lowlevel.rst:381 trio.lowlevel.disable_ki_protection -
-S docs/source/reference-lowlevel.rst:404 trio.lowlevel.enable_ki_protection -
 S docs/source/reference-lowlevel.rst:610 trio.lowlevel.Task -
 F docs/source/reference-lowlevel.rst:184 SD001 trio.lowlevel.wait_readable obj | 'obj' is not accepted as a keyword; the real name is 'fd'
 F docs/source/reference-lowlevel.rst:208 SD001 trio.lowlevel.wait_writable obj | 'obj' is not accepted as a keyword; the real name is 'fd'
 F docs/source/reference-lowlevel.rst:223 SD001 trio.lowlevel.notify_closing obj | 'obj' is not accepted as a keyword; the real name is 'fd'
-N signatures 13
+N signatures 11
 N fields 1
 N checked 3
 N findings 3

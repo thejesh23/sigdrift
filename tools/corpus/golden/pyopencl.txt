@@ -2,6 +2,7 @@ S doc/algorithm.rst:30 pyopencl.elementwise.WaitList -
 S doc/algorithm.rst:150 pyopencl.scan.ExclusiveScanKernel unresolved
 S doc/algorithm.rst:167 pyopencl.scan.ExclusiveScanKernel.__call__ unresolved
 S doc/algorithm.rst:169 pyopencl.scan.InclusiveScanKernel unresolved
+S doc/array.rst:22 pyopencl.array.vec -
 S doc/array.rst:61 pyopencl.tools.TypeNameNotKnown -
 S doc/array.rst:65 pyopencl.tools.register_dtype -
 S doc/array.rst:71 pyopencl.tools.dtype_to_ctype -
@@ -195,7 +196,7 @@ F doc/runtime_program.rst:44 SD001 pyopencl.Program devices | 'devices' is not a
 F doc/runtime_program.rst:62 SD001 pyopencl.Program.get_info param | 'param' is not accepted as a keyword; the real name is 'arg'
 F doc/runtime_program.rst:190 SD001 pyopencl.Kernel.get_info param | 'param' is not accepted as a keyword; the real name is 'param_name'
 F doc/runtime_program.rst:249 SD001 pyopencl.Kernel.set_scalar_arg_dtypes arg_dtypes | 'arg_dtypes' is not accepted as a keyword; the real name is 'arg_types'
-N signatures 187
+N signatures 188
 N fields 17
 N checked 79
 N findings 10

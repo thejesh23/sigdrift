@@ -7,9 +7,7 @@ S doc/en/reference/reference.rst:217 pytest.mark.skip - fields=reason
 S doc/en/reference/reference.rst:231 pytest.mark.skipif - fields=condition,condition,reason
 S doc/en/reference/reference.rst:247 pytest.mark.usefixtures - fields=args
 S doc/en/reference/reference.rst:269 pytest.mark.xfail - fields=condition,reason,raises,raises,run,strict
-S doc/en/reference/reference.rst:670 pytest.hookimpl -
-S doc/en/reference/reference.rst:680 pytest.hookspec -
-N signatures 11
+N signatures 9
 N fields 12
 N checked 5
 N findings 0
