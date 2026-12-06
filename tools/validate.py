@@ -79,14 +79,13 @@ def code_target(obj, parent, attr):
             func = raw.__func__
     if isinstance(func, types.MethodType):
         func = func.__func__
-    # Follow a decorator's __wrapped__ only while the wrapper passes keywords
-    # on (**kwargs); otherwise the wrapper's own parameters decide.
-    while (
-        isinstance(func, types.FunctionType)
-        and func.__code__.co_flags & inspect.CO_VARKEYWORDS
-        and isinstance(getattr(func, "__wrapped__", None), types.FunctionType)
-    ):
-        func = func.__wrapped__
+    # Follow a decorator's __wrapped__ unless the wrapper is a function that
+    # doesn't pass keywords on (no **kwargs): then its own parameters decide.
+    # Wrapper objects (numba's dispatchers) forward the call, so follow them.
+    while (wrapped := getattr(func, "__wrapped__", None)) is not None:
+        if isinstance(func, types.FunctionType) and not func.__code__.co_flags & inspect.CO_VARKEYWORDS:
+            break
+        func = wrapped
     return func if isinstance(func, types.FunctionType) else None
 
 

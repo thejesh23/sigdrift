@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Directives inside list items and list-table cells are read
+  (`* .. function:: f(x)`, `* - .. class:: C`): llvmlite writes 214
+  signatures that way, and CPython six `math` aliases. A directive in a list
+  item right after a class is no longer nested inside it.
+- Fix: a decorated callable is checked against its wrapper, the function that
+  runs, unless the wrapper takes `**kwargs`. `inspect.signature()` follows
+  `__wrapped__` to the inner function, which made `flags=` on llvmlite's
+  `IRBuilder.add` look wrong.
 - The Sphinx extension now checks what Sphinx itself parsed: each object's
   module and full name come from Sphinx, so the extension can't read the docs
   differently from Sphinx. It also checks directives in list items and table
