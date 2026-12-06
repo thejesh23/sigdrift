@@ -1,3 +1,3 @@
 """Find documented parameter names that the real callable rejects."""
 
-__version__ = "0.4.1"
+__version__ = "0.5.0"
