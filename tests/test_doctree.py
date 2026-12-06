@@ -1,0 +1,175 @@
+"""The extension's default reader: Sphinx's own doctree."""
+
+import io
+from pathlib import Path
+from textwrap import dedent
+
+import pytest
+
+pytest.importorskip("sphinx")
+
+from sphinx.application import Sphinx  # noqa: E402
+from sphinx.util.docutils import docutils_namespace  # noqa: E402
+
+from sigdrift.doctree import capture_fields, read_doctree  # noqa: E402
+from sigdrift.rst import IGNORE_ALL, parse_rst  # noqa: E402
+
+from test_sphinxext import build  # noqa: E402
+
+PAGE = dedent(
+    """\
+    Sample
+    ======
+
+    .. module:: sample_pkg
+
+    .. sigdrift: ignore data
+    .. function:: loads(data, *, fmt=None)
+                  loads(data, extra)
+
+       :param list data: The input.
+       :type data: list
+
+       .. method:: nested(x)
+
+          :param x: Belongs to nested.
+
+    .. function:: old(a[, b[, c]])
+
+    .. class:: Widget(size)
+       :module:
+
+       .. method:: resize(w, h)
+
+    Example::
+
+       .. function:: example_only(x)
+
+    .. code-block:: rst
+
+       .. function:: in_code_block(x)
+    """
+)
+
+
+def read(tmp_path, files, conf=""):
+    """Build ``files`` and return what read_doctree saw, per document."""
+    src = tmp_path / "src"
+    src.mkdir()
+    seen = {}
+
+    def on_read(app, doctree):
+        seen[app.env.docname] = read_doctree(doctree)
+
+    (src / "conf.py").write_text(conf)
+    for name, text in files.items():
+        (src / name).write_text(text)
+    with docutils_namespace():
+        app = Sphinx(src, src, tmp_path / "out", tmp_path / "doctrees", "dummy",
+                     status=io.StringIO(), warning=io.StringIO(), freshenv=True)
+        app.connect("object-description-transform", capture_fields)
+        app.connect("doctree-read", on_read)
+        app.build()
+    return seen
+
+
+def test_reads_what_sphinx_read(tmp_path):
+    sigs = read(tmp_path, {"index.rst": PAGE})["index"]
+    assert [(s.line, s.directive, s.module, s.qualname, s.params) for s in sigs] == [
+        (7, "function", "sample_pkg", "loads", "data, *, fmt=None"),
+        (7, "function", "sample_pkg", "loads", "data, extra"),
+        (13, "method", "sample_pkg", "nested", "x"),
+        (17, "function", "sample_pkg", "old", "a[, b[, c]]"),
+        (19, "class", "", "Widget", "size"),
+        (22, "method", "", "Widget.resize", "w, h"),
+    ]
+
+
+def test_matches_the_rst_parser_except_lines_of_overloads(tmp_path):
+    from_sphinx = read(tmp_path, {"index.rst": PAGE})["index"]
+    from_rst = parse_rst(Path("index.rst"), PAGE)
+    key = lambda s: (s.directive, s.module, s.qualname, s.params, s.ignored)  # noqa: E731
+    assert [key(s) for s in from_sphinx] == [key(s) for s in from_rst]
+    # Sphinx gives every signature of a directive the directive's line.
+    assert [s.line for s in from_rst] == [7, 8, 13, 17, 19, 22]
+
+
+def test_fields_and_ignores(tmp_path):
+    loads, second, nested, *_ = read(tmp_path, {"index.rst": PAGE})["index"]
+    assert [(f.line, f.kind, f.name) for f in loads.fields] == [(10, "param", "data"), (11, "type", "data")]
+    assert loads.overloads == ("data, *, fmt=None", "data, extra")
+    assert second.fields == ()
+    assert [f.name for f in nested.fields] == ["x"]
+    assert loads.ignored == frozenset({"data"})
+    assert nested.ignored == frozenset()
+
+
+def test_myst_fields_and_ignore_comments(tmp_path):
+    pytest.importorskip("myst_parser")
+    page = dedent(
+        """\
+        # Sample
+
+        ```{module} sample_pkg
+        ```
+
+        % sigdrift: ignore value
+        ```{function} loads(value, *, fmt=None)
+
+        :param value: The input.
+        ```
+
+        <!-- sigdrift: ignore -->
+        ```{function} only_positional(data)
+        ```
+        """
+    )
+    loads, positional = read(
+        tmp_path, {"index.md": page},
+        'extensions = ["myst_parser"]\nmyst_enable_extensions = ["fieldlist"]\n',
+    )["index"]
+    assert loads.ignored == frozenset({"value"})
+    assert [(f.line, f.name) for f in loads.fields] == [(9, "value")]
+    assert positional.ignored == frozenset({IGNORE_ALL})
+
+
+def test_autodoc_signatures_are_skipped(tmp_path):
+    page = "Sample\n======\n\n.. autofunction:: sample_pkg.loads\n"
+    sigs = read(tmp_path, {"index.rst": page}, 'extensions = ["sphinx.ext.autodoc"]\n')["index"]
+    assert sigs == []
+
+
+def test_extension_reports_stale_param_fields(tmp_path):
+    page = dedent(
+        """\
+        Sample
+        ======
+
+        .. module:: sample_pkg
+
+        .. function:: loads(value, *, fmt=None)
+
+           :param bytes data: The input.
+        """
+    )
+    _, warnings = build(tmp_path, files={"index.rst": page})
+    lines = [line for line in warnings.splitlines() if "SD0" in line]
+    assert len(lines) == 1, warnings
+    assert "index.rst:8" in lines[0]
+    assert "SD004 sample_pkg.loads: ':param data:' names no parameter; the real name is 'value'" in lines[0]
+
+
+def test_included_file_is_reported_at_its_own_path(tmp_path):
+    page = "Sample\n======\n\n.. module:: sample_pkg\n\n.. include:: part.inc\n"
+    part = "\n.. function:: loads(data, *, fmt=None)\n"
+    _, warnings = build(tmp_path, files={"index.rst": page, "part.inc": part})
+    lines = [line for line in warnings.splitlines() if "SD0" in line]
+    assert len(lines) == 1, warnings
+    assert "part.inc:2" in lines[0] and "SD001 sample_pkg.loads" in lines[0]
+
+
+def test_source_reader_is_still_available(tmp_path):
+    page = "Sample\n======\n\n.. module:: sample_pkg\n\n.. function:: loads(data, *, fmt=None)\n"
+    _, warnings = build(tmp_path, 'sigdrift_reader = "source"\n', files={"index.rst": page})
+    lines = [line for line in warnings.splitlines() if "SD0" in line]
+    assert len(lines) == 1 and "index.rst:6" in lines[0], warnings
