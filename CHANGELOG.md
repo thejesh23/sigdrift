@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.2 (2026-12-06)
 
 Three false positives, found while running sigdrift on popular projects:
 
