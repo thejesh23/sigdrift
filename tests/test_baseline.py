@@ -65,7 +65,7 @@ def project(tmp_path, monkeypatch):
 def test_cli_adopt_with_baseline_then_catch_new_drift(project, capsys):
     base = project / "sigdrift-baseline.json"
     assert main(["doc.rst", "--baseline", str(base), "--update-baseline"]) == 0
-    assert "wrote 1 finding(s)" in capsys.readouterr().err
+    assert "wrote 1 baseline entry (1 finding(s))" in capsys.readouterr().err
 
     # Existing finding is accepted: clean run.
     assert main(["doc.rst", "--baseline", str(base)]) == 0

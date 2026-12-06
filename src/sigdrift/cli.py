@@ -121,7 +121,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if baseline_path is None:
             parser.error("--update-baseline needs --baseline FILE or [tool.sigdrift] baseline")
         count = write_baseline(baseline_path, report.findings)
-        print(f"wrote {count} finding(s) to {baseline_path}", file=sys.stderr)
+        print(
+            f"wrote {count} baseline entr{'y' if count == 1 else 'ies'} "
+            f"({len(report.findings)} finding(s)) to {baseline_path}",
+            file=sys.stderr,
+        )
         return 0
 
     baselined: list[Finding] = []
