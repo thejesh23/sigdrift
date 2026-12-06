@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- New check, SD004, on by default: a `:param` (or `:type`, `:keyword`) field
+  in a directive's body that names a parameter the callable doesn't have. It
+  catches the half-done rename, where the signature line was fixed and its
+  `:param` was not. Fields of callables taking `*args` or `**kwargs`, and of
+  positional-only parameters, are left alone. When the object can't be
+  imported, a field is compared with the documented signature instead.
+- `.. sigdrift: ignore name` also covers the directive's fields.
+- `tools/fields.py` and a new section in `docs/validation.md`: SD004 on 42
+  projects plus CPython, 19 findings, 15 real.
+
 ## 0.7.1 (2026-12-06)
 
 Fixes found by explaining every CPython name missing from Sphinx's inventory:
