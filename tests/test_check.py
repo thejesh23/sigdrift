@@ -184,3 +184,9 @@ def test_var_keyword_with_optional_counterpart_stays_quiet():
 def test_swallowed_name_with_positional_only_counterpart_is_sd002():
     assert findings(sig("Case.pick", "name", directive="method")) == [("SD002", "name", None)]
     assert findings(sig("Case.pick", "name", directive="method"), select=("SD001", "SD003")) == []
+
+
+def test_explicit_empty_module_keeps_the_name_as_written():
+    # `:module:` with no value: the dotted name is complete, so default-module doesn't apply.
+    doc = sig("sample_pkg.loads", "data", module="")
+    assert findings(doc, default_module="other_pkg") == [("SD001", "data", "value")]

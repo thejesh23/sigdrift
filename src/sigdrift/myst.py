@@ -52,6 +52,8 @@ class _Fence:
     length: int
     kind: str  # "markdown" (directive body), "literal" (code), "eval-rst"
     class_name: str | None = None
+    #: A ``:module:`` option on this directive: None inherits, "" means none.
+    module: str | None = None
     start: int = 0  # index of the opening line
     content: list[str] = field(default_factory=list)
 
@@ -64,6 +66,31 @@ def _closes(line: str, fence: _Fence) -> bool:
         and len(match["fence"]) >= fence.length
         and not match["info"].strip()
     )
+
+
+_OPTION = re.compile(r"^:(?P<key>[\w-]+):\s*(?P<value>.*)$")
+_YAML_OPTION = re.compile(r"^(?P<key>[\w-]+):\s*(?P<value>.*)$")
+
+
+def _fence_options(lines: list[str], start: int) -> dict[str, str]:
+    """Options right after a directive's opening fence: ``:key: value`` lines
+    or a ``---`` YAML block."""
+    options: dict[str, str] = {}
+    rest = lines[start + 1 :]
+    if rest and rest[0].strip() == "---":
+        for line in rest[1:]:
+            if line.strip() == "---":
+                break
+            option = _YAML_OPTION.match(line.strip())
+            if option:
+                options[option["key"]] = option["value"].strip().strip("'\"")
+        return options
+    for line in rest:
+        option = _OPTION.match(line.strip())
+        if not option:
+            break
+        options[option["key"]] = option["value"].strip()
+    return options
 
 
 def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
@@ -125,6 +152,7 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
             continue
 
         class_name = None
+        override = None
         if name in CALLABLE_DIRECTIVES:
             split = _split_signature(arg)
             if split is not None:
@@ -132,10 +160,16 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
                 outer = next((f.class_name for f in reversed(stack) if f.class_name), None)
                 if outer and "." not in qualname:
                     qualname = f"{outer}.{qualname}"
-                found.append(DocSignature(path, idx + 1, name, module, qualname, params, ignored))
+                sig_module = next((f.module for f in reversed(stack) if f.module is not None), module)
+                options = _fence_options(lines, idx)
+                if "module" in options:
+                    # `:module:` names this object's module; empty means its name is complete.
+                    value = options["module"]
+                    override = sig_module = "" if value in ("", "None") else value
+                found.append(DocSignature(path, idx + 1, name, sig_module, qualname, params, ignored))
                 if name in CLASS_DIRECTIVES:
                     class_name = qualname
-        stack.append(_Fence(char, length, "markdown", class_name=class_name))
+        stack.append(_Fence(char, length, "markdown", class_name=class_name, module=override))
 
     # CommonMark closes unterminated fences at the end of the document.
     for fence in stack:

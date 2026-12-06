@@ -105,3 +105,34 @@ def test_ignore_comments():
 def test_unclosed_eval_rst_is_still_read():
     text = "```{eval-rst}\n.. function:: tail(a)\n"
     assert [s.fullname for s in parse_myst(Path("x.md"), text)] == ["tail"]
+
+
+def test_module_option_overrides_the_current_module():
+    text = dedent(
+        """\
+        ```{module} ctypes
+        ```
+
+        ````{class} Manager(address=None)
+        :module: multiprocessing.managers
+
+        ```{method} start()
+        ```
+        ````
+
+        ```{function} multiprocessing.Pipe(duplex=True)
+        ---
+        module: ""
+        ---
+        ```
+
+        ```{function} CDLL(name)
+        ```
+        """
+    )
+    assert [(s.fullname, s.module) for s in parse_myst(Path("x.md"), text)] == [
+        ("multiprocessing.managers.Manager", "multiprocessing.managers"),
+        ("multiprocessing.managers.Manager.start", "multiprocessing.managers"),
+        ("multiprocessing.Pipe", ""),
+        ("ctypes.CDLL", "ctypes"),
+    ]

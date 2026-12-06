@@ -212,8 +212,8 @@ and 0 when there are none.
 
 1. It reads each `function`, `method`, `class`, `exception`, `classmethod`,
    `staticmethod` and `abstractmethod` directive, plus their `coroutine…` and
-   `awaitable…` variants, following `module` / `currentmodule` and nested
-   classes. In MyST it reads the same directives as fenced blocks
+   `awaitable…` variants, following `module` / `currentmodule`, a
+   directive's own `:module:` option, and nested classes. In MyST it reads the same directives as fenced blocks
    (```` ```{function} ```` or `:::{function}`), classes nest by fence length,
    and `{eval-rst}` blocks are read as RST. Plain code fences are skipped.
 2. It parses the documented parameters, including `/`, `*`, defaults and the
