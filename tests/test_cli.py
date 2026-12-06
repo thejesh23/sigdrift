@@ -1,0 +1,89 @@
+import json
+from textwrap import dedent
+
+import pytest
+
+from sigdrift.cli import main
+
+DOC = dedent(
+    """\
+    .. module:: sample_pkg
+
+    .. function:: loads(data, *, fmt=None)
+
+    .. function:: only_positional(data)
+    """
+)
+
+
+@pytest.fixture
+def doc(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # no stray pyproject.toml
+    path = tmp_path / "doc.rst"
+    path.write_text(DOC)
+    return path
+
+
+def test_reports_and_exits_1(doc, capsys):
+    assert main([str(doc)]) == 1
+    out, err = capsys.readouterr()
+    assert f"{doc}:3: SD001 sample_pkg.loads: 'data' is not accepted as a keyword; the real name is 'value'" in out
+    assert "SD002" not in out
+    assert "1 finding(s) in 2 checked signature(s)" in err
+
+
+def test_select_and_ignore(doc, capsys):
+    assert main([str(doc), "--select", "SD002", "--ignore", "*.loads"]) == 1
+    out, _ = capsys.readouterr()
+    assert "SD002 sample_pkg.only_positional" in out and "SD001" not in out
+
+
+def test_clean_exit_0(doc, capsys):
+    assert main([str(doc), "--ignore", "sample_pkg.loads:data"]) == 0
+
+
+def test_json_output(doc, capsys):
+    main([str(doc), "--format", "json"])
+    data = json.loads(capsys.readouterr().out)
+    assert [f["suggestion"] for f in data["findings"]] == ["value"]
+    assert data["checked"] == 2
+
+
+def test_github_output(doc, capsys):
+    main([str(doc), "--format", "github"])
+    assert capsys.readouterr().out.startswith(f"::error file={doc},line=3,title=sigdrift SD001::")
+
+
+def test_pyproject_config(doc, capsys):
+    (doc.parent / "pyproject.toml").write_text(
+        dedent(
+            """\
+            [tool.sigdrift]
+            paths = ["doc.rst"]
+            select = ["SD001", "SD002"]
+            ignore = ["sample_pkg.loads:data"]
+            """
+        )
+    )
+    assert main([]) == 1
+    out, _ = capsys.readouterr()
+    assert "SD002" in out and "SD001" not in out
+
+
+def test_bad_config_key(doc, capsys):
+    (doc.parent / "pyproject.toml").write_text("[tool.sigdrift]\nnope = 1\n")
+    with pytest.raises(SystemExit) as exc:
+        main([str(doc)])
+    assert exc.value.code == 2
+    assert "unknown [tool.sigdrift] key 'nope'" in capsys.readouterr().err
+
+
+def test_unknown_code_rejected(doc):
+    with pytest.raises(SystemExit):
+        main([str(doc), "--select", "SD999"])
+
+
+def test_missing_path(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit):
+        main(["nope.rst"])

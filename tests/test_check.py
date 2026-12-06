@@ -1,0 +1,105 @@
+from pathlib import Path
+
+import pytest
+
+from sigdrift.check import ALL_CODES, Resolver, check_signatures
+from sigdrift.rst import DocSignature
+
+
+def sig(qualname, params, module="sample_pkg", directive="function"):
+    return DocSignature(Path("doc.rst"), 1, directive, module, qualname, params)
+
+
+def findings(*sigs, **kwargs):
+    kwargs.setdefault("select", ALL_CODES)
+    return [(f.code, f.param, f.suggestion) for f in check_signatures(sigs, **kwargs).findings]
+
+
+def test_correct_docs_have_no_findings():
+    assert findings(sig("loads", "value, *, fmt=None")) == []
+
+
+def test_renamed_parameter_suggests_real_name():
+    assert findings(sig("loads", "data, *, fmt=None")) == [("SD001", "data", "value")]
+
+
+def test_renamed_keyword_only_uses_closest_name():
+    assert findings(sig("loads", "value, *, fmts=None")) == [("SD001", "fmts", "fmt")]
+
+
+def test_positional_only_without_slash():
+    assert findings(sig("only_positional", "data")) == [("SD002", "data", None)]
+    assert findings(sig("only_positional", "buf")) == [("SD002", "buf", None)]
+    assert findings(sig("only_positional", "data, /")) == []
+
+
+def test_positional_only_is_opt_in():
+    assert findings(sig("only_positional", "data"), select=("SD001", "SD003")) == []
+    report = check_signatures([sig("only_positional", "data")])
+    assert report.findings == []
+
+
+def test_unknown_parameter():
+    assert findings(sig("Widget.resize", "width, height, depth")) == [("SD003", "depth", None)]
+
+
+def test_var_keyword_accepts_anything():
+    assert findings(sig("takes_kwargs", "anything, *, at_all")) == []
+
+
+def test_params_absorbed_by_star_args_are_positional_descriptions():
+    assert findings(sig("varargs", "first, second, third")) == []
+
+
+def test_methods_drop_self_but_static_methods_do_not():
+    assert findings(sig("Widget.resize", "width, height", directive="method")) == []
+    assert findings(sig("Widget.build", "spec", directive="staticmethod")) == []
+    assert findings(sig("Widget.from_dict", "mapping", directive="classmethod")) == []
+    assert findings(sig("Widget.resize", "self, w, height")) == [("SD001", "w", "width")]
+
+
+def test_class_signature_is_the_constructor():
+    assert findings(sig("Widget", "size, colour='red'", directive="class")) == []
+    assert findings(sig("Widget", "length", directive="class")) == [("SD001", "length", "size")]
+
+
+def test_class_directive_listing_bases_is_skipped():
+    assert findings(sig("Gadget", "Widget", directive="class")) == []
+
+
+def test_bracketed_params_are_skipped_unless_asked():
+    assert findings(sig("loads", "[data]")) == []
+    assert findings(sig("loads", "[data]"), include_brackets=True) == [("SD001", "data", "value")]
+
+
+@pytest.mark.parametrize(
+    "pattern", ["sample_pkg.loads", "sample_pkg.loads:data", "sample_pkg.*", "*:data"]
+)
+def test_ignore_patterns(pattern):
+    assert findings(sig("loads", "data"), ignore=[pattern]) == []
+
+
+def test_missing_module_is_unresolved_not_builtins():
+    # lzma.open must never be compared with builtins.open.
+    report = check_signatures([sig("open", "nonsense", module="no_such_module_xyz")])
+    assert report.findings == [] and len(report.unresolved) == 1
+
+
+def test_builtins_fallback_without_module():
+    assert findings(sig("len", "obj", module=None)) == [("SD002", "obj", None)]
+
+
+def test_skip_modules_are_never_imported():
+    report = check_signatures([sig("loads", "data")], resolver=Resolver(skip_modules=["sample_pkg"]))
+    assert report.findings == [] and len(report.unresolved) == 1
+
+
+def test_alias_resolves_doc_only_names():
+    resolver = Resolver(aliases={"sample_pkg.widget": "sample_pkg.Widget"})
+    report = check_signatures([sig("widget.resize", "w, height")], select=ALL_CODES, resolver=resolver)
+    assert [(f.code, f.suggestion) for f in report.findings] == [("SD001", "width")]
+
+
+def test_signatures_without_params_are_not_counted():
+    report = check_signatures([sig("loads", None)])
+    assert report.checked == 0
