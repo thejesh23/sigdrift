@@ -238,6 +238,43 @@ def _absorbed_by_var_positional(
     return param in plain and plain.index(param) >= star
 
 
+def _swallowed_by_var_keyword(
+    doc_params: list[DocParam], param: DocParam, real: inspect.Signature
+) -> tuple[str, str, str | None] | None:
+    """A documented name that only binds because ``**kwargs`` takes anything.
+
+    ``assertRaises(exception, ...)`` documenting
+    ``def assertRaises(self, expected_exception, *args, **kwargs)``: passing
+    ``exception=`` is accepted, but lands in ``**kwargs`` and leaves the required
+    ``expected_exception`` unset. Reported only when the parameter at the same
+    position is required and named differently, so optional extras stay quiet.
+    """
+    if param.name in real.parameters or param.kind is not Kind.POSITIONAL_OR_KEYWORD:
+        return None
+    if not any(p.kind is p.VAR_KEYWORD for p in real.parameters.values()):
+        return None
+    plain = [p for p in doc_params if p.kind not in (Kind.VAR_POSITIONAL, Kind.VAR_KEYWORD)]
+    if param not in plain:
+        return None
+    positional = [
+        p for p in real.parameters.values() if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)
+    ]
+    index = plain.index(param)
+    if index >= len(positional):
+        return None
+    other = positional[index]
+    if other.default is not other.empty or other.name in {p.name for p in doc_params}:
+        return None
+    swallowed = f"'{param.name}' would go into **{_var_keyword_name(real)}, leaving the required '{other.name}' unset"
+    if _positional_only(other):
+        return POSITIONAL_ONLY, f"{swallowed} (it is positional-only, but the docs do not mark it with '/')", None
+    return RENAMED, f"{swallowed}; the real name is '{other.name}'", other.name
+
+
+def _var_keyword_name(real: inspect.Signature) -> str:
+    return next(p.name for p in real.parameters.values() if p.kind is p.VAR_KEYWORD)
+
+
 _MANGLED = re.compile(r"^_[A-Za-z][A-Za-z0-9_]*?__[A-Za-z_][A-Za-z0-9_]*$")
 
 
@@ -345,10 +382,9 @@ def check_signatures(
             try:
                 real.bind_partial(**{param.name: None})
             except TypeError:
-                pass
+                classified = _classify(doc_params, param, real)
             else:
-                continue
-            classified = _classify(doc_params, param, real)
+                classified = _swallowed_by_var_keyword(doc_params, param, real)
             if classified is None:
                 continue
             code, message, suggestion = classified

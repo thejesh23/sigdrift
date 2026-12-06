@@ -166,3 +166,21 @@ def test_double_underscore_parameters_are_positional_only_by_convention():
     # def __call__(self, __values) is stored as _RowMaker__values.
     assert findings(sig("RowMaker.__call__", "values", directive="method")) == [("SD002", "values", None)]
     assert check_signatures([sig("RowMaker.__call__", "values", directive="method")]).findings == []
+
+
+def test_name_swallowed_by_var_keyword_leaving_required_param_unset():
+    # assertRaises(exception, callable, ...) documenting (expected_exception, *args, **kwargs)
+    doc = sig("Case.assert_raises", "exception, callable, *args, **kwds", directive="method")
+    assert findings(doc) == [("SD001", "exception", "expected_exception")]
+    ok = sig("Case.assert_raises", "expected_exception, callable, *args, **kwds", directive="method")
+    assert findings(ok) == []
+
+
+def test_var_keyword_with_optional_counterpart_stays_quiet():
+    # UserDict([initialdata]) documenting (dict=None, /, **kwargs): an optional extra
+    assert findings(sig("Case.options", "initialdata", directive="method")) == []
+
+
+def test_swallowed_name_with_positional_only_counterpart_is_sd002():
+    assert findings(sig("Case.pick", "name", directive="method")) == [("SD002", "name", None)]
+    assert findings(sig("Case.pick", "name", directive="method"), select=("SD001", "SD003")) == []
