@@ -102,3 +102,67 @@ def test_ignore_comment_applies_to_next_directive_only():
         "not_ignored": frozenset(),
         "also_not_ignored": frozenset(),
     }
+
+
+def test_literal_blocks_and_code_blocks_are_examples_not_directives():
+    doc = dedent(
+        """\
+        .. module:: pkg
+
+        Write it like this::
+
+           .. function:: example_one(a)
+
+        .. code-block:: rst
+
+           .. function:: example_two(b)
+
+        .. function:: real(c)
+
+           Its body can have an example too::
+
+              .. method:: example_three(d)
+
+        .. function:: also_real(e)
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), doc)] == ["real", "also_real"]
+
+
+def test_automodule_and_autoclass_set_the_scope():
+    doc = dedent(
+        """\
+        .. automodule:: pkg.sub
+
+        .. autoclass:: Thing
+
+           .. method:: go(x)
+
+        .. currentmodule:: scrapy.http
+
+        .. autoclass:: scrapy.Request
+
+           .. method:: Request.copy()
+
+        .. function:: top(y)
+        """
+    )
+    assert [(s.fullname, s.params) for s in parse_rst(Path("x.rst"), doc)] == [
+        ("pkg.sub.Thing.go", "x"),
+        ("scrapy.Request.copy", ""),
+        ("scrapy.http.top", "y"),
+    ]
+
+
+def test_fullname_follows_sphinx_for_dotted_names():
+    from sigdrift.rst import DocSignature
+
+    def full(module, qualname):
+        return DocSignature(Path("x.rst"), 1, "class", module, qualname, None).fullname
+
+    # A submodule path is already complete...
+    assert full("asyncio", "asyncio.subprocess.Process") == "asyncio.subprocess.Process"
+    # ...but a class named like its module gets the module prefixed.
+    assert full("datetime", "datetime.now") == "datetime.datetime.now"
+    assert full("pkg", "Cart.add") == "pkg.Cart.add"
+    assert full(None, "len") == "len"
