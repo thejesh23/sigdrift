@@ -124,9 +124,9 @@ covers every setting, the full pre-commit and GitHub Actions setups, the Sphinx
 settings, baselines, ignore comments, how matching works and its limits.
 
 How sigdrift is [validated](https://github.com/thejesh23/sigdrift/blob/main/docs/validation.md):
-unit tests on Linux, macOS and Windows with Python 3.11 to 3.15; on 44
-projects, every keyword decision it could cross-check (13,484) matched an
-independent check of the code; and it caught 62 of 76 real parameter-name
+unit tests on Linux, macOS and Windows with Python 3.11 to 3.15; on 42
+projects plus CPython, every keyword decision it could cross-check (7,989)
+matched an independent check of the code; and it caught 62 of 76 real parameter-name
 fixes made to CPython's docs in the past year. The page also says what these
 checks don't show.
 
