@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+Fixes found by cross-checking sigdrift against Sphinx's own inventories and
+against functions' code objects on 44 projects (see `docs/validation.md`):
+
+- Example directives inside `::` literal blocks and `code-block`s are no
+  longer read as real directives.
+- `automodule`, `autoclass` and `autoexception` now set the module or class for
+  hand-written directives nested inside them.
+- Full names follow Sphinx: `asyncio.subprocess.Process` under `asyncio` is no
+  longer reported as `asyncio.asyncio.subprocess.Process`.
+- A function in a class body documented with `.. function::` keeps its first
+  parameter (it isn't `self`).
+- `__name` parameters (stored as `_Class__name`) are positional-only by typing
+  convention, so they're reported as SD002, not as renamed.
+
+Also adds `tools/validate.py`, the cross-check harness.
+
 ## 0.5.0 (2026-12-06)
 
 - `default-module` (`--default-module`, `sigdrift_default_module` in Sphinx):

@@ -123,4 +123,8 @@ The [reference](https://github.com/thejesh23/sigdrift/blob/main/docs/reference.m
 covers every setting, the full pre-commit and GitHub Actions setups, the Sphinx
 settings, baselines, ignore comments, how matching works and its limits.
 
+How sigdrift is [validated](https://github.com/thejesh23/sigdrift/blob/main/docs/validation.md):
+on 44 projects, every keyword decision it could cross-check (13,484) matched
+an independent check of the code.
+
 [Changelog](https://github.com/thejesh23/sigdrift/blob/main/CHANGELOG.md) · MIT licensed.
