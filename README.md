@@ -34,6 +34,58 @@ pip install sigdrift
 Python 3.11 or later, no dependencies. Install it into the same environment as
 the package whose docs you are checking.
 
+## Quick start
+
+Say your package `mypkg` has this function:
+
+```python
+def loads(value, *, fmt=None): ...
+```
+
+and its docs, in `docs/api.rst`, say:
+
+```rst
+.. module:: mypkg
+
+.. function:: loads(data, *, fmt=None)
+```
+
+1. From your project's root, install your package and sigdrift into one
+   environment, because sigdrift imports your package to read its real
+   signatures:
+
+   ```console
+   pip install -e . sigdrift
+   ```
+
+2. Point it at your docs:
+
+   ```console
+   $ sigdrift docs/
+   docs/api.rst:6: SD001 mypkg.loads: 'data' is not accepted as a keyword; the real name is 'value'
+   1 finding(s) in 2 checked signature(s); 0 unresolved, 0 without a signature
+   ```
+
+   Each finding gives the file and line, a code (see below), the documented
+   name and what the code calls it. The exit status is 1 while there are
+   findings and 0 when there are none.
+
+3. Fix the docs (`loads(value, *, fmt=None)`). If the documented name is
+   deliberate, silence it where it is written instead:
+
+   ```rst
+   .. sigdrift: ignore data
+   .. function:: loads(data, *, fmt=None)
+   ```
+
+4. Keep it from coming back: add it to [pre-commit](#with-pre-commit), to
+   [GitHub Actions](#in-github-actions), or to your [Sphinx build](#in-a-sphinx-build).
+
+If a name shows up as *unresolved*, sigdrift couldn't import it (a
+platform-only module, or a name that exists only in the docs). Run with `-v`
+to list them, and see `aliases` and `skip-modules` under
+[configuration](#options-and-configuration).
+
 ## Usage
 
 Run sigdrift **with the interpreter whose packages the docs describe**, since
@@ -45,8 +97,9 @@ python -m sigdrift docs/api.rst --format json
 python -m sigdrift docs/ --format github   # annotations in GitHub Actions
 ```
 
-It exits 1 when there are findings, so it can gate CI. A
-[pre-commit](https://pre-commit.com) hook is included (`id: sigdrift`).
+It exits 1 when there are findings, so it can gate CI. See
+[pre-commit](#with-pre-commit) and [GitHub Actions](#in-github-actions) for
+ready-made setups.
 
 | Code | Meaning | Default |
 |---|---|---|
@@ -82,6 +135,56 @@ api.rst:12: WARNING: SD001 mypkg.loads: 'data' is not accepted as a keyword; the
 
 Sphinx 7.3 or later. `pip install "sigdrift[sphinx]"` installs it if you
 don't have it.
+
+### With pre-commit
+
+Add this to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/thejesh23/sigdrift
+    rev: v0.3.0
+    hooks:
+      - id: sigdrift
+        args: [docs/]
+        # Run when code changes too: renaming a parameter is when docs drift.
+        files: \.(py|rst|md)$
+```
+
+The hook runs `sigdrift` from your own environment (`language: system`), so
+your package and sigdrift must both be installed where you run pre-commit
+(`pip install -e . sigdrift pre-commit`). Drop `args` if `[tool.sigdrift]`
+sets `paths`. The `files` line is only needed with `rev: v0.3.0`; later
+releases run on Python, RST and Markdown changes by default.
+
+### In GitHub Actions
+
+Save as `.github/workflows/docs-signatures.yml`:
+
+```yaml
+name: Docs signatures
+
+on: [push, pull_request]
+
+jobs:
+  sigdrift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # Install your package so sigdrift can import it and read real signatures.
+      - run: pip install -e . sigdrift
+      # --format github turns each finding into an annotation on its line.
+      - run: sigdrift docs/ --format github
+```
+
+The job fails while there are findings, and each one shows up as an error
+annotation on the docs line in the pull request. If your docs describe
+platform-specific APIs, run the job on each platform you support, since
+names that don't exist on the runner are reported as unresolved and not
+checked.
 
 ### Options and configuration
 

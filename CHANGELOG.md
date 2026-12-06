@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The pre-commit hook now runs when Python, RST or Markdown files change.
+  Before, it ran only for `.rst` changes, so a parameter renamed in code
+  didn't trigger it and MyST pages were ignored.
+
 ## 0.3.0 (2026-12-06)
 
 - MyST Markdown support: ```` ```{function} ```` and `:::{function}` fences,
