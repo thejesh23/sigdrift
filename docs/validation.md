@@ -95,8 +95,8 @@ from the parsers, with the same `:param` fields and ignore comments.
   `perm`) written inside `list-table` cells, which the parsers didn't read.
   They do now (see [Bugs this found](#bugs-this-found)).
 
-**The 42 corpus projects** (2026-12-06, the 0.9.0 parsers plus the fixes
-below): 41 have Sphinx docs (bitarray's are plain RST files). First with
+**The 42 corpus projects** (2026-12-06, sigdrift 0.9.1): 41 have Sphinx docs (bitarray's are
+plain RST files). First with
 `--bare`, plain Sphinx and MyST without each project's own extensions; then
 the 12 that differed again with autodoc and the project's package installed,
 and psycopg2, whose docs don't build without their own `conf.py`, with it.
