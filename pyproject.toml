@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sigdrift"
+version = "0.1.0.dev0"
+description = "Find parameter names in hand-written Sphinx docs that the real function rejects as keywords."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Thejesh" }]
+keywords = ["sphinx", "documentation", "lint", "signature", "rst"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Framework :: Sphinx",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Documentation :: Sphinx",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+sigdrift = "sigdrift.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sigdrift"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
