@@ -1,0 +1,288 @@
+"""Compare documented signatures with the callables they describe.
+
+The test for each documented keyword is the one Python itself applies:
+``inspect.signature(obj).bind_partial(name=...)``. Nothing documented is
+ever called; only the modules named in the docs are imported.
+"""
+
+from __future__ import annotations
+
+import difflib
+import fnmatch
+import importlib
+import inspect
+import types
+import warnings
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .params import DocParam, Kind, ParseError, parse_params
+from .rst import DocSignature
+
+#: Modules whose import has visible side effects.
+DEFAULT_SKIP_MODULES = ("antigravity", "this", "__main__", "__hello__", "__phello__")
+
+#: Docs name a parameter that exists under another keyword-passable name.
+RENAMED = "SD001"
+#: Docs imply a keyword, but the real parameter is positional-only.
+POSITIONAL_ONLY = "SD002"
+#: Docs name a parameter the callable does not have at all.
+UNKNOWN = "SD003"
+
+ALL_CODES = (RENAMED, POSITIONAL_ONLY, UNKNOWN)
+#: SD002 is opt-in: many C callables are positional-only and older docs
+#: predate the '/' notation, so it is a different (and much larger) cleanup.
+DEFAULT_CODES = (RENAMED, UNKNOWN)
+
+
+@dataclass(frozen=True)
+class Finding:
+    path: Path
+    line: int
+    code: str
+    name: str
+    param: str
+    message: str
+    suggestion: str | None = None
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "path": str(self.path),
+            "line": self.line,
+            "code": self.code,
+            "name": self.name,
+            "param": self.param,
+            "message": self.message,
+            "suggestion": self.suggestion,
+        }
+
+
+@dataclass
+class Report:
+    findings: list[Finding] = field(default_factory=list)
+    checked: int = 0
+    #: Documented name could not be imported (platform-only module, typo, ...).
+    unresolved: list[DocSignature] = field(default_factory=list)
+    #: Resolved, but inspect.signature() has nothing to offer (some C callables).
+    no_signature: list[DocSignature] = field(default_factory=list)
+    unparsable: list[DocSignature] = field(default_factory=list)
+
+
+class _Unresolved(LookupError):
+    pass
+
+
+class Resolver:
+    """Import dotted names once, caching both successes and failures."""
+
+    def __init__(self, skip_modules: Iterable[str] = DEFAULT_SKIP_MODULES) -> None:
+        self.skip_modules = tuple(skip_modules)
+        self._modules: dict[str, types.ModuleType | None] = {}
+
+    def _import(self, name: str) -> types.ModuleType | None:
+        if name in self._modules:
+            return self._modules[name]
+        module = None
+        if not any(name == s or name.startswith(s + ".") for s in self.skip_modules):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                try:
+                    module = importlib.import_module(name)
+                except BaseException:  # noqa: BLE001 - SystemExit, platform errors, ...
+                    module = None
+        self._modules[name] = module
+        return module
+
+    def _walk(self, dotted: str) -> tuple[object, object | None, str]:
+        parts = dotted.split(".")
+        for cut in range(len(parts) - 1, 0, -1):
+            module = self._import(".".join(parts[:cut]))
+            if module is None:
+                continue
+            obj: object = module
+            parent: object | None = None
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    for attr in parts[cut:]:
+                        parent, obj = obj, getattr(obj, attr)
+            except Exception:  # noqa: BLE001 - properties may raise anything
+                continue
+            return obj, parent, parts[-1]
+        raise _Unresolved(dotted)
+
+    def resolve(self, sig: DocSignature) -> tuple[object, object | None, str]:
+        candidates = []
+        if sig.module:
+            # If the documented module itself will not import (platform-only,
+            # missing C extension), falling back to builtins would compare
+            # e.g. lzma.open with builtins.open.
+            if self._import(sig.module) is None:
+                raise _Unresolved(sig.fullname)
+            candidates.append(f"{sig.module}.{sig.qualname}")
+        candidates += [sig.qualname, f"builtins.{sig.qualname}"]
+        for dotted in candidates:
+            try:
+                return self._walk(dotted)
+            except _Unresolved:
+                continue
+        raise _Unresolved(sig.fullname)
+
+
+def _is_unbound_method(obj: object, parent: object | None, attr: str) -> bool:
+    """True when ``obj`` is looked up on a class and still expects ``self``."""
+    if not isinstance(parent, type):
+        return False
+    try:
+        raw = inspect.getattr_static(parent, attr)
+    except AttributeError:
+        return False
+    if isinstance(raw, (staticmethod, classmethod, types.ClassMethodDescriptorType)):
+        return False
+    return inspect.isfunction(obj) or isinstance(
+        obj, (types.MethodDescriptorType, types.WrapperDescriptorType)
+    )
+
+
+def real_signature(obj: object, parent: object | None, attr: str) -> inspect.Signature | None:
+    try:
+        sig = inspect.signature(obj)
+    except (TypeError, ValueError):
+        return None
+    params = list(sig.parameters.values())
+    if (
+        params
+        and _is_unbound_method(obj, parent, attr)
+        and params[0].kind in (params[0].POSITIONAL_ONLY, params[0].POSITIONAL_OR_KEYWORD)
+    ):
+        sig = sig.replace(parameters=params[1:])
+    return sig
+
+
+def _counterpart(
+    doc_params: list[DocParam], param: DocParam, real: inspect.Signature
+) -> inspect.Parameter | None:
+    """The real parameter the docs most likely mean: same position, else closest name."""
+    real_params = [
+        p for p in real.parameters.values() if p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)
+    ]
+    plain = [p for p in doc_params if p.kind not in (Kind.VAR_POSITIONAL, Kind.VAR_KEYWORD)]
+    if param.kind is Kind.POSITIONAL_OR_KEYWORD and param in plain:
+        index = plain.index(param)
+        if index < len(real_params) and real_params[index].kind is not inspect.Parameter.KEYWORD_ONLY:
+            return real_params[index]
+    keywordable = {
+        p.name: p for p in real_params if p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)
+    }
+    close = difflib.get_close_matches(param.name, list(keywordable), n=1)
+    return keywordable[close[0]] if close else None
+
+
+def _absorbed_by_var_positional(
+    doc_params: list[DocParam], param: DocParam, real: inspect.Signature
+) -> bool:
+    """``nlst(argument, ...)`` documenting ``def nlst(self, *args)``: docs describe positions."""
+    if param.kind is not Kind.POSITIONAL_OR_KEYWORD:
+        return False
+    real_list = list(real.parameters.values())
+    star = next((i for i, p in enumerate(real_list) if p.kind is p.VAR_POSITIONAL), None)
+    if star is None:
+        return False
+    plain = [p for p in doc_params if p.kind not in (Kind.VAR_POSITIONAL, Kind.VAR_KEYWORD)]
+    return param in plain and plain.index(param) >= star
+
+
+def _classify(
+    doc_params: list[DocParam], param: DocParam, real: inspect.Signature
+) -> tuple[str, str, str | None] | None:
+    same = real.parameters.get(param.name)
+    if same is None and _absorbed_by_var_positional(doc_params, param, real):
+        return None
+    if same is not None and same.kind is same.POSITIONAL_ONLY:
+        return POSITIONAL_ONLY, f"'{param.name}' is positional-only, but the docs do not mark it with '/'", None
+    other = _counterpart(doc_params, param, real)
+    if other is None:
+        return UNKNOWN, f"no parameter named '{param.name}'", None
+    if other.kind is other.POSITIONAL_ONLY:
+        return (
+            POSITIONAL_ONLY,
+            f"'{param.name}' is positional-only (real name '{other.name}'), "
+            "but the docs do not mark it with '/'",
+            None,
+        )
+    return RENAMED, f"'{param.name}' is not accepted as a keyword; the real name is '{other.name}'", other.name
+
+
+def _lists_base_classes(obj: object, doc_params: list[DocParam]) -> bool:
+    """``.. class:: Transport(ReadTransport, WriteTransport)`` names bases, not arguments."""
+    if not isinstance(obj, type):
+        return False
+    bases = {cls.__name__ for cls in obj.__mro__[1:]}
+    return any(p.name in bases for p in doc_params)
+
+
+def ignored(patterns: Iterable[str], name: str, param: str | None = None) -> bool:
+    keys = [name] if param is None else [name, f"{name}:{param}"]
+    return any(fnmatch.fnmatchcase(key, pat) for pat in patterns for key in keys)
+
+
+def check_signatures(
+    sigs: Iterable[DocSignature],
+    *,
+    ignore: Iterable[str] = (),
+    select: Iterable[str] = DEFAULT_CODES,
+    include_brackets: bool = False,
+    resolver: Resolver | None = None,
+) -> Report:
+    ignore = list(ignore)
+    select = set(select)
+    resolver = resolver or Resolver()
+    report = Report()
+    for sig in sigs:
+        if sig.params is None or ignored(ignore, sig.fullname):
+            continue
+        try:
+            doc_params = parse_params(sig.params)
+        except ParseError:
+            report.unparsable.append(sig)
+            continue
+        # Some docs spell out the receiver: ``.. method:: EnumType.__len__(cls)``.
+        if doc_params and doc_params[0].name in ("self", "cls"):
+            doc_params = doc_params[1:]
+        candidates = [
+            p for p in doc_params if p.keyword_passable and (include_brackets or not p.bracketed)
+        ]
+        if not candidates:
+            continue
+        try:
+            obj, parent, attr = resolver.resolve(sig)
+        except _Unresolved:
+            report.unresolved.append(sig)
+            continue
+        if _lists_base_classes(obj, doc_params):
+            continue
+        real = real_signature(obj, parent, attr)
+        if real is None:
+            report.no_signature.append(sig)
+            continue
+        report.checked += 1
+        for param in candidates:
+            if ignored(ignore, sig.fullname, param.name):
+                continue
+            try:
+                real.bind_partial(**{param.name: None})
+            except TypeError:
+                pass
+            else:
+                continue
+            classified = _classify(doc_params, param, real)
+            if classified is None:
+                continue
+            code, message, suggestion = classified
+            if code not in select:
+                continue
+            report.findings.append(
+                Finding(sig.path, sig.line, code, sig.fullname, param.name, message, suggestion)
+            )
+    return report
