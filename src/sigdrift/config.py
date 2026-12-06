@@ -24,6 +24,8 @@ class Config:
     aliases: dict[str, str] = field(default_factory=dict)
     #: Baseline file of accepted findings, relative to the config file.
     baseline: str | None = None
+    #: Module for docs pages that never declare one (no ``module`` directive).
+    default_module: str | None = None
     #: Folder of the config file that was read (relative paths start here).
     root: Path = field(default_factory=Path)
 
@@ -36,6 +38,7 @@ _KEYS = {
     "skip-modules": list,
     "aliases": dict,
     "baseline": str,
+    "default-module": str,
 }
 
 
