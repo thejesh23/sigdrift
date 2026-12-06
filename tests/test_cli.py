@@ -95,3 +95,22 @@ def test_myst_markdown_file(tmp_path, monkeypatch, capsys):
     assert main([str(tmp_path)]) == 1
     out, _ = capsys.readouterr()
     assert "api.md:4: SD001 sample_pkg.loads" in out
+
+
+def test_builtins_note_and_default_module_option(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "api.rst").write_text(".. function:: all(pred, seq)\n")
+    main([str(tmp_path / "api.rst")])
+    err = capsys.readouterr().err
+    assert "1 signature(s) with no module were checked against Python's builtins" in err
+
+    assert main([str(tmp_path / "api.rst"), "--default-module", "sample_pkg"]) == 0
+    assert "builtins" not in capsys.readouterr().err
+
+
+def test_default_module_from_config(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "api.rst").write_text(".. function:: loads(data)\n")
+    (tmp_path / "pyproject.toml").write_text('[tool.sigdrift]\ndefault-module = "sample_pkg"\n')
+    assert main([str(tmp_path / "api.rst")]) == 1
+    assert "SD001 sample_pkg.loads: 'data'" in capsys.readouterr().out

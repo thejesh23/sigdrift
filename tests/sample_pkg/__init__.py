@@ -69,3 +69,14 @@ class Store:
     @_CythonLike
     def put(self, name, value):
         return name, value
+
+
+def all(pred, seq):  # noqa: A001 - shadows the builtin on purpose, like funcy.all
+    return builtins_all(pred(x) for x in seq)
+
+
+def builtins_all(iterable):
+    for item in iterable:
+        if not item:
+            return False
+    return True
