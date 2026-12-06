@@ -120,7 +120,8 @@ def test_myst_pages(tmp_path):
 def test_baseline_silences_accepted_findings(tmp_path):
     base = tmp_path / "src-baseline.json"
     base.write_text('{"version": 1, "findings": [{"name": "sample_pkg.loads", "param": "data", "code": "SD001"}]}\n')
-    _, warnings = build(tmp_path, f'sigdrift_baseline = "{base}"\n')
+    # repr() keeps Windows paths (C:\\Users\\...) valid inside conf.py.
+    _, warnings = build(tmp_path, f"sigdrift_baseline = {str(base)!r}\n")
     assert "SD0" not in warnings, warnings
 
 
