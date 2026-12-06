@@ -58,6 +58,29 @@ SD002 is opt-in (`--select SD001,SD002,SD003`): many C functions are
 positional-only and their docs predate the `/` notation, so it is a much
 larger, separate cleanup.
 
+### In a Sphinx build
+
+Add the extension to `conf.py`, and every Sphinx build reports findings as
+warnings at their file and line:
+
+```python
+extensions = [..., "sigdrift.sphinxext"]
+```
+
+```console
+api.rst:12: WARNING: SD001 mypkg.loads: 'data' is not accepted as a keyword; the real name is 'value' [sigdrift.SD001]
+```
+
+- `sphinx-build -W` turns findings into a failed build.
+- `suppress_warnings = ["sigdrift.SD003"]` silences one code.
+- The settings mirror `[tool.sigdrift]`: `sigdrift_select`, `sigdrift_ignore`,
+  `sigdrift_include_brackets`, `sigdrift_skip_modules`, `sigdrift_aliases`.
+- Only pages Sphinx reads are checked, so an incremental build checks only
+  the pages that changed.
+
+Sphinx 7.3 or later. `pip install "sigdrift[sphinx]"` installs it if you
+don't have it.
+
 ### Options and configuration
 
 ```toml
@@ -128,9 +151,14 @@ the same commit:
 |---|---|
 | `.rst` files / callable signatures found | 576 / 7,862 |
 | Signatures checked | 3,187 |
-| Findings (SD001 + SD003) | 185 (181 + 4), in 162 callables across 63 files |
+| Findings (SD001 + SD003) | 185 (182 + 3), in 162 callables across 63 files |
 | Additional SD002 (positional-only without `/`) | 540 |
 | Run time | about 1 second |
+
+The numbers use `--alias asyncio.loop=asyncio.SelectorEventLoop`, since the
+docs describe event loop methods on a name that doesn't exist at runtime.
+Building the same docs with the Sphinx extension turned on gives exactly the
+same 185 findings as build warnings.
 
 Examples, each confirmed to raise `TypeError` when called as documented:
 `inspect.signature(callable=)`, `asyncio.run(coro=)`,
@@ -142,7 +170,6 @@ belong in an `ignore` list rather than a docs change.
 
 ## Roadmap
 
-- A Sphinx extension that emits these as build warnings
 - MyST Markdown directives
 
 ## License
