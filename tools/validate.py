@@ -10,8 +10,9 @@ Results and method: docs/validation.md.
 1. Parsing: every name sigdrift parsed should be in the project's published
    Sphinx inventory (objects.inv), which Sphinx itself produced.
 2. Binding: for every keyword sigdrift decided on, decide again from the
-   function's code object (argument names, positional-only count, **kwargs),
-   following __wrapped__ to the real function. Report every disagreement.
+   function's code object (argument names, positional-only count, **kwargs).
+   A decorator's __wrapped__ is followed only while the wrapper passes
+   keywords on with **kwargs, as a real call does. Report every disagreement.
 3. Skips: count what sigdrift couldn't check, and why.
 """
 
@@ -78,7 +79,14 @@ def code_target(obj, parent, attr):
             func = raw.__func__
     if isinstance(func, types.MethodType):
         func = func.__func__
-    func = inspect.unwrap(func) if callable(func) else func
+    # Follow a decorator's __wrapped__ only while the wrapper passes keywords
+    # on (**kwargs); otherwise the wrapper's own parameters decide.
+    while (
+        isinstance(func, types.FunctionType)
+        and func.__code__.co_flags & inspect.CO_VARKEYWORDS
+        and isinstance(getattr(func, "__wrapped__", None), types.FunctionType)
+    ):
+        func = func.__wrapped__
     return func if isinstance(func, types.FunctionType) else None
 
 

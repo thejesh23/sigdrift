@@ -1,5 +1,6 @@
 """Callables whose real signatures the tests document right and wrong."""
 
+import functools
 import inspect
 import types
 
@@ -112,3 +113,28 @@ class Token(str):
 
     def __new__(cls, text, lang=None):
         return super().__new__(cls, text)
+
+
+def _with_flags(fn):
+    """A decorator whose wrapper has its own parameters, like llvmlite's _binop."""
+    @functools.wraps(fn)
+    def wrapped(lhs, rhs, name="", flags=()):
+        return fn(lhs, rhs, name)
+    return wrapped
+
+
+@_with_flags
+def binop(lhs, rhs, name=""):
+    return lhs
+
+
+def _passthrough(fn):
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+@_passthrough
+def passed(value, *, fmt=None):
+    return value
