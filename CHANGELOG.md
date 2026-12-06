@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.1 (2026-12-06)
 
 The command line now reads every corpus project as Sphinx does, except
 signatures Sphinx can't parse (see docs/validation.md, "Two readers"):
