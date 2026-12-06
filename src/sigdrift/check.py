@@ -76,9 +76,22 @@ class _Unresolved(LookupError):
 class Resolver:
     """Import dotted names once, caching both successes and failures."""
 
-    def __init__(self, skip_modules: Iterable[str] = DEFAULT_SKIP_MODULES) -> None:
+    def __init__(
+        self,
+        skip_modules: Iterable[str] = DEFAULT_SKIP_MODULES,
+        aliases: dict[str, str] | None = None,
+    ) -> None:
         self.skip_modules = tuple(skip_modules)
+        #: Doc-only names mapped to importable ones, e.g.
+        #: ``{"asyncio.loop": "asyncio.BaseEventLoop"}``.
+        self.aliases = dict(aliases or {})
         self._modules: dict[str, types.ModuleType | None] = {}
+
+    def _alias(self, dotted: str) -> str:
+        for old, new in self.aliases.items():
+            if dotted == old or dotted.startswith(old + "."):
+                return new + dotted[len(old):]
+        return dotted
 
     def _import(self, name: str) -> types.ModuleType | None:
         if name in self._modules:
@@ -124,7 +137,7 @@ class Resolver:
         candidates += [sig.qualname, f"builtins.{sig.qualname}"]
         for dotted in candidates:
             try:
-                return self._walk(dotted)
+                return self._walk(self._alias(dotted))
             except _Unresolved:
                 continue
         raise _Unresolved(sig.fullname)
