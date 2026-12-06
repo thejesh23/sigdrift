@@ -215,6 +215,10 @@ def _classify(
     same = real.parameters.get(param.name)
     if same is None and _absorbed_by_var_positional(doc_params, param, real):
         return None
+    # add_fields(fields) documenting def add_fields(self, *fields): the docs
+    # describe the positional arguments, not a keyword.
+    if same is not None and same.kind is same.VAR_POSITIONAL:
+        return None
     if same is not None and same.kind is same.POSITIONAL_ONLY:
         return POSITIONAL_ONLY, f"'{param.name}' is positional-only, but the docs do not mark it with '/'", None
     other = _counterpart(doc_params, param, real)

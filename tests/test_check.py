@@ -111,3 +111,13 @@ def test_inline_ignore_comment():
     base = sig("loads", "data, *, fmts=None")
     assert findings(replace(base, ignored=frozenset({"*"}))) == []
     assert findings(replace(base, ignored=frozenset({"data"}))) == [("SD001", "fmts", "fmt")]
+
+
+def test_lambda_default_is_not_split_into_parameters():
+    assert findings(sig("charset", "response, resolver=lambda r, b: 'utf-8', *, strict=False")) == []
+
+
+def test_name_of_real_var_positional_is_a_positional_description():
+    # aiohttp documents add_fields(fields) for def add_fields(self, *fields).
+    assert findings(sig("gather", "items")) == []
+
