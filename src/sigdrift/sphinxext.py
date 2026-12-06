@@ -53,11 +53,12 @@ def _on_source_read(app: Sphinx, docname: str, source: list[str]) -> None:
         resolver=_resolver(app),
     )
     for finding in report.findings:
+        # Same shape as the CLI; Sphinx 8+ also appends "[sigdrift.<code>]".
         logger.warning(
-            "%s: %s [%s]",
+            "%s %s: %s",
+            finding.code,
             finding.name,
             finding.message,
-            finding.code,
             location=(docname, finding.line),
             type="sigdrift",
             subtype=finding.code,

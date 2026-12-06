@@ -51,8 +51,7 @@ def test_findings_become_warnings_with_location(tmp_path):
     lines = [line for line in warnings.splitlines() if "sigdrift" in line or "SD0" in line]
     assert len(lines) == 1, warnings
     assert "index.rst:6" in lines[0]
-    assert "sample_pkg.loads: 'data' is not accepted as a keyword; the real name is 'value'" in lines[0]
-    assert "[SD001]" in lines[0]
+    assert "SD001 sample_pkg.loads: 'data' is not accepted as a keyword; the real name is 'value'" in lines[0]
 
 
 def test_ignore_comment_renders_nothing(tmp_path):
