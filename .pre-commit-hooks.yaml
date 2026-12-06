@@ -1,0 +1,8 @@
+- id: sigdrift
+  name: sigdrift
+  description: Find parameter names in Sphinx docs that the real callable rejects as keywords.
+  entry: sigdrift
+  # Needs to import your package, so it runs in your environment.
+  language: system
+  files: \.rst$
+  pass_filenames: false
