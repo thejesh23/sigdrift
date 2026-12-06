@@ -102,11 +102,14 @@ A large project may have many findings on day one. Instead of fixing them all
 first, record them as accepted and fail only on new drift:
 
 ```console
-$ sigdrift docs/ --baseline sigdrift-baseline.json --update-baseline
-wrote 42 finding(s) to sigdrift-baseline.json
-$ sigdrift docs/ --baseline sigdrift-baseline.json
-0 finding(s) in 812 checked signature(s); 3 unresolved, 0 without a signature; 42 more accepted by the baseline
+$ sigdrift Doc --baseline sigdrift-baseline.json --update-baseline
+wrote 182 baseline entries (185 finding(s)) to sigdrift-baseline.json
+$ sigdrift Doc --baseline sigdrift-baseline.json
+0 finding(s) in 3187 checked signature(s); 995 unresolved, 236 without a signature; 185 more accepted by the baseline
 ```
+
+That's CPython's docs: all 185 existing findings accepted, so the next run
+passes and only new drift fails.
 
 Commit `sigdrift-baseline.json`. Findings in it are matched by documented
 name, parameter and code, not by line, so ordinary docs edits don't bring
