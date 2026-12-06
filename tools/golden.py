@@ -72,7 +72,9 @@ def make_venv(dest: Path, python: str, packages: list[str], exclude_newer: str) 
         return
     tmp = dest.with_name(dest.name + ".tmp")
     shutil.rmtree(tmp, ignore_errors=True)
-    run(UV, "venv", "-q", "--python", python, tmp)
+    # Only uv's own Python builds: a system Python of the same version can be
+    # built differently (CPython's `test` package, Tk), which changes results.
+    run(UV, "venv", "-q", "--managed-python", "--python", python, tmp)
     if packages:
         run(
             UV, "pip", "install", "-q", "--python", python_of(tmp), "--only-binary", ":all:",
@@ -83,7 +85,7 @@ def make_venv(dest: Path, python: str, packages: list[str], exclude_newer: str) 
 
 def venv_dir(base: Path, *pins: str) -> Path:
     """A venv folder named after what it pins, so a changed pin gets a fresh one."""
-    return base / ("venv-" + hashlib.sha256("|".join(pins).encode()).hexdigest()[:12])
+    return base / ("venv-" + hashlib.sha256("|".join(("managed", *pins)).encode()).hexdigest()[:12])
 
 
 def snapshot(venv: Path, docs: Path, out: Path, default_module: str | None) -> None:
