@@ -33,9 +33,10 @@ def test_reports_and_exits_1(doc, capsys):
 
 
 def test_select_and_ignore(doc, capsys):
-    assert main([str(doc), "--select", "SD002", "--ignore", "*.loads"]) == 1
+    # SD001 is selected, so only --ignore can silence loads.
+    assert main([str(doc), "--select", "SD001,SD002", "--ignore", "*.loads"]) == 1
     out, _ = capsys.readouterr()
-    assert "SD002 sample_pkg.only_positional" in out and "SD001" not in out
+    assert "SD002 sample_pkg.only_positional" in out and "sample_pkg.loads" not in out
 
 
 def test_clean_exit_0(doc, capsys):
@@ -43,14 +44,14 @@ def test_clean_exit_0(doc, capsys):
 
 
 def test_json_output(doc, capsys):
-    main([str(doc), "--format", "json"])
+    assert main([str(doc), "--format", "json"]) == 1
     data = json.loads(capsys.readouterr().out)
     assert [f["suggestion"] for f in data["findings"]] == ["value"]
     assert data["checked"] == 2
 
 
 def test_github_output(doc, capsys):
-    main([str(doc), "--format", "github"])
+    assert main([str(doc), "--format", "github"]) == 1
     assert capsys.readouterr().out.startswith(f"::error file={doc},line=3,title=sigdrift SD001::")
 
 
@@ -229,3 +230,13 @@ def test_tool_sigdrift_must_be_a_table(doc, capsys):
     with pytest.raises(SystemExit):
         main([str(doc)])
     assert "must be a table" in capsys.readouterr().err
+
+
+def test_extra_suffixes_are_read_as_rst(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "ref.txt").write_text(DOC)
+    assert main(["docs"]) == 0  # .txt is not searched by default: nothing to check
+    assert main(["docs", "--suffix", ".txt"]) == 1
+    (tmp_path / "pyproject.toml").write_text('[tool.sigdrift]\nsuffixes = ["txt"]\n')
+    assert main(["docs"]) == 1

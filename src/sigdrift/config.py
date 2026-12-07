@@ -26,6 +26,8 @@ class Config:
     baseline: str | None = None
     #: Module for docs pages that never declare one (no ``module`` directive).
     default_module: str | None = None
+    #: More file suffixes to search folders for, read as RST (``.txt``).
+    suffixes: list[str] = field(default_factory=list)
     #: Folder of the config file that was read (relative paths start here).
     root: Path = field(default_factory=Path)
 
@@ -40,6 +42,7 @@ _KEYS = {
     "aliases": dict,
     "baseline": str,
     "default-module": str,
+    "suffixes": list,
 }
 _DESCRIBE = {list: "a list of strings", dict: "a table of strings", bool: "true or false", str: "a string"}
 

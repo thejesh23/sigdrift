@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from .myst import parse_myst
@@ -30,16 +30,19 @@ def _skipped(path: Path, root: Path) -> bool:
     return any(part.startswith(".") or part in SKIP_DIRS for part in parts)
 
 
-def iter_doc_files(paths: list[Path]) -> list[Path]:
-    """Expand folders into their .rst and .md files; files given directly are kept.
+def iter_doc_files(paths: list[Path], extra_suffixes: Iterable[str] = ()) -> list[Path]:
+    """Expand folders into their .rst and .md files, plus files with
+    ``extra_suffixes`` (read as RST, like Django's ``.txt``); files given
+    directly are kept.
 
     Hidden folders, build output and dependency folders are not searched.
     """
+    suffixes = [*SUFFIX_TYPES, *(s if s.startswith(".") else f".{s}" for s in extra_suffixes)]
     files: list[Path] = []
     seen: set[Path] = set()
     for path in paths:
         if path.is_dir():
-            found = (p for suffix in SUFFIX_TYPES for p in path.rglob(f"*{suffix}"))
+            found = (p for suffix in dict.fromkeys(suffixes) for p in path.rglob(f"*{suffix}"))
             candidates = sorted(p for p in found if p.is_file() and not _skipped(p, path))
         else:
             candidates = [path]
