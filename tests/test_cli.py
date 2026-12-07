@@ -3,7 +3,7 @@ from textwrap import dedent
 
 import pytest
 
-from sigdrift.cli import main
+from sigdrift.cli import _escape_property, main
 
 DOC = dedent(
     """\
@@ -51,7 +51,8 @@ def test_json_output(doc, capsys):
 
 def test_github_output(doc, capsys):
     main([str(doc), "--format", "github"])
-    assert capsys.readouterr().out.startswith(f"::error file={doc},line=3,title=sigdrift SD001::")
+    file = str(doc).replace(":", "%3A")  # a Windows drive letter is escaped
+    assert capsys.readouterr().out.startswith(f"::error file={file},line=3,title=sigdrift SD001::")
 
 
 def test_pyproject_config(doc, capsys):
@@ -189,12 +190,14 @@ def test_overlapping_paths_report_once(doc, capsys):
 
 
 def test_github_output_escapes_properties(tmp_path, monkeypatch, capsys):
-    folder = tmp_path / "a,b:c"
+    folder = tmp_path / "a,b%c"  # ":" can't be in a Windows folder name; see below
     folder.mkdir()
     (folder / "doc.rst").write_text(DOC)
     monkeypatch.chdir(tmp_path)
     assert main([str(folder), "--format", "github"]) == 1
-    assert "::error file=" + str(folder).replace(":", "%3A").replace(",", "%2C") in capsys.readouterr().out
+    escaped = str(folder).replace("%", "%25").replace(":", "%3A").replace(",", "%2C")
+    assert "::error file=" + escaped in capsys.readouterr().out
+    assert _escape_property("C:\\a,b%\n") == "C%3A\\a%2Cb%25%0A"
 
 
 def test_config_paths_are_relative_to_the_config_file(tmp_path, monkeypatch, capsys):
