@@ -88,8 +88,9 @@ from the parsers, with the same `:param` fields and ignore comments.
 
 - 3 found only by Sphinx: two `.. method:: .split()` lines in the regex HOWTO,
   whose name the parsers don't accept and which have no parameters, and
-  `IMAP4.Idler.burst`, which the parsers name `Idler.burst` (the 1 found only
-  by the parsers).
+  `IMAP4.Idler.burst`, which the parsers named `Idler.burst` (the 1 found only
+  by the parsers). The parsers now follow Sphinx's naming rule for directives
+  nested in a method, so both say `imaplib.IMAP4.Idler.burst`.
 - The first comparison had 94 found only by Sphinx: 78 ctypes.wintypes
   classes and six `math` aliases (`comb`, `factorial`, `gcd`, `isqrt`, `lcm`,
   `perm`) written inside `list-table` cells, which the parsers didn't read.
@@ -167,9 +168,9 @@ The remaining inventory gaps have known causes outside sigdrift:
 - Sphinx: its test fixtures and deliberately rendered `:no-index:` examples.
 - CPython (4 names): three are marked `:noindex:`, so Sphinx leaves them out on
   purpose. The fourth, `Idler.burst`, is nested under a method, and Sphinx
-  files it as `imaplib.IMAP4.Idler.burst`. The command line keeps
-  `imaplib.Idler.burst`, the name that imports; the Sphinx extension uses
-  Sphinx's.
+  files it as `imaplib.IMAP4.Idler.burst`. The command line kept
+  `imaplib.Idler.burst`, the name that imports; it now uses Sphinx's name, as
+  the extension does, so neither can check it.
 - llvmlite (12 names): signatures with typos Sphinx can't parse, such as
   `from_data(data):` and `sdiv(other)a`. Sphinx shows them as text and
   registers nothing; the command line still checks them.

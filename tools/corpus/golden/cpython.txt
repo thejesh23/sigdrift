@@ -2977,7 +2977,7 @@ S library/imaplib.rst:302 imaplib.IMAP4.getannotation -
 S library/imaplib.rst:308 imaplib.IMAP4.getquota -
 S library/imaplib.rst:314 imaplib.IMAP4.getquotaroot -
 S library/imaplib.rst:320 imaplib.IMAP4.idle -
-S library/imaplib.rst:356 imaplib.Idler.burst -
+S library/imaplib.rst:356 imaplib.IMAP4.Idler.burst unresolved
 S library/imaplib.rst:407 imaplib.IMAP4.list -
 S library/imaplib.rst:414 imaplib.IMAP4.login -
 S library/imaplib.rst:419 imaplib.IMAP4.login_cram_md5 -
@@ -8667,9 +8667,9 @@ F reference/datamodel.rst:3441 SD002 object.__ror__ other | 'other' is positiona
 F tutorial/datastructures.rst:61 SD002 list.index value | 'value' is positional-only, but the docs do not mark it with '/'
 N signatures 7779
 N fields 313
-N checked 3670
+N checked 3669
 N findings 888
-N unresolved 420
+N unresolved 421
 N no-signature 250
 N unparsable 0
 N builtins 127

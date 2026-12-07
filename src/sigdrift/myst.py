@@ -29,10 +29,12 @@ from .rst import (
     DocSignature,
     _split_signature,
     parse_field,
-    parse_rst,
+    parse_rst_fragment,
 )
 
-_FENCE = re.compile(r"^\s*(?P<fence>`{3,}|~{3,}|:{3,})(?P<info>.*)$")
+_FENCE = re.compile(r"^(?P<indent>\s*)(?P<fence>`{3,}|~{3,}|:{3,})(?P<info>.*)$")
+# A list item: a fence inside one may be indented 4 or more spaces.
+_LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s")
 _DIRECTIVE = re.compile(r"^\{(?:py:)?(?P<name>[a-z][\w-]*)\}\s*(?P<arg>.*)$")
 # `% sigdrift: ignore [params]` (a MyST comment) or the HTML comment form.
 _IGNORE = re.compile(
@@ -57,6 +59,7 @@ class _Fence:
     #: A ``:module:`` option on this directive: None inherits, "" means none.
     module: str | None = None
     start: int = 0  # index of the opening line
+    indent: int = 0  # column of the opening fence
     content: list[str] = field(default_factory=list)
     #: Index in ``found`` of the signature this directive documents.
     sig_index: int | None = None
@@ -99,10 +102,30 @@ def _fence_options(lines: list[str], start: int) -> dict[str, str]:
     return options
 
 
+def _indented_code(lines: list[str], idx: int, indent: int) -> bool:
+    """Whether a fence at ``lines[idx]``, ``indent`` columns in, is really in an
+    indented code block: 4 or more columns past its container, where the
+    container is a list item above it (CommonMark)."""
+    if indent < 4:
+        return False
+    for line in reversed(lines[:idx]):
+        if not line.strip():
+            continue
+        expanded = line.expandtabs()
+        line_indent = len(expanded) - len(expanded.lstrip())
+        if line_indent < indent:
+            if _LIST_ITEM.match(expanded):
+                marker = _LIST_ITEM.match(expanded)
+                return indent - len(marker.group()) >= 4
+            return line_indent + 4 <= indent and not _LIST_ITEM.match(expanded)
+    return True
+
+
 def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
     """Return every callable signature documented in one MyST ``.md`` file."""
     if text is None:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8-sig")
+    text = text.removeprefix("\ufeff")  # a byte-order mark, as Sphinx drops it
     lines = text.splitlines()
     module: str | None = None
     stack: list[_Fence] = []
@@ -110,9 +133,14 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
     pending_ignore: frozenset[str] = frozenset()
 
     def flush_eval_rst(fence: _Fence) -> None:
-        found.extend(
-            parse_rst(path, "\n".join(fence.content), module=module, line_offset=fence.start + 1)
+        # The block starts in the enclosing MyST class, and a module it sets
+        # (`.. currentmodule::`) applies to the rest of the page.
+        nonlocal module
+        outer = next((f.class_name for f in reversed(stack) if f.class_name), None)
+        sigs, module = parse_rst_fragment(
+            path, "\n".join(fence.content), module=module, line_offset=fence.start + 1, classname=outer
         )
+        found.extend(sigs)
 
     def close(fence: _Fence) -> None:
         if fence.kind == "eval-rst":
@@ -145,28 +173,31 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
                 pending_ignore = frozenset()
                 # A field list item directly in a directive's body (MyST's
                 # fieldlist syntax), not in a nested fence.
-                if top is not None and top.sig_index is not None and line[:1] == ":":
+                if top is not None and top.sig_index is not None and line[top.indent : top.indent + 1] == ":":
                     parsed = parse_field(line)
                     if parsed:
                         top.fields.append(DocField(idx + 1, *parsed))
             continue
 
         char, length = fence["fence"][0], len(fence["fence"])
-        directive = _DIRECTIVE.match(fence["info"].strip()) if char != "~" else None
+        indent = len(fence["indent"].expandtabs())
+        if top is None and _indented_code(lines, idx, indent):
+            continue  # an example in an indented code block, not a fence
+        directive = _DIRECTIVE.match(fence["info"].strip())
         ignored, pending_ignore = pending_ignore, frozenset()
         if directive is None:
             stack.append(_Fence(char, length, "literal"))
             continue
         name, arg = directive["name"], directive["arg"].strip()
         if name == "eval-rst":
-            stack.append(_Fence(char, length, "eval-rst", start=idx))
+            stack.append(_Fence(char, length, "eval-rst", start=idx, indent=indent))
             continue
         if name in LITERAL_DIRECTIVES:
-            stack.append(_Fence(char, length, "literal"))
+            stack.append(_Fence(char, length, "literal", indent=indent))
             continue
-        if name in ("module", "currentmodule"):
+        if name in ("module", "currentmodule", "automodule"):
             module = None if arg in ("", "None") else arg
-            stack.append(_Fence(char, length, "markdown"))
+            stack.append(_Fence(char, length, "markdown", indent=indent))
             continue
 
         class_name = None
@@ -191,7 +222,8 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
                 if name in CLASS_DIRECTIVES:
                     class_name = qualname
         stack.append(
-            _Fence(char, length, "markdown", class_name=class_name, module=override, sig_index=sig_index)
+            _Fence(char, length, "markdown", class_name=class_name, module=override,
+                   sig_index=sig_index, indent=indent)
         )
 
     # CommonMark closes unterminated fences at the end of the document.

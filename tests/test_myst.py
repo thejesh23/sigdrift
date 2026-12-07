@@ -162,3 +162,69 @@ def test_param_fields_in_a_directive_body():
 def test_decorator_option_is_skipped():
     text = "```{function} hookimpl()\n:decorator:\n```\n\n```{function} plain(x)\n```\n"
     assert [s.qualname for s in parse_myst(Path("x.md"), text)] == ["plain"]
+
+
+def test_tilde_fences_hold_directives():
+    text = "```{module} pkg\n```\n\n~~~{function} loads(data)\n~~~\n"
+    assert [(s.module, s.qualname) for s in parse_myst(Path("x.md"), text)] == [("pkg", "loads")]
+
+
+def test_indented_code_is_not_read_but_list_items_are():
+    text = dedent(
+        """\
+        Example:
+
+            ```{function} in_code(x)
+            ```
+
+        - Item:
+
+            ```{function} in_item(y)
+            ```
+        """
+    )
+    assert [s.qualname for s in parse_myst(Path("x.md"), text)] == ["in_item"]
+
+
+def test_eval_rst_passes_module_and_class_through():
+    text = dedent(
+        """\
+        ```{eval-rst}
+        .. currentmodule:: pkg
+        ```
+
+        ````{class} D()
+        ```{eval-rst}
+        .. method:: bar(y)
+        ```
+        ````
+
+        ```{function} after(z)
+        ```
+        """
+    )
+    sigs = parse_myst(Path("x.md"), text)
+    assert [(s.module, s.qualname) for s in sigs] == [("pkg", "D"), ("pkg", "D.bar"), ("pkg", "after")]
+
+
+def test_automodule_sets_the_module_and_fields_in_list_items_are_read():
+    text = dedent(
+        """\
+        ```{automodule} pkg
+        ```
+
+        - Item:
+
+          ```{function} loads(value)
+          :param data: The input.
+          ```
+        """
+    )
+    (sig,) = parse_myst(Path("x.md"), text)
+    assert (sig.module, sig.qualname) == ("pkg", "loads")
+    assert [f.name for f in sig.fields] == ["data"]
+
+
+def test_byte_order_mark_before_a_fence():
+    text = "﻿```{module} pkg\n```\n\n```{function} loads(data)\n```\n"
+    assert [(s.module, s.qualname) for s in parse_myst(Path("x.md"), text)] == [("pkg", "loads")]
