@@ -45,9 +45,9 @@ S docs/reference/ImageMath.rst:48 PIL.ImageMath.unsafe_eval - fields=expression,
 S docs/reference/ImageMath.rst:138 abs builtins
 S docs/reference/ImageMath.rst:143 convert unresolved
 S docs/reference/ImageMath.rst:149 float builtins
-S docs/reference/ImageMath.rst:155 int builtins
-S docs/reference/ImageMath.rst:163 max builtins
-S docs/reference/ImageMath.rst:168 min builtins
+S docs/reference/ImageMath.rst:155 int no-signature
+S docs/reference/ImageMath.rst:163 max no-signature
+S docs/reference/ImageMath.rst:168 min no-signature
 S docs/reference/ImagePath.rst:11 PIL.ImagePath.Path no-signature fields=xy
 S docs/reference/ImagePath.rst:30 PIL.ImagePath.Path.compact unresolved
 S docs/reference/ImagePath.rst:41 PIL.ImagePath.Path.getbbox -

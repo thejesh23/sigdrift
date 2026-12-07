@@ -48,11 +48,13 @@ def main() -> None:
     # Keyed by position: check_signatures may replace a signature (to add
     # default_module), so identity doesn't survive.
     status: dict[tuple[Path, int, str], str] = {}
+    # A signature found among the builtins can still have no signature, so
+    # the reasons it was not compared come first: "builtins" means compared.
     for label, group in (
-        ("builtins", report.via_builtins),
         ("unresolved", report.unresolved),
         ("no-signature", report.no_signature),
         ("unparsable", report.unparsable),
+        ("builtins", report.via_builtins),
     ):
         for sig in group:
             status.setdefault((sig.path, sig.line, sig.qualname), label)

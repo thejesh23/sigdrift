@@ -11,60 +11,70 @@ python = "3.13.18"
 # The docs at this tag are checked with the same CPython release.
 python = "3.15.2"
 tag = "v3.15.2"
+commit = "5e58eaad7c58df58dfa8ea549c87996e01dd1077"
 
 [[project]]
 name = "Pillow"
 package = "Pillow==13.0.0"
 repo = "python-pillow/Pillow"
 tag = "13.0.0"
+commit = "293218ad059d994baf1777d882911bed6a49704a"
 
 [[project]]
 name = "aiohttp"
 package = "aiohttp==3.14.5"
 repo = "aio-libs/aiohttp"
 tag = "v3.14.5"
+commit = "f17c631bddcfd4ec712342db28f1d3381a3fec71"
 
 [[project]]
 name = "bitarray"
 package = "bitarray==3.12.5"
 repo = "ilanschnell/bitarray"
 tag = "3.12.5"
+commit = "1a8dfee20e4f737865cb108bd3c42f6fe84700a7"
 
 [[project]]
 name = "bitstring"
 package = "bitstring==5.0.0"
 repo = "scott-griffiths/bitstring"
 tag = "5.0.0"
+commit = "4217a3753a27f2e0490e7245c2504237a69c695a"
 
 [[project]]
 name = "cryptography"
 package = "cryptography==51.0.1"
 repo = "pyca/cryptography"
 tag = "51.0.1"
+commit = "0221b028c126b682abadbc37f56f6ca2a2a453f3"
 
 [[project]]
 name = "distlib"
 package = "distlib==0.4.4"
 repo = "pypa/distlib"
 tag = "0.4.4"
+commit = "25eed06966e45ef26c0c472106c67f9dc9cd4b4b"
 
 [[project]]
 name = "doit"
 package = "doit==0.37.0"
 repo = "pydoit/doit"
 tag = "0.37.0"
+commit = "7f54a98d6b2ac5e0ef6d5a2cae9fcdbef0e97e99"
 
 [[project]]
 name = "eventlet"
 package = "eventlet==0.41.4"
 repo = "eventlet/eventlet"
 tag = "0.41.4"
+commit = "d06b262a918acbed97b811ccc11cd48c99b9c233"
 
 [[project]]
 name = "funcy"
 package = "funcy==2.1"
 repo = "Suor/funcy"
 tag = "2.1"
+commit = "04aafae9a7390cce610b45b5dca3a630e43c1713"
 default-module = "funcy"
 
 [[project]]
@@ -72,195 +82,228 @@ name = "h5py"
 package = "h5py==3.16.0"
 repo = "h5py/h5py"
 tag = "3.16.0"
+commit = "b2f0347c4200333acd89b43733f1caa0c115162f"
 
 [[project]]
 name = "llvmlite"
 package = "llvmlite==0.50.0"
 repo = "numba/llvmlite"
 tag = "v0.50.0"
+commit = "de6d534f0b331f4c1a6f4d524b0a7a09ec19e7ea"
 
 [[project]]
 name = "lmfit"
 package = "lmfit==1.3.4"
 repo = "lmfit/lmfit-py"
 tag = "1.3.4"
+commit = "0566445d224889e882cea9d0e404324c3fe265e3"
 
 [[project]]
 name = "moderngl"
 package = "moderngl==5.13.0"
 repo = "moderngl/moderngl"
 tag = "5.13.0"
+commit = "af28aa6e63929f5e18c1beaa9218f043633a4ccb"
 
 [[project]]
 name = "multidict"
 package = "multidict==7.2.1"
 repo = "aio-libs/multidict"
 tag = "v7.2.1"
+commit = "f50870cb46f0146579a1b9d69eeb3f57776eee63"
 
 [[project]]
 name = "mutagen"
 package = "mutagen==1.48.1"
 repo = "quodlibet/mutagen"
 tag = "release-1.48.1"
+commit = "452190d42ab2092577c77342d49157f8768d796f"
 
 [[project]]
 name = "numba"
 package = "numba==0.68.1"
 repo = "numba/numba"
 tag = "0.68.1"
+commit = "e304b091474599f89ed9f252700319985fa0c0ab"
 
 [[project]]
 name = "oracledb"
 package = "oracledb==26.2.0"
 repo = "oracle/python-oracledb"
 tag = "v26.2.0"
+commit = "89b3154580bb3e90e8538d59c5a62c8df2f5bf2e"
 
 [[project]]
 name = "pebble"
 package = "pebble==5.2.3"
 repo = "noxdafox/pebble"
 tag = "5.2.3"
+commit = "b368bf5a265ca1bf9a758bc83ea8a60fbdd9862c"
 
 [[project]]
 name = "psycopg"
 package = "psycopg[binary]==3.3.9"
 repo = "psycopg/psycopg"
 tag = "3.3.9"
+commit = "bced8a8993064a378d5ca852215d99f73f4c6cae"
 
 [[project]]
 name = "psycopg2-binary"
 package = "psycopg2-binary==2.9.13"
 repo = "psycopg/psycopg2"
 tag = "2.9.13"
+commit = "f650e7afed0c94f596594e8328a0c7fa65a9d0e5"
 
 [[project]]
 name = "pyOpenSSL"
 package = "pyOpenSSL==26.5.1"
 repo = "pyca/pyopenssl"
 tag = "26.5.1"
+commit = "edd41a01e7853958afe578df97198400fc13c80f"
 
 [[project]]
 name = "pycryptodome"
 package = "pycryptodome==4.7.0"
 repo = "Legrandin/pycryptodome"
 tag = "v4.7.0"
+commit = "3c046b5e791153851ec54bf4e197b815ee145211"
 
 [[project]]
 name = "pygame"
 package = "pygame==2.6.1"
 repo = "pygame/pygame"
 tag = "2.6.1"
+commit = "b92c0da9d1b5eba6c813138790fc1ab6cea0252c"
 
 [[project]]
 name = "pyinstaller"
 package = "pyinstaller==6.22.3"
 repo = "pyinstaller/pyinstaller"
 tag = "v6.22.3"
+commit = "ecd7993d65c43b254f4e3f718e36d5b4a70a3ed5"
 
 [[project]]
 name = "pynacl"
 package = "pynacl==1.6.2"
 repo = "pyca/pynacl"
 tag = "1.6.2"
+commit = "ecf41f55a3d8f1e10ce89c61c4b4d67f3f4467cf"
 
 [[project]]
 name = "pyopencl"
 package = "pyopencl==2026.1.5"
 repo = "inducer/pyopencl"
 tag = "v2026.1.5"
+commit = "d55db36b98a903f93d51c8b1bb96356a296c5eb5"
 
 [[project]]
 name = "pyro5"
 package = "pyro5==5.17"
 repo = "irmen/Pyro5"
 tag = "v5.17"
+commit = "9713d38151c522cefc15a9339cbae793cc7344b5"
 
 [[project]]
 name = "pysam"
 package = "pysam==0.24.1"
 repo = "pysam-developers/pysam"
 tag = "v0.24.1"
+commit = "ba2e6c124398bdcd963db741d6f01164fed4f9b7"
 
 [[project]]
 name = "pyserial"
 package = "pyserial==3.5"
 repo = "pyserial/pyserial"
 tag = "v3.5"
+commit = "0e7634747568547b8a7f9fd0c48ed74f16af4b23"
 
 [[project]]
 name = "pytest"
 package = "pytest==9.2.0"
 repo = "pytest-dev/pytest"
 tag = "9.2.0"
+commit = "ae1d0ff57b8bd4252da9ade7353523ac0ac73281"
 
 [[project]]
 name = "python-rapidjson"
 package = "python-rapidjson==1.26"
 repo = "python-rapidjson/python-rapidjson"
 tag = "v1.26"
+commit = "3a651361e015006607391b180d8c92d287342289"
 
 [[project]]
 name = "pyzmq"
 package = "pyzmq==27.3.0"
 repo = "zeromq/pyzmq"
 tag = "v27.3.0"
+commit = "1043d5b115521f8a5e4078b9ecf3a9e194c8dab1"
 
 [[project]]
 name = "scapy"
 package = "scapy==2.8.0"
 repo = "secdev/scapy"
 tag = "v2.8.0"
+commit = "e2e35c07bce2f40e7513e1b29a6d300d5329dbc3"
 
 [[project]]
 name = "scrapy"
 package = "scrapy==2.20.0"
 repo = "scrapy/scrapy"
 tag = "2.20.0"
+commit = "4a421e451845ac0b3047402e43dc285a37ca7664"
 
 [[project]]
 name = "setuptools"
 package = "setuptools==84.2.1"
 repo = "pypa/setuptools"
 tag = "v84.2.1"
+commit = "3895f9829fc0e51882981773a823a658eb1d1636"
 
 [[project]]
 name = "simplejson"
 package = "simplejson==4.3.0"
 repo = "simplejson/simplejson"
 tag = "v4.3.0"
+commit = "d88746d03b0a6f37e4e5e2bdd125ece6cac3e6ad"
 
 [[project]]
 name = "sphinx"
 package = "sphinx==9.2.0"
 repo = "sphinx-doc/sphinx"
 tag = "v9.2.0"
+commit = "7b2c103eaa4cabf0ac47224c444cf0cbc7c745e5"
 
 [[project]]
 name = "tenacity"
 package = "tenacity==9.2.1"
 repo = "jd/tenacity"
 tag = "9.2.1"
+commit = "4410996dd9a96864a2733ce0778bcaa112b72811"
 
 [[project]]
 name = "tornado"
 package = "tornado==6.6.2"
 repo = "tornadoweb/tornado"
 tag = "v6.6.2"
+commit = "c8cac7e553d5851192b08eb0f83ed3c2134a4aca"
 
 [[project]]
 name = "trio"
 package = "trio==0.35.0"
 repo = "python-trio/trio"
 tag = "v0.35.0"
+commit = "3b280b0b8eb86188edddd4d2e62fc947f0328f1e"
 
 [[project]]
 name = "ua-parser"
 package = "ua-parser==1.0.2"
 repo = "ua-parser/uap-python"
 tag = "1.0.2"
+commit = "2179269a30d695cda0c9d59067d64fa47171a187"
 
 [[project]]
 name = "yarl"
 package = "yarl==1.25.1"
 repo = "aio-libs/yarl"
 tag = "v1.25.1"
+commit = "604eb6da83267f4e8faf1512ffeabc23df10052e"
