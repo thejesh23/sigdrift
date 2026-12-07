@@ -66,7 +66,7 @@ class _SourceLines:
         cached = self._cache.get(path)
         if cached is None or cached[0] != mtime:
             try:
-                lines = Path(path).read_text(encoding="utf-8").splitlines()
+                lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
             except (OSError, UnicodeDecodeError):
                 lines = []
             self._cache[path] = cached = (mtime, lines)
