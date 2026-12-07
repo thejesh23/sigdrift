@@ -204,6 +204,8 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
         sig_index = None
         options = _fence_options(lines, idx) if name in CALLABLE_DIRECTIVES else {}
         # `:decorator:` shows it as "@name": a usage, skipped like `{decorator}`.
+        if name == "method" and "staticmethod" in options:
+            name = "staticmethod"
         if name in CALLABLE_DIRECTIVES and "decorator" not in options:
             split = _split_signature(arg)
             if split is not None:
