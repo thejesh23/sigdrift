@@ -37,6 +37,10 @@ Changelog = "https://github.com/thejesh23/sigdrift/blob/main/CHANGELOG.md"
 sphinx = ["sphinx>=7.3"]
 test = ["pytest>=8", "sphinx>=7.3", "myst-parser>=3"]
 
+[dependency-groups]
+# `uv run pytest` installs this group by default.
+dev = ["sigdrift[test]"]
+
 [project.scripts]
 sigdrift = "sigdrift.cli:main"
 

@@ -26,7 +26,7 @@ Bugs these checks found in sigdrift itself are [listed below](#bugs-this-found);
   finding was read, and those filed upstream were proved by calling, but that
   is a few dozen findings across these projects.
 - **Callables written in C or Rust** can't be cross-checked against a code
-  object (1,402 decisions in CPython alone). For them sigdrift relies on the
+  object (1,408 decisions in CPython alone). For them sigdrift relies on the
   signature Python reports.
 - **Out of scope, so not tested:** docstrings in `.py` files, default values,
   required-versus-optional, and keyword-only markers. Real docs fixes of those
@@ -47,7 +47,7 @@ change can't slip through between them.
   checked with Python 3.15.2.
 - **What's compared:** for each project, every parsed signature (file, line,
   full name, `:param` fields, and whether it could be checked), every finding
-  of every code with its message, and the counts. That's 8,400 lines for
+  of every code with its message, and the counts. That's about 8,700 lines for
   CPython alone, in [`tools/corpus/golden/`](../tools/corpus/golden).
 - **What fails:** any difference. A change in output is either a regression
   to fix, or an improvement to accept with `--update`, with the diff explained
