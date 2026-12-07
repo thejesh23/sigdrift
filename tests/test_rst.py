@@ -405,3 +405,81 @@ def test_tab_indented_methods_stay_in_their_class():
 def test_escaped_backslash_default_keeps_the_signature():
     sigs = parse_rst(Path("x.rst"), ".. function:: esc(sep='\\\\', wrong=1)\n")
     assert [(s.qualname, s.params) for s in sigs] == [("esc", "sep='\\\\', wrong=1")]
+
+
+def test_dotted_names_inside_a_class_follow_sphinx():
+    # Sphinx: a prefix starting with the class is complete; any other is put under it.
+    text = dedent(
+        """\
+        .. module:: pkg
+
+        .. class:: C
+
+           .. method:: C.own(a)
+           .. method:: D.other(b)
+
+        .. method:: IMAP4.idle(c)
+
+           .. method:: Idler.burst(d)
+        """
+    )
+    names = [s.qualname for s in parse_rst(Path("x.rst"), text)]
+    assert names == ["C", "C.own", "C.D.other", "IMAP4.idle", "IMAP4.Idler.burst"]
+
+
+def test_dedented_text_ends_a_class():
+    text = dedent(
+        """\
+        .. module:: pkg
+
+        .. class:: D()
+
+           Body.
+
+        A paragraph after the class.
+
+        1. First:
+
+           .. function:: outside(a)
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["D", "outside"]
+
+
+def test_literal_block_in_a_list_item_ends_at_the_items_text():
+    text = dedent(
+        """\
+        - Usage::
+
+              example(x)
+
+          .. function:: real(a)
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["real"]
+
+
+def test_directive_right_after_a_directive_without_arguments_is_content():
+    text = ".. note::\n   .. function:: inside_note(a)\n"
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["inside_note"]
+
+
+def test_options_belong_to_their_own_directive():
+    text = dedent(
+        """\
+        .. module:: pkg
+
+        .. class:: D
+
+           .. method:: bar(y)
+           .. method:: lc(y)
+              :module: other
+        """
+    )
+    sigs = parse_rst(Path("x.rst"), text)
+    assert [(s.module, s.qualname) for s in sigs] == [("pkg", "D"), ("pkg", "D.bar"), ("other", "D.lc")]
+
+
+def test_non_ascii_names_and_byte_order_mark():
+    sigs = parse_rst(Path("x.rst"), "﻿.. module:: pkg\n\n.. function:: élan(a)\n")
+    assert [(s.module, s.qualname) for s in sigs] == [("pkg", "élan")]

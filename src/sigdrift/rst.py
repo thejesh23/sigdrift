@@ -135,7 +135,7 @@ class DocSignature:
 def _split_signature(text: str) -> tuple[str, str | None] | None:
     """Split ``name(params) -> ret`` into ``(name, params)``."""
     text = text.strip()
-    match = re.match(r"^(?P<name>[A-Za-z_][\w.]*)\s*(?P<rest>.*)$", text)
+    match = re.match(r"^(?P<name>[^\W\d][\w.]*)\s*(?P<rest>.*)$", text)
     if not match:
         return None
     name, rest = match["name"], match["rest"].strip()
@@ -217,8 +217,8 @@ def _directive_options(lines: list[str], start: int) -> dict[str, str]:
     """The ``:key: value`` options of the directive at ``lines[start]``."""
     options: dict[str, str] = {}
     for line in lines[start + 1 :]:
-        if not line.strip() or not line[:1].isspace():
-            break
+        if not line.strip() or not line[:1].isspace() or _EXPLICIT_MARKUP.match(line):
+            break  # a directive right below is a sibling, with options of its own
         option = _OPTION_VALUE.match(line)
         if option:
             options[option["key"]] = option["value"].strip()
@@ -261,11 +261,47 @@ def parse_rst(
     ``module`` and ``line_offset`` let a caller parse an RST fragment embedded
     in another file (a MyST ``{eval-rst}`` block) with that file's context.
     """
+    return parse_rst_fragment(path, text, module=module, line_offset=line_offset)[0]
+
+
+def _class_context(scopes: list[tuple[int, str, str | None]]) -> str | None:
+    return scopes[-1][1] if scopes else None
+
+
+def _sphinx_name(qualname: str, classname: str | None) -> tuple[str, str]:
+    """The full name Sphinx gives ``qualname`` inside class ``classname``, and
+    the class context it sets for the directive's own content.
+
+    As in Sphinx's ``PyObject.handle_signature``: a prefix that already starts
+    with the class is complete (``C.meth`` inside ``C``); any other dotted
+    name is put under the class (``D.meth`` inside ``C`` is ``C.D.meth``).
+    """
+    prefix, _, _ = qualname.rpartition(".")
+    if not classname:
+        return qualname, prefix
+    if prefix and (prefix == classname or prefix.startswith(classname + ".")):
+        return qualname, prefix[len(classname) :].lstrip(".")
+    return f"{classname}.{qualname}", prefix
+
+
+def parse_rst_fragment(
+    path: Path,
+    text: str | None = None,
+    *,
+    module: str | None = None,
+    line_offset: int = 0,
+    classname: str | None = None,
+) -> tuple[list[DocSignature], str | None]:
+    """:func:`parse_rst`, for a fragment inside another file: starts inside
+    class ``classname`` if given, and also returns the module current at its
+    end (a ``.. currentmodule::`` in a MyST ``{eval-rst}`` block applies to
+    the rest of the page)."""
     if text is None:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8-sig")
+    text = text.removeprefix("\ufeff")  # a byte-order mark, as Sphinx drops it
     lines = text.splitlines()
     # Stack of (indent, class qualname, module override) for nested directives.
-    scopes: list[tuple[int, str, str | None]] = []
+    scopes: list[tuple[int, str, str | None]] = [(-1, classname, None)] if classname else []
     found: list[DocSignature] = []
     # Set by a `.. sigdrift: ignore` comment; applies to the next directive only.
     pending_ignore: frozenset[str] = frozenset()
@@ -286,6 +322,10 @@ def parse_rst(
             if not line.strip() or line_indent > literal_indent:
                 continue
             literal_indent = None
+        if line.strip():
+            # Text at or left of a class directive's ".." ends the class body.
+            while scopes and scopes[-1][0] >= line_indent:
+                scopes.pop()
         ignore = _IGNORE.match(line)
         if ignore:
             names = [n for n in re.split(r"[\s,]+", ignore["params"]) if n]
@@ -305,16 +345,26 @@ def parse_rst(
             continue
         if any_directive:
             column = len(any_directive["indent"].expandtabs())
+            # A directive with nothing after its "::" (`.. note::`) may start
+            # its content on the next line; a directive written there is
+            # content, not an argument.
+            has_argument = bool(line[any_directive.end() :].strip())
             arguments_end = idx + 1
-            while arguments_end < len(lines) and _is_argument_line(lines[arguments_end], column):
+            while (
+                arguments_end < len(lines)
+                and _is_argument_line(lines[arguments_end], column)
+                and (has_argument or not _EXPLICIT_MARKUP.match(lines[arguments_end]))
+            ):
                 arguments_end += 1
         match = _DIRECTIVE.match(line)
         if not match:
             if line.strip():
                 pending_ignore = frozenset()
-                # A paragraph ending in "::" introduces a literal block.
+                # A paragraph ending in "::" introduces a literal block, indented
+                # past where its text starts (after any list marker).
                 if line.rstrip().endswith("::") and not line.lstrip().startswith(".."):
-                    literal_indent = line_indent
+                    marker = re.match(rf"\s*{_LIST_MARKERS}", expanded)
+                    literal_indent = len(marker.group()) if marker else line_indent
             continue
         ignored, pending_ignore = pending_ignore, frozenset()
         # The column of "..": the directive's own body is indented past it.
@@ -357,13 +407,13 @@ def parse_rst(
             # `:module:` names this object's module; empty means its name is complete.
             override = sig_module = options["module"] if options["module"] not in ("", "None") else ""
         first = len(found)
+        content_class: str | None = None
         for lineno, sig in _directive_arguments(lines, idx, arg, indent):
             split = _split_signature(sig)
             if split is None:
                 continue
-            qualname, params = split
-            if scopes and "." not in qualname:
-                qualname = f"{scopes[-1][1]}.{qualname}"
+            qualname, content_class = _sphinx_name(split[0], _class_context(scopes))
+            params = split[1]
             class_name = qualname  # Sphinx nests content under the last name
             found.append(
                 DocSignature(path, lineno + line_offset, name, sig_module, qualname, params, ignored)
@@ -374,10 +424,13 @@ def parse_rst(
             overloads = tuple(s.params for s in found[first:])
             found[first] = replace(found[first], fields=fields, overloads=overloads)
 
+        inherited = scopes[-1][2] if scopes else None
         if name in CLASS_DIRECTIVES and class_name:
-            inherited = scopes[-1][2] if scopes else None
             scopes.append((indent, class_name, override if override is not None else inherited))
-    return found
+        elif content_class:
+            # Sphinx: inside `.. method:: IMAP4.idle`, names are put under IMAP4.
+            scopes.append((indent, content_class, override if override is not None else inherited))
+    return found, module
 
 
 def iter_rst_files(paths: list[Path]) -> list[Path]:
