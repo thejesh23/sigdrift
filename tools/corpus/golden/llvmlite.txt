@@ -73,7 +73,7 @@ S docs/source/user-guide/binding/optimization-passes.rst:337 llvmlite.binding.Pa
 S docs/source/user-guide/binding/optimization-passes.rst:343 llvmlite.binding.PassManager.add_constant_merge_pass -
 S docs/source/user-guide/binding/optimization-passes.rst:347 llvmlite.binding.PassManager.add_dead_arg_elimination_pass -
 S docs/source/user-guide/binding/optimization-passes.rst:351 llvmlite.binding.PassManager.add_function_attrs_pass -
-S docs/source/user-guide/binding/optimization-passes.rst:355 llvmlite.binding.PassManager.add_function_inlining_pass -
+S docs/source/user-guide/binding/optimization-passes.rst:355 llvmlite.binding.PassManager.add_function_inlining_pass unresolved
 S docs/source/user-guide/binding/optimization-passes.rst:359 llvmlite.binding.PassManager.add_global_dce_pass -
 S docs/source/user-guide/binding/optimization-passes.rst:363 llvmlite.binding.PassManager.add_global_optimizer_pass -
 S docs/source/user-guide/binding/optimization-passes.rst:367 llvmlite.binding.PassManager.add_ipsccp_pass -
@@ -355,7 +355,7 @@ F docs/source/user-guide/ir/ir-builder.rst:369 SD001 llvmlite.ir.IRBuilder.addrs
 F docs/source/user-guide/ir/ir-builder.rst:429 SD001 llvmlite.ir.IRBuilder.extract_value index | 'index' is not accepted as a keyword; the real name is 'idx'
 F docs/source/user-guide/ir/ir-builder.rst:437 SD001 llvmlite.ir.IRBuilder.insert_value index | 'index' is not accepted as a keyword; the real name is 'idx'
 F docs/source/user-guide/ir/ir-builder.rst:598 SD001 llvmlite.ir.IRBuilder.branch_indirect address | 'address' is not accepted as a keyword; the real name is 'addr'
-F docs/source/user-guide/ir/ir-builder.rst:626 SD001 llvmlite.ir.IRBuilder.landingpad personality | 'personality' is not accepted as a keyword; the real name is 'name'
+F docs/source/user-guide/ir/ir-builder.rst:626 SD003 llvmlite.ir.IRBuilder.landingpad personality | no parameter named 'personality'
 F docs/source/user-guide/ir/types.rst:41 SD001 llvmlite.ir.Type.get_element_offset position | 'position' is not accepted as a keyword; the real name is 'ndx'
 F docs/source/user-guide/ir/types.rst:194 SD001 llvmlite.ir.LiteralStructType elements | 'elements' is not accepted as a keyword; the real name is 'elems'
 F docs/source/user-guide/ir/values.rst:227 SD001 llvmlite.ir.Constant.literal_array elements | 'elements' is not accepted as a keyword; the real name is 'elems'
@@ -363,12 +363,12 @@ F docs/source/user-guide/ir/values.rst:237 SD001 llvmlite.ir.Constant.literal_st
 F docs/source/user-guide/ir/values.rst:316 SD001 llvmlite.ir.MetaDataString module | 'module' is not accepted as a keyword; the real name is 'parent'
 F docs/source/user-guide/ir/values.rst:316 SD001 llvmlite.ir.MetaDataString value | 'value' is not accepted as a keyword; the real name is 'string'
 F docs/source/user-guide/ir/values.rst:439 SD001 llvmlite.ir.Function typ | 'typ' is not accepted as a keyword; the real name is 'ftype'
-F docs/source/user-guide/ir/values.rst:573 SD001 llvmlite.ir.IndirectBranch.add_destination value | 'value' is not accepted as a keyword; the real name is 'block'
+F docs/source/user-guide/ir/values.rst:573 SD003 llvmlite.ir.IndirectBranch.add_destination value | no parameter named 'value'
 N signatures 319
 N fields 0
 N checked 170
 N findings 47
-N unresolved 40
+N unresolved 41
 N no-signature 0
 N unparsable 0
 N builtins 0
