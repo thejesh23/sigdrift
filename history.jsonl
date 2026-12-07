@@ -1,1 +1,2 @@
 {"date": "2026-12-06", "cpython": "c76d734c1dbcce724cb570a541688406c28ad347", "sigdrift": "a4101b81415da52bc02cb44439c8d50a03d1841d", "findings": {"SD001": 201, "SD002": 757, "SD003": 6, "SD004": 1}, "checked": 3936, "unresolved": 275, "no_signature": 232, "new": 0, "gone": 0}
+{"date": "2026-12-07", "cpython": "67c62c1ee4a98fd69fdffd9e4c2e215e51224390", "sigdrift": "674f3af31dc5bde5885b9150fc42f017b8e9fa99", "findings": {"SD001": 201, "SD002": 763, "SD003": 6, "SD004": 1}, "checked": 3940, "unresolved": 275, "no_signature": 232, "new": 6, "gone": 0}
