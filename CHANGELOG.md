@@ -56,6 +56,19 @@ Safer in CI:
   the longest matching alias wins; ignore comments may give a reason after
   `--` or `#`.
 
+Tools and CI:
+
+- CPython nightly: the build and the run of CPython `main` have a read-only
+  token; a separate job opens the issue before saving the record, and only
+  runs of `main` write. An issue lists the default codes in full, ahead of
+  SD002, and fits GitHub's size limit.
+- Golden corpus: docs are pinned by commit as well as tag; unknown `--only`
+  and `--skip` names and orphan golden files are errors; the cache key covers
+  the harness and uv; a signature found among the builtins but without a
+  signature is labelled `no-signature`.
+- Release: the publish action is pinned by commit, `build` and `twine` by
+  version, and a release tag must be on `main`.
+
 ## 0.9.1 (2026-12-06)
 
 The command line now reads every corpus project as Sphinx does, except
