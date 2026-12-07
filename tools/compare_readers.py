@@ -81,7 +81,7 @@ def main() -> None:
     from_source: Counter = Counter()
 
     def on_read(app, doctree):
-        for sig in take_signatures(doctree):
+        for sig in take_signatures(app.env):
             from_sphinx[key(sig, root)] += 1
         path = Path(app.env.doc2path(app.env.docname))
         filetype = dict(app.config.source_suffix).get(path.suffix)
