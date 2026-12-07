@@ -138,3 +138,14 @@ def _passthrough(fn):
 @_passthrough
 def passed(value, *, fmt=None):
     return value
+
+
+def two_positional(data, key, /):
+    """Positional-only past the first: ``key=`` raises TypeError."""
+
+
+class Wrapper:
+    """A class whose argument shares a base's name, like ``str(object)``."""
+
+    def __init__(self, object, extra=None):  # noqa: A002
+        pass

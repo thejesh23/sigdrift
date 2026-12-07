@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+Fixes from a full review of 0.9.1. Wrong answers:
+
+- Sphinx extension: directives inside MyST `{eval-rst}` blocks were never
+  checked by the default reader (since 0.9.0).
+- A name the documented module lacks is unresolved. It fell back to the bare
+  name and to builtins, so `json.open` was compared with `builtins.open` and
+  a removed function was never reported.
+- A class documented with an argument named like a base, such as
+  `weakref.ref(object)`, was skipped whole.
+- A positional-only parameter is never a keyword. `bind_partial()` accepts
+  some since Python 3.12, so SD002 missed them (175 in CPython's docs).
+- Python 3.14+: an annotation naming a `TYPE_CHECKING`-only import no longer
+  hides the signature.
+- RST comment blocks are skipped, directives inside them included.
+- Parsing: tab indents, a `'\\'` default, `\*args`, commas inside
+  annotations (`dict[str, int]`) and defaults starting with `lambda_`.
+- An alias applies even when the documented module does not import.
+
 ## 0.9.1 (2026-12-06)
 
 The command line now reads every corpus project as Sphinx does, except

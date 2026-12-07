@@ -100,7 +100,7 @@ def _on_doctree_read(app: Sphinx, doctree: nodes.document) -> None:
     """The default reader: what Sphinx itself parsed."""
     if app.config.sigdrift_reader != "doctree":
         return
-    _report(app, app.env.docname, take_signatures(doctree))
+    _report(app, app.env.docname, take_signatures(app.env))
 
 
 def _on_source_read(app: Sphinx, docname: str, source: list[str]) -> None:

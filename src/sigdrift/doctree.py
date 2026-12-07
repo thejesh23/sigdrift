@@ -16,8 +16,11 @@ Sphinx fires while processing each object directive:
 - it fires even for ``:no-typesetting:`` directives, whose entries never reach
   the finished document (CPython documents many aliases that way).
 
-The captured signatures wait on the document until ``doctree-read``, where
-:func:`take_signatures` collects them.
+The captured signatures wait in Sphinx's per-document storage until
+``doctree-read``, where :func:`take_signatures` collects them. They are not
+kept on the doctree itself: MyST parses an ``{eval-rst}`` block into a
+separate, temporary document and moves only its nodes, so anything stored on
+that document would be lost.
 """
 
 from __future__ import annotations
@@ -31,8 +34,16 @@ from sphinx import addnodes
 
 from .rst import CALLABLE_DIRECTIVES, IGNORE_ALL, DocField, DocSignature, _split_signature, parse_field
 
-#: Attribute on the document holding the signatures captured while reading it.
-SIGNATURES_ATTR = "sigdrift_signatures"
+#: Key, in Sphinx's storage for the document being read, of the signatures
+#: captured while reading it.
+SIGNATURES_KEY = "sigdrift_signatures"
+
+
+def _current(env) -> object:
+    """Sphinx's storage for the document being read: ``env.current_document``
+    (Sphinx 8.2+), or the ``env.temp_data`` dict it replaced."""
+    current = getattr(env, "current_document", None)
+    return current if current is not None else env.temp_data
 
 # A `sigdrift: ignore [params]` comment in RST (`..`), MyST (`%`) or HTML.
 _IGNORE = re.compile(
@@ -148,13 +159,18 @@ def capture(app, domain: str, objtype: str, content: addnodes.desc_content) -> N
         # As in the RST parser: the first signature carries the fields, and
         # they may describe any of the directive's signatures.
         sigs[0] = replace(sigs[0], fields=fields, overloads=tuple(s.params for s in sigs))
-    document = desc.document or content.document
-    if document is not None:
-        document.attributes.setdefault(SIGNATURES_ATTR, []).extend(sigs)
+    current = _current(app.env)
+    pending = current.get(SIGNATURES_KEY)
+    if pending is None:
+        pending = []
+        current[SIGNATURES_KEY] = pending
+    pending.extend(sigs)
 
 
-def take_signatures(doctree: nodes.document) -> list[DocSignature]:
-    """``doctree-read``: the signatures captured while reading this document,
-    in file order, removed from the document so they are not saved with it."""
-    sigs = doctree.attributes.pop(SIGNATURES_ATTR, [])
+def take_signatures(env) -> list[DocSignature]:
+    """``doctree-read``: the signatures captured while reading the current
+    document, in file order. They are removed, so each is reported once."""
+    current = _current(env)
+    sigs = current.get(SIGNATURES_KEY) or []
+    current[SIGNATURES_KEY] = []
     return sorted(sigs, key=lambda s: (str(s.path), s.line))

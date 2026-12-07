@@ -370,3 +370,38 @@ def test_decorator_option_is_skipped_like_the_decorator_directive():
     # pytest and trio: `.. function:: hookimpl` + `:decorator:` renders "@hookimpl".
     text = ".. function:: hookimpl()\n   :decorator:\n\n.. function:: plain(x)\n"
     assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["plain"]
+
+
+def test_comment_blocks_are_not_read():
+    # Sphinx renders nothing inside a comment, directives included.
+    text = dedent(
+        """\
+        .. module:: pkg
+
+        ..
+           .. function:: commented(a)
+
+        .. old entry, kept for reference:
+
+           .. function:: also_commented(b)
+
+        .. _target:
+
+        .. function:: real(c)
+
+        ..
+
+           .. function:: after_an_empty_comment(d)
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["real", "after_an_empty_comment"]
+
+
+def test_tab_indented_methods_stay_in_their_class():
+    text = ".. module:: pkg\n\n.. note::\n\n   .. class:: K\n\n\t.. method:: meth(e)\n"
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["K", "K.meth"]
+
+
+def test_escaped_backslash_default_keeps_the_signature():
+    sigs = parse_rst(Path("x.rst"), ".. function:: esc(sep='\\\\', wrong=1)\n")
+    assert [(s.qualname, s.params) for s in sigs] == [("esc", "sep='\\\\', wrong=1")]

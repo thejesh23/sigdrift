@@ -59,7 +59,7 @@ def read(tmp_path, files, conf=""):
     seen = {}
 
     def on_read(app, doctree):
-        seen[app.env.docname] = take_signatures(doctree)
+        seen[app.env.docname] = take_signatures(app.env)
 
     (src / "conf.py").write_text(conf)
     for name, text in files.items():
@@ -196,3 +196,31 @@ def test_decorators_are_skipped_as_on_the_command_line(tmp_path):
     page = "Sample\n======\n\n.. module:: sample_pkg\n\n.. decorator:: loads(user_function)\n"
     assert read(tmp_path, {"index.rst": page})["index"] == []
     assert parse_rst(Path("index.rst"), page) == []
+
+
+def test_myst_eval_rst_blocks_are_read(tmp_path):
+    # MyST parses {eval-rst} into a separate document; nothing may be lost there.
+    pytest.importorskip("myst_parser")
+    page = dedent(
+        """\
+        # Sample
+
+        ```{py:module} sample_pkg
+        ```
+
+        ```{eval-rst}
+        .. function:: loads(value, *, fmt=None)
+
+           :param value: The input.
+        ```
+
+        ```{function} only_positional(data)
+        ```
+        """
+    )
+    sigs = read(tmp_path, {"index.md": page}, 'extensions = ["myst_parser"]\n')["index"]
+    assert [(s.line, s.qualname, s.params) for s in sigs] == [
+        (7, "loads", "value, *, fmt=None"),
+        (12, "only_positional", "data"),
+    ]
+    assert [f.name for f in sigs[0].fields] == ["value"]

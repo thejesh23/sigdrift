@@ -57,7 +57,7 @@ S doc/src/extensions.rst:352 psycopg2.extensions.register_adapter -
 S doc/src/extensions.rst:364 psycopg2.extensions.ISQLQuote no-signature
 S doc/src/extensions.rst:376 psycopg2.extensions.ISQLQuote.getquoted -
 S doc/src/extensions.rst:383 psycopg2.extensions.ISQLQuote.prepare unresolved
-S doc/src/extensions.rst:397 psycopg2.extensions.AsIs -
+S doc/src/extensions.rst:397 psycopg2.extensions.AsIs no-signature
 S doc/src/extensions.rst:402 psycopg2.extensions.AsIs.getquoted -
 S doc/src/extensions.rst:409 psycopg2.extensions.QuotedString no-signature
 S doc/src/extensions.rst:414 psycopg2.extensions.QuotedString.getquoted -
@@ -117,6 +117,6 @@ N fields 55
 N checked 7
 N findings 2
 N unresolved 22
-N no-signature 28
+N no-signature 29
 N unparsable 0
 N builtins 0
