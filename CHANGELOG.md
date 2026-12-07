@@ -20,6 +20,19 @@ Fixes from a full review of 0.9.1. Wrong answers:
   annotations (`dict[str, int]`) and defaults starting with `lambda_`.
 - An alias applies even when the documented module does not import.
 
+The command line reads more like Sphinx:
+
+- Names follow Sphinx's rules: `D.meth` inside class `C` is `C.D.meth`, and
+  directives nested in `.. method:: IMAP4.idle` are put under `IMAP4`.
+- Text at or left of a class directive ends the class.
+- A literal block in a list item (`- Usage::`) ends at the item's text.
+- A directive right after `.. note::` (no blank line) is content, and a
+  directive's options stop at the next directive.
+- Non-ASCII names, a UTF-8 byte-order mark.
+- MyST: `~~~` fences, `{automodule}`, fields in indented fences, no
+  directives read from indented code blocks, and `{eval-rst}` blocks start in
+  the enclosing class and pass on the module they set.
+
 ## 0.9.1 (2026-12-06)
 
 The command line now reads every corpus project as Sphinx does, except
