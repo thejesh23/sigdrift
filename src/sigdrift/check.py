@@ -383,13 +383,16 @@ def _lists_base_classes(obj: object, doc_params: list[DocParam], text: str | Non
 def _binds_as_keyword(real: inspect.Signature, name: str) -> bool:
     """Whether ``f(name=...)`` binds: ``bind_partial``, with one correction.
 
-    Since Python 3.12, ``bind_partial`` accepts a keyword that names a
+    Since Python 3.12, ``bind_partial`` can accept a keyword that names a
     positional-only parameter (``f(a, key, /)`` with ``key=``), though a real
-    call raises TypeError. Such a keyword only binds through ``**kwargs``.
+    call raises TypeError. Such a keyword can only land in ``**kwargs``, and
+    the call then works only if the parameter it names has a default:
+    ``partial(func=f)`` leaves the required ``func`` unset.
     """
     same = real.parameters.get(name)
     if same is not None and same.kind is same.POSITIONAL_ONLY:
-        return any(p.kind is p.VAR_KEYWORD for p in real.parameters.values())
+        var_keyword = any(p.kind is p.VAR_KEYWORD for p in real.parameters.values())
+        return var_keyword and same.default is not same.empty
     try:
         real.bind_partial(**{name: None})
     except TypeError:

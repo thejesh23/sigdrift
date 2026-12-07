@@ -433,3 +433,10 @@ def test_positional_only_after_the_first_is_not_a_keyword():
 def test_annotations_that_cannot_be_evaluated_do_not_hide_the_signature():
     report = check_signatures([sig("convert", "value, *, places=2", module="sample_pkg.lazy_annotations")])
     assert [(f.code, f.param, f.suggestion) for f in report.findings] == [("SD001", "value", "amount")]
+
+
+def test_required_positional_only_name_in_kwargs_is_sd002():
+    # functools.partial(func, /, *args, **keywords): partial(func=f) leaves func unset.
+    assert findings(sig("Case.pick", "key", directive="method")) == [("SD002", "key", None)]
+    # Optional: the keyword lands in **kwargs and the call works.
+    assert findings(sig("Case.options", "data", directive="method")) == []
