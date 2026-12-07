@@ -1,6 +1,10 @@
 from sigdrift.params import Kind, parse_params
 
 
+def names(text):
+    return [p.name for p in parse_params(text)]
+
+
 def kinds(text):
     return [(p.name, p.kind, p.bracketed) for p in parse_params(text)]
 
@@ -53,3 +57,29 @@ def test_lambda_default_keeps_its_commas():
     # aiohttp documents fallback_charset_resolver=lambda r, b: "utf-8".
     text = "response, resolver=lambda r, b: 'utf-8', *, strict=False"
     assert [n for n, _, _ in kinds(text)] == ["response", "resolver", "strict"]
+
+
+def test_escaped_backslash_ends_a_string_default():
+    assert names(r"sep='\\', wrong=1") == ["sep", "wrong"]
+    assert names(r"quote='\'', b") == ["quote", "b"]
+
+
+def test_commas_inside_annotations_do_not_split():
+    assert names("a: dict[str, int], b") == ["a", "b"]
+    assert names("a: Callable[[int, str], bool], b=1") == ["a", "b"]
+    assert names("a: Union[int, None] = None, *, c") == ["a", "c"]
+    # The old optional notation still works after an annotation.
+    params = parse_params("a: int[, b]")
+    assert [(p.name, p.bracketed) for p in params] == [("a", False), ("b", True)]
+
+
+def test_escaped_stars_are_star_parameters():
+    params = parse_params(r"\*args, name=None, \*\*kwargs")
+    assert [(p.name, p.kind) for p in params] == [
+        ("args", Kind.VAR_POSITIONAL), ("name", Kind.KEYWORD_ONLY), ("kwargs", Kind.VAR_KEYWORD),
+    ]
+
+
+def test_only_a_real_lambda_keeps_commas():
+    assert names("x=lambda_, wrong=1") == ["x", "wrong"]
+    assert names("x=lambda a, b: a, y") == ["x", "y"]

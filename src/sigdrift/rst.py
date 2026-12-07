@@ -51,6 +51,8 @@ _DIRECTIVE = re.compile(
 )
 # Any directive, of any domain (`.. rst:directive::`): its arguments may run on.
 _ANY_DIRECTIVE = re.compile(rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.\s+[\w.:-]+ ?::(?:\s|$)")
+# Any other explicit markup: a comment, a target, a footnote or a substitution.
+_EXPLICIT_MARKUP = re.compile(rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.(?:\s|$)")
 _OPTION = re.compile(r"^\s*:[\w-]+:")
 _OPTION_VALUE = re.compile(r"^\s*:(?P<key>[\w-]+):\s*(?P<value>.*)$")
 # An RST comment (Sphinx never renders it) placed just above a directive:
@@ -153,9 +155,14 @@ def _split_signature(text: str) -> tuple[str, str | None] | None:
         return None
     depth = 0
     quote: str | None = None
+    escaped = False
     for i, ch in enumerate(rest):
         if quote:
-            if ch == quote and rest[i - 1] != "\\":
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == quote:
                 quote = None
         elif ch in "'\"":
             quote = ch
@@ -273,7 +280,8 @@ def parse_rst(
     for idx, line in enumerate(lines):
         if idx < arguments_end:
             continue
-        line_indent = len(line) - len(line.lstrip())
+        expanded = line.expandtabs()
+        line_indent = len(expanded) - len(expanded.lstrip())
         if literal_indent is not None:
             if not line.strip() or line_indent > literal_indent:
                 continue
@@ -284,6 +292,17 @@ def parse_rst(
             pending_ignore = frozenset(names or [IGNORE_ALL])
             continue
         any_directive = _ANY_DIRECTIVE.match(line)
+        markup = None if any_directive else _EXPLICIT_MARKUP.match(line)
+        if markup:
+            # A comment (or target, footnote, substitution): Sphinx renders
+            # none of its indented body, even directives written there. An
+            # empty ".." followed by a blank line is an empty comment, and
+            # the indented text after it is not part of it.
+            pending_ignore = frozenset()
+            empty = not line[markup.end() :].strip()
+            if not (empty and (idx + 1 >= len(lines) or not lines[idx + 1].strip())):
+                literal_indent = len(markup["indent"].expandtabs())
+            continue
         if any_directive:
             column = len(any_directive["indent"].expandtabs())
             arguments_end = idx + 1

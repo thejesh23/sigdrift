@@ -10,6 +10,7 @@ that text into a list of :class:`DocParam` with the kind each parameter has
 from __future__ import annotations
 
 import enum
+import re
 from dataclasses import dataclass
 
 
@@ -41,14 +42,15 @@ class ParseError(ValueError):
 def _in_lambda_params(default: str) -> bool:
     """True inside ``lambda a, b`` before its ``:``, where commas aren't separators."""
     default = default.lstrip()
-    return default.startswith("lambda") and ":" not in default
+    return re.match(r"lambda\b", default) is not None and ":" not in default
 
 
 def _split_params(text: str) -> list[tuple[str, bool]]:
     """Split on top-level commas; return (raw param, inside brackets) pairs.
 
     A ``[`` is a bracket-notation marker unless it starts or sits inside a
-    default value (``x=[]``, ``x=[1, 2]``).
+    default value (``x=[]``, ``x=[1, 2]``) or an annotation
+    (``x: dict[str, int]``); ``a: int[, b]`` is still the old notation.
     """
     out: list[tuple[str, bool]] = []
     cur: list[str] = []
@@ -56,30 +58,40 @@ def _split_params(text: str) -> list[tuple[str, bool]]:
     level = 0  # bracket-notation nesting
     depth = 0  # nesting inside a default value
     quote: str | None = None
+    escaped = False  # the previous character in a string was a backslash
     in_default = False
+    in_annotation = False
     default_text: list[str] = []
 
     def flush() -> None:
-        nonlocal cur, cur_bracketed, in_default, default_text
+        nonlocal cur, cur_bracketed, in_default, in_annotation, default_text
         raw = "".join(cur).strip()
         if raw:
             out.append((raw, bool(cur_bracketed)))
-        cur, cur_bracketed, in_default, default_text = [], None, False, []
+        cur, cur_bracketed, in_default, in_annotation, default_text = [], None, False, False, []
 
     for i, ch in enumerate(text):
         if quote:
             cur.append(ch)
             if in_default:
                 default_text.append(ch)
-            if ch == quote and text[i - 1] != "\\":
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == quote:
                 quote = None
             continue
         if ch in "'\"":
             quote = ch
         elif in_default and ch in "([{" and (depth or ch != "[" or not "".join(default_text).strip()):
             depth += 1
-        elif in_default and ch in ")]}" and depth:
+        elif in_annotation and ch in "([{" and (depth or ch != "[" or not text[i + 1 :].lstrip().startswith(",")):
+            depth += 1
+        elif (in_default or in_annotation) and ch in ")]}" and depth:
             depth -= 1
+        elif ch == ":" and not depth and not in_default and not in_annotation:
+            in_annotation = True
         elif ch == "[":
             level += 1
             continue
@@ -91,6 +103,7 @@ def _split_params(text: str) -> list[tuple[str, bool]]:
             continue
         elif ch == "=" and not depth and not in_default:
             in_default = True
+            in_annotation = False
             cur.append(ch)
             continue
 
@@ -113,6 +126,8 @@ def parse_params(text: str) -> list[DocParam]:
     params: list[DocParam] = []
     keyword_only = False
     for raw, bracketed in _split_params(text):
+        # RST source often escapes stars: ``\*args``, ``\*\*kwargs``.
+        raw = raw.replace("\\*", "*")
         if raw in ("...", "…"):
             continue
         if raw == "/":
