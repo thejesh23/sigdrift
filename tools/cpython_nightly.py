@@ -42,17 +42,29 @@ def link(finding: dict, sha: str) -> str:
 
 #: Rows per table, so the summary fits in an issue (65,536 characters).
 MAX_ROWS = 100
+#: GitHub's limit for an issue body is 65,536 characters.
+MAX_CHARS = 65_000
 
 
 def table(findings: list[dict], sha: str) -> list[str]:
-    rows = ["| Where | Code | Name | Parameter | Message |", "|---|---|---|---|---|"]
-    ordered = sorted(findings, key=lambda f: (f["path"], f["line"], f["code"]))
-    for f in ordered[:MAX_ROWS]:
-        message = f["message"].replace("|", "\\|")
-        rows.append(f"| {link(f, sha)} | {f['code']} | `{f['name']}` | `{f['param']}` | {message} |")
-    if len(ordered) > MAX_ROWS:
-        rows += ["", f"...and {len(ordered) - MAX_ROWS} more, in `latest.json` on the `nightly-data` branch."]
-    return rows
+    """Findings as Markdown tables: the default codes in full (they are what
+    an issue is opened for), then SD002, cut at MAX_ROWS rows."""
+    out: list[str] = []
+    default = [f for f in findings if f["code"] in DEFAULT_CODES]
+    optional = [f for f in findings if f["code"] not in DEFAULT_CODES]
+    for label, group, limit in (("Default codes", default, None), ("SD002 (opt-in)", optional, MAX_ROWS)):
+        if not group:
+            continue
+        ordered = sorted(group, key=lambda f: (f["path"], f["line"], f["code"]))
+        shown = ordered if limit is None else ordered[:limit]
+        out += [f"#### {label}: {len(ordered)}", "", "| Where | Code | Name | Parameter | Message |", "|---|---|---|---|---|"]
+        for f in shown:
+            message = f["message"].replace("|", "\\|")
+            out.append(f"| {link(f, sha)} | {f['code']} | `{f['name']}` | `{f['param']}` | {message} |")
+        if len(ordered) > len(shown):
+            out += ["", f"...and {len(ordered) - len(shown)} more, in `latest.json` on the `nightly-data` branch."]
+        out.append("")
+    return out
 
 
 def main() -> None:
@@ -124,7 +136,13 @@ def main() -> None:
             lines += ["", "### New", "", *table(new, sha)]
         if gone:
             lines += ["", "### Gone (fixed, or the docs or code moved)", "", *table(gone, previous["cpython"])]
-    args.summary.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    text = "\n".join(lines) + "\n"
+    if len(text) > MAX_CHARS:
+        # Too long for an issue body: cut at a row and say where the rest is.
+        text = text[: text.rfind("\n", 0, MAX_CHARS - 200)] + (
+            "\n\n...cut to fit an issue; every finding is in `latest.json` on the `nightly-data` branch.\n"
+        )
+    args.summary.write_text(text, encoding="utf-8")
 
     title = f"CPython main: {len(new_default)} new sigdrift finding(s) on {args.date}"
     print(f"{args.date}: {len(findings)} findings, {len(new)} new ({len(new_default)} in default codes), {len(gone)} gone")

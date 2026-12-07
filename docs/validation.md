@@ -75,6 +75,10 @@ any false alarm sigdrift raises on new text
 - A finding new since the night before, in the default codes, opens an issue
   labelled `cpython-nightly`. Each issue is closed with a note saying whether
   it was real drift (and the fix) or a false alarm (and the sigdrift fix).
+- The build and the run, which execute code from CPython `main`, have a
+  read-only token. A second job reads only their JSON output, opens the issue
+  and then saves the record, so findings are never recorded without being
+  reported. Only runs of `main` write anything.
 
 ## Two readers: Sphinx and sigdrift's parsers
 
