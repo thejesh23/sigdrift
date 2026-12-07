@@ -109,9 +109,17 @@ def main() -> None:
 
     aliases = dict(a.split("=", 1) for a in args.alias)
     sigs = [s for f in iter_doc_files([args.docs]) for s in parse_doc(f)]
+    # Signatures given the default module: their dotted names may be complete.
+    defaulted: set[int] = set()
     if args.default_module:
         from dataclasses import replace
-        sigs = [replace(s, module=args.default_module) if s.module is None else s for s in sigs]
+        with_module = []
+        for s in sigs:
+            if s.module is None:
+                s = replace(s, module=args.default_module)
+                defaulted.add(id(s))
+            with_module.append(s)
+        sigs = with_module
 
     result: dict = {"project": args.name, "parsed": len(sigs)}
 
@@ -143,7 +151,7 @@ def main() -> None:
         if not cands:
             continue
         try:
-            obj, parent, attr = resolver.resolve(sig)
+            obj, parent, attr = resolver.resolve(sig, absolute=id(sig) in defaulted)
         except _Unresolved:
             continue
         real = real_signature(obj, parent, attr, sig.directive)

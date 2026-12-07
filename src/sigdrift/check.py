@@ -19,6 +19,15 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .params import DocParam, Kind, ParseError, parse_params
+
+try:  # Python 3.14+: annotations are evaluated lazily, and may fail to evaluate.
+    from annotationlib import Format as _Format
+except ImportError:  # pragma: no cover - Python < 3.14
+    _SIGNATURE_OPTIONS: dict[str, object] = {}
+else:
+    # Annotations never matter here, and evaluating one that names a
+    # TYPE_CHECKING-only import raises NameError: keep them as references.
+    _SIGNATURE_OPTIONS = {"annotation_format": _Format.FORWARDREF}
 from .rst import IGNORE_ALL, DocField, DocSignature
 
 #: Modules whose import has visible side effects.
@@ -134,16 +143,26 @@ class Resolver:
             return obj, parent, parts[-1]
         raise _Unresolved(dotted)
 
-    def resolve(self, sig: DocSignature) -> tuple[object, object | None, str]:
-        candidates = []
+    def resolve(
+        self, sig: DocSignature, *, absolute: bool = False
+    ) -> tuple[object, object | None, str]:
+        """Find the documented object. ``absolute``: the module is only a
+        default (``default-module``), so a dotted name may also be complete."""
         if sig.module:
-            # If the documented module itself will not import (platform-only,
-            # missing C extension), falling back to builtins would compare
-            # e.g. lzma.open with builtins.open.
-            if self._import(sig.module) is None:
+            # The documented module decides: a name it lacks is unresolved.
+            # Falling back to the bare name or to builtins would compare
+            # e.g. json.open with builtins.open, or never report a removed
+            # function. If the module itself will not import (platform-only,
+            # missing C extension), the name is unresolved too, unless an
+            # alias maps it somewhere importable.
+            dotted = f"{sig.module}.{sig.qualname}"
+            if self._alias(dotted) == dotted and self._import(sig.module) is None:
                 raise _Unresolved(sig.fullname)
-            candidates.append(f"{sig.module}.{sig.qualname}")
-        candidates += [sig.qualname, f"builtins.{sig.qualname}"]
+            candidates = [dotted]
+            if absolute and "." in sig.qualname:
+                candidates.append(sig.qualname)
+        else:
+            candidates = [sig.qualname, f"builtins.{sig.qualname}"]
         for dotted in candidates:
             try:
                 found = self._walk(self._alias(dotted))
@@ -197,11 +216,11 @@ def _binding_signature(obj: object) -> inspect.Signature:
     Only a wrapper that takes ``**kwargs`` passes keywords on, and then the
     wrapped signature is the one that decides.
     """
-    sig = inspect.signature(obj)
+    sig = inspect.signature(obj, **_SIGNATURE_OPTIONS)
     if not hasattr(obj, "__wrapped__"):
         return sig
     try:
-        raw = inspect.signature(obj, follow_wrapped=False)
+        raw = inspect.signature(obj, follow_wrapped=False, **_SIGNATURE_OPTIONS)
     except (TypeError, ValueError):
         return sig
     if any(p.kind is p.VAR_KEYWORD for p in raw.parameters.values()):
@@ -346,12 +365,36 @@ def _classify(
     return RENAMED, f"'{param.name}' is not accepted as a keyword; the real name is '{other.name}'", other.name
 
 
-def _lists_base_classes(obj: object, doc_params: list[DocParam]) -> bool:
-    """``.. class:: Transport(ReadTransport, WriteTransport)`` names bases, not arguments."""
-    if not isinstance(obj, type):
+def _lists_base_classes(obj: object, doc_params: list[DocParam], text: str | None) -> bool:
+    """``.. class:: Transport(ReadTransport, WriteTransport)`` names bases, not arguments.
+
+    Only when every documented name is a base class, written bare: ``str(object)``
+    and ``ast.MatchAs(pattern, name)`` document arguments that happen to share
+    a base's name (every class has ``object`` among its bases).
+    """
+    if not isinstance(obj, type) or not doc_params or text is None:
         return False
-    bases = {cls.__name__ for cls in obj.__mro__[1:]}
-    return any(p.name in bases for p in doc_params)
+    bases = {cls.__name__ for cls in obj.__mro__[1:-1]}  # all but object
+    if any(ch in text for ch in "=:*/["):
+        return False
+    return all(p.kind is Kind.POSITIONAL_OR_KEYWORD and p.name in bases for p in doc_params)
+
+
+def _binds_as_keyword(real: inspect.Signature, name: str) -> bool:
+    """Whether ``f(name=...)`` binds: ``bind_partial``, with one correction.
+
+    Since Python 3.12, ``bind_partial`` accepts a keyword that names a
+    positional-only parameter (``f(a, key, /)`` with ``key=``), though a real
+    call raises TypeError. Such a keyword only binds through ``**kwargs``.
+    """
+    same = real.parameters.get(name)
+    if same is not None and same.kind is same.POSITIONAL_ONLY:
+        return any(p.kind is p.VAR_KEYWORD for p in real.parameters.values())
+    try:
+        real.bind_partial(**{name: None})
+    except TypeError:
+        return False
+    return True
 
 
 def _overload_params(sig: DocSignature) -> list[list[DocParam]] | None:
@@ -451,8 +494,10 @@ def check_signatures(
     report = Report()
     for sig in sigs:
         # Pages that never declare their module document `default_module`.
+        absolute = False
         if sig.module is None and default_module:
             sig = replace(sig, module=default_module)
+            absolute = True
         if IGNORE_ALL in sig.ignored or ignored(ignore, sig.fullname):
             continue
         check_fields = FIELD in select and bool(sig.fields)
@@ -484,14 +529,14 @@ def check_signatures(
                     add(f.line, FIELD, f.name, message, suggestion)
 
         try:
-            obj, parent, attr = resolver.resolve(sig)
+            obj, parent, attr = resolver.resolve(sig, absolute=absolute)
         except _Unresolved:
             report.unresolved.append(sig)
             add_fields(None, False)
             continue
         if resolver.last_via_builtins:
             report.via_builtins.append(sig)
-        if _lists_base_classes(obj, doc_params):
+        if _lists_base_classes(obj, doc_params, sig.params):
             continue
         real = real_signature(obj, parent, attr, sig.directive)
         if real is None:
@@ -500,12 +545,10 @@ def check_signatures(
             continue
         report.checked += 1
         for param in candidates:
-            try:
-                real.bind_partial(**{param.name: None})
-            except TypeError:
-                classified = _classify(doc_params, param, real)
-            else:
+            if _binds_as_keyword(real, param.name):
                 classified = _swallowed_by_var_keyword(doc_params, param, real)
+            else:
+                classified = _classify(doc_params, param, real)
             if classified is not None:
                 code, message, suggestion = classified
                 add(sig.line, code, param.name, message, suggestion)

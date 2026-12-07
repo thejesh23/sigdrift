@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import pytest
@@ -390,3 +391,45 @@ def test_wrapper_with_its_own_parameters_decides():
 def test_passthrough_wrapper_is_checked_against_the_wrapped_function():
     assert findings(sig("passed", "value, *, fmt=None")) == []
     assert findings(sig("passed", "data, *, fmt=None")) == [("SD001", "data", "value")]
+
+
+def test_a_name_the_module_lacks_is_unresolved():
+    # Not compared with builtins.open or builtins.print: the module decides.
+    report = check_signatures([sig("open", "path, mode"), sig("print", "message")])
+    assert report.findings == [] and report.checked == 0
+    assert [s.qualname for s in report.unresolved] == ["open", "print"]
+    assert report.via_builtins == []
+
+
+def test_default_module_does_not_fall_back_to_builtins():
+    report = check_signatures([sig("print", "message", module=None)], default_module="sample_pkg")
+    assert report.checked == 0 and len(report.unresolved) == 1
+
+
+def test_alias_applies_even_when_the_documented_module_does_not_import():
+    report = check_signatures(
+        [sig("loads", "data", module="old_name_that_does_not_import")],
+        resolver=Resolver(aliases={"old_name_that_does_not_import": "sample_pkg"}),
+    )
+    assert [f.suggestion for f in report.findings] == ["value"]
+
+
+def test_an_argument_named_like_a_base_class_is_checked():
+    # Every class has `object` among its bases: str(object) documents an argument.
+    assert findings(sig("Wrapper", "object, extra=None", directive="class")) == []
+    assert findings(sig("Wrapper", "object, wrong=None", directive="class")) == [("SD001", "wrong", "extra")]
+    # Bases are only bases when every documented name is one.
+    assert findings(sig("Gadget", "Widget, colour", directive="class")) == [("SD001", "Widget", "size")]
+
+
+def test_positional_only_after_the_first_is_not_a_keyword():
+    # bind_partial(key=...) succeeds on Python 3.12+; a real call raises TypeError.
+    assert findings(sig("two_positional", "data, key")) == [("SD002", "data", None), ("SD002", "key", None)]
+    assert findings(sig("two_positional", "data, *, key")) == [("SD002", "data", None), ("SD002", "key", None)]
+    assert findings(sig("two_positional", "data, key, /")) == []
+
+
+@pytest.mark.skipif(sys.version_info < (3, 14), reason="lazy annotations are Python 3.14+")
+def test_annotations_that_cannot_be_evaluated_do_not_hide_the_signature():
+    report = check_signatures([sig("convert", "value, *, places=2", module="sample_pkg.lazy_annotations")])
+    assert [(f.code, f.param, f.suggestion) for f in report.findings] == [("SD001", "value", "amount")]
