@@ -40,7 +40,7 @@ S docs/multidict.rst:440 multidict.MultiDictProxy.items -
 S docs/multidict.rst:446 multidict.MultiDictProxy.values -
 S docs/multidict.rst:455 multidict.CIMultiDictProxy no-signature
 S docs/multidict.rst:471 multidict.getversion -
-S docs/multidict.rst:551 multidict.istr -
+S docs/multidict.rst:551 multidict.istr no-signature
 S docs/multidict.rst:552 multidict.istr no-signature
 F docs/multidict.rst:471 SD002 multidict.getversion mdict | 'mdict' is positional-only (real name 'object'), but the docs do not mark it with '/'
 N signatures 44
@@ -48,6 +48,6 @@ N fields 0
 N checked 1
 N findings 1
 N unresolved 4
-N no-signature 18
+N no-signature 19
 N unparsable 0
 N builtins 0
