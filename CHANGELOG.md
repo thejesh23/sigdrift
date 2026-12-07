@@ -33,6 +33,29 @@ The command line reads more like Sphinx:
   directives read from indented code blocks, and `{eval-rst}` blocks start in
   the enclosing class and pass on the module they set.
 
+Safer in CI:
+
+- Exit status 2 when nothing could be checked because no documented name
+  could be imported (it was 0), and for unreadable files or a baseline that
+  can't be written (they were tracebacks with status 1). Status 3 means
+  sigdrift itself failed.
+- `-v` says why each name is unresolved (the import error, or what the
+  module lacks); signatures whose text is broken are counted as unparsable
+  and listed.
+- What a module prints while imported goes to stderr, so it can't break
+  `--format json`. Ctrl-C during a slow import stops the run.
+- Baselines: a run with `--select` neither calls other codes' entries stale
+  nor drops them with `--update-baseline`.
+- Configuration: the nearest `pyproject.toml` with `[tool.sigdrift]` is found
+  from subfolders; `paths` are relative to it, like `baseline`; value types
+  are checked; codes may be lowercase.
+- Sphinx extension: a mistyped `sigdrift_reader` or unknown code is a
+  warning, and the build ends with how many signatures were checked, warning
+  if no documented name could be imported.
+- `--format github` escapes file names; a file given twice is checked once;
+  the longest matching alias wins; ignore comments may give a reason after
+  `--` or `#`.
+
 ## 0.9.1 (2026-12-06)
 
 The command line now reads every corpus project as Sphinx does, except

@@ -24,10 +24,10 @@ from pathlib import Path
 from .rst import (
     CALLABLE_DIRECTIVES,
     CLASS_DIRECTIVES,
-    IGNORE_ALL,
     DocField,
     DocSignature,
     _split_signature,
+    ignored_names,
     parse_field,
     parse_rst_fragment,
 )
@@ -163,8 +163,7 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
 
         ignore = _IGNORE.match(line)
         if ignore:
-            names = [n for n in re.split(r"[\s,]+", ignore["params"]) if n]
-            pending_ignore = frozenset(names or [IGNORE_ALL])
+            pending_ignore = ignored_names(ignore["params"])
             continue
 
         fence = _FENCE.match(line)

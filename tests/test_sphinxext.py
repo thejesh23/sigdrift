@@ -134,3 +134,17 @@ def test_default_module_setting(tmp_path):
     page = "Sample\n======\n\n.. function:: loads(data, *, fmt=None)\n"
     _, warnings = build(tmp_path, 'sigdrift_default_module = "sample_pkg"\n', files={"index.rst": page})
     assert "SD001 sample_pkg.loads" in warnings
+
+
+def test_mistyped_settings_warn_instead_of_checking_nothing(tmp_path):
+    _, warnings = build(tmp_path, 'sigdrift_reader = "sources"\nsigdrift_select = ["sd001", "SD009"]\n')
+    assert "sigdrift_reader must be one of" in warnings
+    assert "unknown code(s) SD009" in warnings
+    # Lowercase codes still work, and the default reader is used.
+    assert "SD001 sample_pkg.loads" in warnings
+
+
+def test_nothing_importable_is_a_warning(tmp_path):
+    page = "Sample\n======\n\n.. module:: sample_pkg.broken\n\n.. function:: loads(data)\n"
+    _, warnings = build(tmp_path, files={"index.rst": page})
+    assert "none of the 1 documented name(s) could be imported" in warnings

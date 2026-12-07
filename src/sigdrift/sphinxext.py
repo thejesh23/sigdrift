@@ -30,11 +30,38 @@ from sphinx.util import logging
 
 from . import __version__
 from .baseline import BaselineError, Key, key, load_baseline
-from .check import DEFAULT_CODES, DEFAULT_SKIP_MODULES, Resolver, check_signatures
+from .check import ALL_CODES, DEFAULT_CODES, DEFAULT_SKIP_MODULES, Resolver, check_signatures
 from .doctree import capture, take_signatures
 from .sources import parse_doc
 
 logger = logging.getLogger(__name__)
+
+READERS = ("doctree", "source")
+#: Per document: (checked, unresolved, without a signature), kept in the
+#: environment so incremental and parallel builds still add up.
+COUNTS_ATTR = "sigdrift_counts"
+
+
+def _check_config(app: Sphinx, config: Any) -> None:
+    """``config-inited``: settings that would otherwise silently check nothing."""
+    if config.sigdrift_reader not in READERS:
+        logger.warning(
+            "sigdrift_reader must be one of %s, not %r; using %r",
+            ", ".join(repr(r) for r in READERS), config.sigdrift_reader, READERS[0],
+            type="sigdrift", subtype="config",
+        )
+        config.sigdrift_reader = READERS[0]
+    select = config.sigdrift_select
+    if isinstance(select, str):
+        select = [c for c in select.replace(",", " ").split()]
+    select = [str(c).upper() for c in select]
+    unknown = [c for c in select if c not in ALL_CODES]
+    if unknown:
+        logger.warning(
+            "sigdrift_select: unknown code(s) %s (known: %s)",
+            ", ".join(unknown), ", ".join(ALL_CODES), type="sigdrift", subtype="config",
+        )
+    config.sigdrift_select = [c for c in select if c in ALL_CODES]
 
 
 def _resolver(app: Sphinx) -> Resolver:
@@ -63,8 +90,17 @@ def _baseline(app: Sphinx) -> set[Key]:
     return cached
 
 
+def _counts(env: Any) -> dict[str, tuple[int, int, int]]:
+    counts = getattr(env, COUNTS_ATTR, None)
+    if counts is None:
+        counts = {}
+        setattr(env, COUNTS_ATTR, counts)
+    return counts
+
+
 def _report(app: Sphinx, docname: str, sigs: list) -> None:
     if not sigs:
+        _counts(app.env).pop(docname, None)
         return
     report = check_signatures(
         sigs,
@@ -74,6 +110,7 @@ def _report(app: Sphinx, docname: str, sigs: list) -> None:
         resolver=_resolver(app),
         default_module=app.config.sigdrift_default_module or None,
     )
+    _counts(app.env)[docname] = (report.checked, len(report.unresolved), len(report.no_signature))
     accepted = _baseline(app)
     doc_path = Path(app.env.doc2path(docname)).resolve()
     for finding in report.findings:
@@ -115,6 +152,41 @@ def _on_source_read(app: Sphinx, docname: str, source: list[str]) -> None:
     _report(app, docname, parse_doc(path, source[0], filetype))
 
 
+def _purge(app: Sphinx, env: Any, docname: str) -> None:
+    _counts(env).pop(docname, None)
+
+
+def _merge(app: Sphinx, env: Any, docnames: Any, other: Any) -> None:
+    """Parallel reads: bring each worker's counts into the main environment."""
+    theirs = _counts(other)
+    mine = _counts(env)
+    for docname in docnames:
+        if docname in theirs:
+            mine[docname] = theirs[docname]
+
+
+def _summarize(app: Sphinx, exception: BaseException | None) -> None:
+    """``build-finished``: how much was checked, and a warning if nothing was."""
+    if exception is not None:
+        return
+    counts = list(_counts(app.env).values())
+    if not counts:
+        return
+    checked = sum(c[0] for c in counts)
+    unresolved = sum(c[1] for c in counts)
+    no_signature = sum(c[2] for c in counts)
+    logger.info(
+        "sigdrift: %d checked signature(s); %d unresolved, %d without a signature",
+        checked, unresolved, no_signature,
+    )
+    if checked == 0 and unresolved:
+        logger.warning(
+            "sigdrift: none of the %d documented name(s) could be imported, so nothing was "
+            "checked; is the documented package installed in the Python running Sphinx?",
+            unresolved, type="sigdrift", subtype="unresolved",
+        )
+
+
 def setup(app: Sphinx) -> dict[str, Any]:
     app.add_config_value("sigdrift_select", list(DEFAULT_CODES), "env", list)
     app.add_config_value("sigdrift_ignore", [], "env", list)
@@ -124,6 +196,10 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.add_config_value("sigdrift_baseline", "", "env", str)
     app.add_config_value("sigdrift_default_module", "", "env", str)
     app.add_config_value("sigdrift_reader", "doctree", "env", str)
+    app.connect("config-inited", _check_config)
+    app.connect("env-purge-doc", _purge)
+    app.connect("env-merge-info", _merge)
+    app.connect("build-finished", _summarize)
     app.connect("object-description-transform", capture)
     app.connect("doctree-read", _on_doctree_read)
     app.connect("source-read", _on_source_read)
