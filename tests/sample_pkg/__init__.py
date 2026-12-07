@@ -149,3 +149,42 @@ class Wrapper:
 
     def __init__(self, object, extra=None):  # noqa: A002
         pass
+
+
+class Holder:
+    def static_like(x):  # noqa: N805 - a plain function in a class body
+        pass
+
+    def method(self, x):
+        pass
+
+
+def register(klass, func):
+    pass
+
+
+def _keywords_wrapper(fn):
+    @functools.wraps(fn)
+    def wrapped(lhs, rhs, name="", flags=(), **kw):
+        return fn(lhs, rhs, name=name, **kw)
+
+    return wrapped
+
+
+@_keywords_wrapper
+def binop_kw(lhs, rhs, name=""):
+    """The wrapper names flags= itself and passes other keywords on."""
+
+
+def _init_wrapper(fn):
+    @functools.wraps(fn)
+    def wrapper(self, name, flags=0):
+        return fn(self, name)
+
+    return wrapper
+
+
+class Builder:
+    @_init_wrapper
+    def __init__(self, name):
+        pass

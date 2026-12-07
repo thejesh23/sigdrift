@@ -217,8 +217,8 @@ def _is_unbound_method(
 
 #: Directives that present a callable as a plain function. A function defined
 #: in a class body without ``self`` (numba's ``cuda.shared.array``) is called
-#: on the class, so its first parameter is a real one.
-FUNCTION_DIRECTIVES = frozenset({"function", "coroutinefunction", "awaitablefunction"})
+#: on the class, so its first parameter is a real one; so is a static method's.
+FUNCTION_DIRECTIVES = frozenset({"function", "coroutinefunction", "awaitablefunction", "staticmethod"})
 
 
 def _binding_signature(obj: object) -> inspect.Signature:
@@ -232,6 +232,12 @@ def _binding_signature(obj: object) -> inspect.Signature:
     Only a wrapper that takes ``**kwargs`` passes keywords on, and then the
     wrapped signature is the one that decides.
     """
+    if isinstance(obj, type):
+        init = _wrapped_init(obj)
+        if init is not None:
+            # A class whose __init__ is wrapped: the same rule, on __init__.
+            params = list(_binding_signature(init).parameters.values())[1:]  # self
+            return inspect.Signature(params)
     sig = inspect.signature(obj, **_SIGNATURE_OPTIONS)
     if not hasattr(obj, "__wrapped__"):
         return sig
@@ -239,14 +245,48 @@ def _binding_signature(obj: object) -> inspect.Signature:
         raw = inspect.signature(obj, follow_wrapped=False, **_SIGNATURE_OPTIONS)
     except (TypeError, ValueError):
         return sig
-    if any(p.kind is p.VAR_KEYWORD for p in raw.parameters.values()):
+    if not any(p.kind is p.VAR_KEYWORD for p in raw.parameters.values()):
+        return raw
+    # The wrapper passes other keywords on, but its own named parameters
+    # are keywords too (``wrapped(self, lhs, rhs, flags=(), **kw)``).
+    return _with_wrapper_keywords(sig, raw)
+
+
+def _wrapped_init(cls: type) -> object | None:
+    """``cls.__init__`` if it is a decorated function and decides the call:
+    no custom ``__new__`` or metaclass ``__call__`` in the way."""
+    if type(cls).__call__ is not type.__call__ or cls.__new__ is not object.__new__:
+        return None
+    init = inspect.getattr_static(cls, "__init__", None)
+    return init if inspect.isfunction(init) and hasattr(init, "__wrapped__") else None
+
+
+def _with_wrapper_keywords(sig: inspect.Signature, raw: inspect.Signature) -> inspect.Signature:
+    """``sig`` plus the wrapper's own named parameters it lacks, as keyword-only."""
+    params = list(sig.parameters.values())
+    extra = [
+        p.replace(kind=p.KEYWORD_ONLY)
+        for p in raw.parameters.values()
+        if p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY) and p.name not in sig.parameters
+    ]
+    if not extra:
         return sig
-    return raw
+    var_keyword = [p for p in params if p.kind is p.VAR_KEYWORD]
+    rest = [p for p in params if p.kind is not p.VAR_KEYWORD]
+    return sig.replace(parameters=[*rest, *extra, *var_keyword])
 
 
 def real_signature(
     obj: object, parent: object | None, attr: str, directive: str | None = None
 ) -> inspect.Signature | None:
+    return _real_signature(obj, parent, attr, directive)[0]
+
+
+def _real_signature(
+    obj: object, parent: object | None, attr: str, directive: str | None = None
+) -> tuple[inspect.Signature | None, bool]:
+    """The signature a call binds against, and whether the callable's receiver
+    (``self``/``cls``) is implicit: dropped here, already bound, or a class."""
     try:
         sig = _binding_signature(obj)
     except Exception:  # noqa: BLE001
@@ -254,16 +294,18 @@ def real_signature(
         # inspect failing on the object, e.g. on Linux, select.epoll.register's
         # default `select.EPOLLIN | ...` evaluates `select` as the function
         # select.select and raises AttributeError. Either way: no signature.
-        return None
+        return None, False
     params = list(sig.parameters.values())
     if (
         params
-        and directive not in FUNCTION_DIRECTIVES
+        # A plain-function directive keeps the first parameter (numba's
+        # cuda.shared.array), unless it is an instance method's `self`.
+        and (directive not in FUNCTION_DIRECTIVES or params[0].name == "self")
         and _is_unbound_method(obj, parent, attr, params[0])
         and params[0].kind in (params[0].POSITIONAL_ONLY, params[0].POSITIONAL_OR_KEYWORD)
     ):
-        sig = sig.replace(parameters=params[1:])
-    return sig
+        return sig.replace(parameters=params[1:]), True
+    return sig, inspect.ismethod(obj) or isinstance(obj, type)
 
 
 def _counterpart(
@@ -274,11 +316,17 @@ def _counterpart(
         p for p in real.parameters.values() if p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)
     ]
     plain = [p for p in doc_params if p.kind not in (Kind.VAR_POSITIONAL, Kind.VAR_KEYWORD)]
+    documented = {p.name for p in doc_params}
     if param.kind is Kind.POSITIONAL_OR_KEYWORD and param in plain:
         index = plain.index(param)
-        if index < len(real_params) and real_params[index].kind is not inspect.Parameter.KEYWORD_ONLY:
+        if (
+            index < len(real_params)
+            and real_params[index].kind is not inspect.Parameter.KEYWORD_ONLY
+            # Already documented under its own name: the docs added a
+            # parameter rather than renamed this one.
+            and real_params[index].name not in documented
+        ):
             return real_params[index]
-    documented = {p.name for p in doc_params}
     keywordable = {
         p.name: p
         for p in real_params
@@ -528,8 +576,12 @@ def check_signatures(
                 report.unparsable.append(sig)
                 continue
         # Some docs spell out the receiver: ``.. method:: EnumType.__len__(cls)``.
-        if doc_params and doc_params[0].name in ("self", "cls"):
+        # Under a plain-function directive, `cls` may be a real parameter: that
+        # waits for the code (below).
+        spelled_receiver = bool(doc_params) and doc_params[0].name in ("self", "cls")
+        if spelled_receiver and sig.directive not in FUNCTION_DIRECTIVES:
             doc_params = doc_params[1:]
+            spelled_receiver = False
         candidates = [
             p for p in doc_params if p.keyword_passable and (include_brackets or not p.bracketed)
         ]
@@ -558,7 +610,12 @@ def check_signatures(
             report.via_builtins.append(sig)
         if _lists_base_classes(obj, doc_params, sig.params):
             continue
-        real = real_signature(obj, parent, attr, sig.directive)
+        real, implicit_receiver = _real_signature(obj, parent, attr, sig.directive)
+        if spelled_receiver and implicit_receiver:
+            doc_params = doc_params[1:]
+            candidates = [
+                p for p in doc_params if p.keyword_passable and (include_brackets or not p.bracketed)
+            ]
         if real is None:
             report.no_signature.append(sig)
             add_fields(None, True)
