@@ -90,7 +90,7 @@ extensions = [..., "sigdrift.sphinxext"]
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v0.9.1
+    rev: v0.10.0
     hooks:
       - id: sigdrift
         args: [docs/]
