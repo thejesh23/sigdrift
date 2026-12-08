@@ -3,6 +3,11 @@ name: CPython nightly
 # Every night: build CPython main, run sigdrift on its docs with that build,
 # and record the result on the `nightly-data` branch. New findings in the
 # default codes open an issue here. See tools/cpython_nightly.py.
+#
+# Two jobs, so that the code from CPython main (its build scripts, configure,
+# make, and every documented module, imported by sigdrift) never runs with a
+# token that can write: `run` is read-only and keeps no credentials; `record`
+# only reads its JSON output.
 
 on:
   schedule:
@@ -10,14 +15,13 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write  # push the record to the nightly-data branch
-  issues: write    # report new findings
+  contents: read
 
 concurrency:
   group: cpython-nightly
 
 jobs:
-  nightly:
+  run:
     # As CPython's own doctest job, which builds CPython: its build
     # dependencies (libmpdec-dev) need Ubuntu 26.04.
     runs-on: ubuntu-26.04
@@ -25,14 +29,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: sigdrift
+          persist-credentials: false
       - uses: actions/checkout@v7
         with:
           repository: python/cpython
           path: cpython
-      - uses: actions/checkout@v7
-        with:
-          ref: nightly-data
-          path: data
+          persist-credentials: false
 
       - name: Build CPython
         working-directory: cpython
@@ -45,25 +47,66 @@ jobs:
       - name: Run sigdrift with the new build
         working-directory: cpython
         run: |
-          # Exit status 1 means findings, but a crash exits with 1 too, so
-          # check that the output is complete JSON instead.
+          # Exit status 1 means findings, so check that the output is complete
+          # JSON instead (a crash exits with 3 and prints no JSON).
           PYTHONPATH="$GITHUB_WORKSPACE/sigdrift/src" ./python -m sigdrift Doc \
             --format json --select SD001,SD002,SD003,SD004 \
             --alias asyncio.loop=asyncio.SelectorEventLoop \
             > "$GITHUB_WORKSPACE/today.json" || true
           python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$GITHUB_WORKSPACE/today.json"
+          git rev-parse HEAD > "$GITHUB_WORKSPACE/cpython.sha"
+          git -C "$GITHUB_WORKSPACE/sigdrift" rev-parse HEAD > "$GITHUB_WORKSPACE/sigdrift.sha"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nightly
+          path: |
+            today.json
+            cpython.sha
+            sigdrift.sha
+
+  record:
+    needs: run
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # push the record to the nightly-data branch
+      issues: write    # report new findings
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: sigdrift
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: nightly-data
+          path: data
+      - uses: actions/download-artifact@v8
+        with:
+          name: nightly
 
       - name: Compare with the last run
         id: compare
         run: |
           python3 sigdrift/tools/cpython_nightly.py today.json data \
             --date "$(date -u +%F)" \
-            --cpython-sha "$(git -C cpython rev-parse HEAD)" \
-            --sigdrift-sha "$(git -C sigdrift rev-parse HEAD)" \
+            --cpython-sha "$(cat cpython.sha)" \
+            --sigdrift-sha "$(cat sigdrift.sha)" \
             --summary summary.md
           cat summary.md >> "$GITHUB_STEP_SUMMARY"
 
+      # Only a run of main writes anything: a run from another branch (a
+      # manual test) must not become the baseline the next night compares with.
+      # The issue comes first: if it can't be opened, the record isn't saved,
+      # so the next run reports the same findings as new again.
+      - name: Open an issue for new findings
+        if: github.ref == 'refs/heads/main' && steps.compare.outputs.new != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ steps.compare.outputs.title }}
+        run: gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file summary.md --label cpython-nightly
+
       - name: Save the record
+        if: github.ref == 'refs/heads/main'
         working-directory: data
         run: |
           git config user.name "github-actions[bot]"
@@ -71,10 +114,3 @@ jobs:
           git add -A
           git commit -q -m "CPython nightly $(date -u +%F)"
           git push -q
-
-      - name: Open an issue for new findings
-        if: steps.compare.outputs.new != '0'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TITLE: ${{ steps.compare.outputs.title }}
-        run: gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file summary.md --label cpython-nightly

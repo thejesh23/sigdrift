@@ -31,7 +31,8 @@ jobs:
           path: |
             ~/golden-work
             ~/.local/share/uv/python
-          key: golden-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/corpus/corpus.toml') }}
+          # Anything that decides what is installed or cloned: the corpus, the harness, uv.
+          key: golden-${{ runner.os }}-${{ runner.arch }}-uv0.13.13-${{ hashFiles('tools/corpus/corpus.toml', 'tools/golden.py') }}
       - run: python tools/golden.py ~/golden-work
       - if: failure()
         uses: actions/upload-artifact@v7

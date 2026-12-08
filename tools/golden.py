@@ -7,7 +7,9 @@
 
 The corpus (tools/corpus/corpus.toml) pins each project to a package version,
 installed from wheels into its own Python, and to the git tag of the same
-version for its docs. WORKDIR caches those installs and clones; reuse it.
+version for its docs, checked against the commit the tag pointed to when the
+golden file was made (a moved tag is an error, not a silent change). WORKDIR
+caches those installs and clones; reuse it.
 
 For each project, tools/corpus/snapshot.py writes every parsed signature, every
 finding (all codes) and the counts. The golden copies live in
@@ -53,9 +55,17 @@ def python_of(venv: Path) -> Path:
     return venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 
-def clone(repo: str, tag: str, dest: Path, sparse: str | None = None) -> None:
-    if dest.exists():
-        return
+def clone(repo: str, tag: str, dest: Path, commit: str, sparse: str | None = None) -> None:
+    if not dest.exists():
+        _clone(repo, tag, dest, sparse)
+    head = subprocess.run(
+        ["git", "-C", str(dest), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+    ).stdout.strip()
+    if head != commit:
+        sys.exit(f"{repo} tag {tag} is at {head}, not {commit} as in corpus.toml (moved tag?)")
+
+
+def _clone(repo: str, tag: str, dest: Path, sparse: str | None) -> None:
     tmp = dest.with_name(dest.name + ".tmp")
     shutil.rmtree(tmp, ignore_errors=True)
     args = ["git", "clone", "-q", "--depth", "1", "--branch", tag]
@@ -90,7 +100,8 @@ def venv_dir(base: Path, *pins: str) -> Path:
 
 def snapshot(venv: Path, docs: Path, out: Path, default_module: str | None) -> None:
     extra = ["--default-module", default_module] if default_module else []
-    env = {**os.environ, "PYGAME_HIDE_SUPPORT_PROMPT": "1", "PYTHONWARNINGS": "ignore"}
+    # (Warnings are silenced by snapshot.py itself: -I ignores PYTHONWARNINGS.)
+    env = {**os.environ, "PYGAME_HIDE_SUPPORT_PROMPT": "1"}
     # The docs folder as working directory: a few projects read files relative to it.
     run(python_of(venv), "-I", SNAPSHOT, SIGDRIFT_SRC, docs, out, *extra,
         env=env, cwd=docs, stdout=subprocess.DEVNULL)
@@ -105,6 +116,13 @@ def main() -> int:
     args = ap.parse_args()
 
     corpus = tomllib.loads(CORPUS.read_text(encoding="utf-8"))
+    names = {p["name"] for p in corpus["project"]} | {"cpython"}
+    unknown = sorted(set(args.only + args.skip) - names)
+    if unknown:
+        ap.error(f"not in the corpus: {', '.join(unknown)} (known: {', '.join(sorted(names))})")
+    orphans = sorted(f.stem for f in GOLDEN.glob("*.txt") if f.stem not in names)
+    if orphans:
+        ap.error(f"golden files with no project in corpus.toml: {', '.join(orphans)}")
     jobs = []  # (name, venv, docs, default_module)
     work = args.workdir.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -118,7 +136,7 @@ def main() -> int:
         venv = venv_dir(base, corpus["python"], project["package"], corpus["exclude-newer"])
         make_venv(venv, corpus["python"], [project["package"]], corpus["exclude-newer"])
         src = base / f"src-{project['tag']}"
-        clone(project["repo"], project["tag"], src)
+        clone(project["repo"], project["tag"], src, project["commit"])
         jobs.append((name, venv, src, project.get("default-module")))
     if (not args.only or "cpython" in args.only) and "cpython" not in args.skip:
         cp = corpus["cpython"]
@@ -128,7 +146,7 @@ def main() -> int:
         venv = venv_dir(base, cp["python"])
         make_venv(venv, cp["python"], [], corpus["exclude-newer"])
         src = base / f"src-{cp['tag']}"
-        clone("python/cpython", cp["tag"], src, sparse="Doc")
+        clone("python/cpython", cp["tag"], src, cp["commit"], sparse="Doc")
         jobs.append(("cpython", venv, src / "Doc", None))
 
     out_dir = work / "out"
