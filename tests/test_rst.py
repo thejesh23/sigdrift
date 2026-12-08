@@ -483,3 +483,9 @@ def test_options_belong_to_their_own_directive():
 def test_non_ascii_names_and_byte_order_mark():
     sigs = parse_rst(Path("x.rst"), "﻿.. module:: pkg\n\n.. function:: élan(a)\n")
     assert [(s.module, s.qualname) for s in sigs] == [("pkg", "élan")]
+
+
+def test_ignore_comment_may_give_a_reason():
+    text = ".. sigdrift: ignore data -- legacy name, kept\n.. function:: loads(data, legacy)\n"
+    (sig,) = parse_rst(Path("x.rst"), text)
+    assert sig.ignored == frozenset({"data"})

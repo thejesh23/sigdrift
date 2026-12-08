@@ -42,13 +42,18 @@ def load_baseline(path: Path) -> set[Key]:
         raise BaselineError(f"{path}: malformed entry ({exc})") from exc
 
 
-def write_baseline(path: Path, findings: Iterable[Finding]) -> int:
-    entries = sorted({key(f) for f in findings})
+def write_baseline(path: Path, findings: Iterable[Finding], keep: Iterable[Key] = ()) -> int:
+    """Write the findings as the baseline, plus ``keep``: entries of codes this
+    run did not check, which it has no reason to drop."""
+    entries = sorted({key(f) for f in findings} | set(keep))
     data = {
         "version": VERSION,
         "findings": [{"name": n, "param": p, "code": c} for n, p, c in entries],
     }
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    try:
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    except OSError as exc:
+        raise BaselineError(f"{path}: cannot write the baseline ({exc.strerror or exc})") from exc
     return len(entries)
 
 
@@ -61,9 +66,14 @@ class Split:
     stale: list[Key]
 
 
-def split(findings: Iterable[Finding], baseline: set[Key]) -> Split:
+def split(findings: Iterable[Finding], baseline: set[Key], codes: Iterable[str] | None = None) -> Split:
+    """Sort findings into new and baselined. Entries of ``codes`` (default:
+    all) that no finding matched are stale; entries of other codes were not
+    checked by this run, so they are never stale."""
     findings = list(findings)
     new = [f for f in findings if key(f) not in baseline]
     baselined = [f for f in findings if key(f) in baseline]
     seen = {key(f) for f in baselined}
-    return Split(new, baselined, sorted(baseline - seen))
+    checked = None if codes is None else set(codes)
+    stale = [k for k in baseline - seen if checked is None or k[2] in checked]
+    return Split(new, baselined, sorted(stale))

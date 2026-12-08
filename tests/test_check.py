@@ -440,3 +440,16 @@ def test_required_positional_only_name_in_kwargs_is_sd002():
     assert findings(sig("Case.pick", "key", directive="method")) == [("SD002", "key", None)]
     # Optional: the keyword lands in **kwargs and the call works.
     assert findings(sig("Case.options", "data", directive="method")) == []
+
+
+def test_ctrl_c_during_an_import_is_not_swallowed(tmp_path, monkeypatch):
+    (tmp_path / "interrupts_on_import.py").write_text("raise KeyboardInterrupt\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    with pytest.raises(KeyboardInterrupt):
+        check_signatures([sig("f", "x", module="interrupts_on_import")])
+
+
+def test_longest_alias_wins():
+    resolver = Resolver(aliases={"old": "nowhere", "old.loads": "sample_pkg.loads"})
+    report = check_signatures([sig("loads", "data", module="old")], resolver=resolver)
+    assert [f.suggestion for f in report.findings] == ["value"]

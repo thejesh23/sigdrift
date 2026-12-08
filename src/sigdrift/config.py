@@ -30,6 +30,7 @@ class Config:
     root: Path = field(default_factory=Path)
 
 
+#: Each key's type: list keys hold strings, ``aliases`` maps strings to strings.
 _KEYS = {
     "paths": list,
     "select": list,
@@ -40,29 +41,65 @@ _KEYS = {
     "baseline": str,
     "default-module": str,
 }
+_DESCRIBE = {list: "a list of strings", dict: "a table of strings", bool: "true or false", str: "a string"}
+
+
+def _read_table(path: Path) -> dict | None:
+    """``[tool.sigdrift]`` from ``path``, or None if it has no such table."""
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        raise ConfigError(f"{path}: {exc}") from exc
+    tool = data.get("tool", {})
+    if not isinstance(tool, dict) or "sigdrift" not in tool:
+        return None
+    if not isinstance(tool["sigdrift"], dict):
+        raise ConfigError(f"{path}: [tool.sigdrift] must be a table")
+    return tool["sigdrift"]
+
+
+def find_config(start: Path | None = None) -> Path | None:
+    """The nearest pyproject.toml with a ``[tool.sigdrift]`` table, looking in
+    ``start`` (default: the current folder) and then each parent folder."""
+    folder = (start or Path.cwd()).resolve()
+    for candidate in (folder, *folder.parents):
+        path = candidate / "pyproject.toml"
+        if path.is_file() and _read_table(path) is not None:
+            return path
+    return None
+
+
+def _valid(value: object, expected: type) -> bool:
+    if not isinstance(value, expected):
+        return False
+    if expected is list:
+        return all(isinstance(v, str) for v in value)  # type: ignore[union-attr]
+    if expected is dict:
+        return all(isinstance(k, str) and isinstance(v, str) for k, v in value.items())  # type: ignore[union-attr]
+    return True
 
 
 def load_config(path: Path | None) -> Config:
-    """Load from ``path``, or from ./pyproject.toml when it exists."""
+    """Load from ``path``, or from the nearest pyproject.toml with a
+    ``[tool.sigdrift]`` table (see :func:`find_config`). Relative paths in it
+    (``paths``, ``baseline``) are relative to that file's folder."""
     config = Config()
     if path is None:
-        path = Path("pyproject.toml")
-        if not path.is_file():
+        path = find_config()
+        if path is None:
             return config
-    try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError) as exc:
-        raise ConfigError(f"{path}: {exc}") from exc
-    table = data.get("tool", {}).get("sigdrift", {})
+    table = _read_table(path) or {}
     config.root = path.parent
     for key, value in table.items():
         expected = _KEYS.get(key)
         if expected is None:
             raise ConfigError(f"{path}: unknown [tool.sigdrift] key {key!r}")
-        if not isinstance(value, expected):
-            raise ConfigError(f"{path}: [tool.sigdrift] {key} must be a {expected.__name__}")
+        if not _valid(value, expected):
+            raise ConfigError(f"{path}: [tool.sigdrift] {key} must be {_DESCRIBE[expected]}")
         if key == "skip-modules":
             value = config.skip_modules + list(value)
+        if key == "select":
+            value = [code.upper() for code in value]
         setattr(config, key.replace("-", "_"), value)
     unknown = set(config.select) - set(ALL_CODES)
     if unknown:

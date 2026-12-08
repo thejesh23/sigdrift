@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import traceback
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -77,9 +78,22 @@ def _format_text(finding: Finding) -> str:
     return f"{finding.path}:{finding.line}: {finding.code} {finding.name}: {finding.message}"
 
 
+def _escape_data(text: str) -> str:
+    """GitHub workflow commands: escape a message."""
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def _escape_property(text: str) -> str:
+    """GitHub workflow commands: escape a property value (file=, title=)."""
+    return _escape_data(text).replace(":", "%3A").replace(",", "%2C")
+
+
 def _format_github(finding: Finding) -> str:
-    message = f"{finding.name}: {finding.message}".replace("%", "%25").replace("\n", "%0A")
-    return f"::error file={finding.path},line={finding.line},title=sigdrift {finding.code}::{message}"
+    message = _escape_data(f"{finding.name}: {finding.message}")
+    return (
+        f"::error file={_escape_property(str(finding.path))},line={finding.line},"
+        f"title={_escape_property(f'sigdrift {finding.code}')}::{message}"
+    )
 
 
 def _summary(report: Report, baselined: int = 0) -> str:
@@ -87,12 +101,32 @@ def _summary(report: Report, baselined: int = 0) -> str:
         f"{len(report.findings)} finding(s) in {report.checked} checked signature(s); "
         f"{len(report.unresolved)} unresolved, {len(report.no_signature)} without a signature"
     )
+    if report.unparsable:
+        text += f", {len(report.unparsable)} unparsable"
     if baselined:
         text += f"; {baselined} more accepted by the baseline"
     return text
 
 
+#: Exit codes: findings, a usage or input error, sigdrift itself failed.
+EXIT_FINDINGS, EXIT_ERROR, EXIT_CRASH = 1, 2, 3
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    """Run sigdrift. Exit 0: clean; 1: findings; 2: usage or input error,
+    or nothing could be checked; 3: sigdrift itself failed."""
+    try:
+        return _main(argv)
+    except Exception:  # noqa: BLE001 - report it apart from findings and usage errors
+        traceback.print_exc()
+        print(
+            "sigdrift: internal error; please report it at https://github.com/thejesh23/sigdrift/issues",
+            file=sys.stderr,
+        )
+        return EXIT_CRASH
+
+
+def _main(argv: Sequence[str] | None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
@@ -100,7 +134,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ConfigError as exc:
         parser.error(str(exc))
 
-    paths = args.paths or [Path(p) for p in config.paths]
+    # Paths from the config file are relative to its folder.
+    paths = args.paths or [config.root / p for p in config.paths]
     if not paths:
         parser.error("no paths given (pass .rst/.md files or folders, or set [tool.sigdrift] paths)")
     missing = [str(p) for p in paths if not p.exists()]
@@ -111,11 +146,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         skip_modules=config.skip_modules + args.skip_module,
         aliases={**config.aliases, **dict(args.alias)},
     )
-    sigs = [sig for path in iter_doc_files(paths) for sig in parse_doc(path)]
+    sigs = []
+    unreadable = []
+    for path in iter_doc_files(paths):
+        try:
+            sigs.extend(parse_doc(path))
+        except (OSError, UnicodeDecodeError) as exc:
+            reason = "not UTF-8 text" if isinstance(exc, UnicodeDecodeError) else exc.strerror or str(exc)
+            unreadable.append(f"{path} ({reason})")
+    if unreadable:
+        parser.error(f"cannot read: {', '.join(unreadable)}")
+    select = args.select or config.select
     report = check_signatures(
         sigs,
         ignore=config.ignore + args.ignore,
-        select=args.select or config.select,
+        select=select,
         include_brackets=config.include_brackets if args.include_brackets is None else True,
         resolver=resolver,
         default_module=args.default_module or config.default_module,
@@ -125,7 +170,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.update_baseline:
         if baseline_path is None:
             parser.error("--update-baseline needs --baseline FILE or [tool.sigdrift] baseline")
-        count = write_baseline(baseline_path, report.findings)
+        # Entries for codes this run did not check are kept as they are.
+        keep: set = set()
+        if baseline_path.is_file():
+            try:
+                keep = {k for k in load_baseline(baseline_path) if k[2] not in select}
+            except BaselineError as exc:
+                parser.error(str(exc))
+        try:
+            count = write_baseline(baseline_path, report.findings, keep)
+        except BaselineError as exc:
+            parser.error(str(exc))
         print(
             f"wrote {count} baseline entr{'y' if count == 1 else 'ies'} "
             f"({len(report.findings)} finding(s)) to {baseline_path}",
@@ -137,7 +192,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     stale: list[tuple[str, str, str]] = []
     if baseline_path is not None:
         try:
-            parts = split(report.findings, load_baseline(baseline_path))
+            parts = split(report.findings, load_baseline(baseline_path), select)
         except BaselineError as exc:
             parser.error(str(exc))
         report.findings, baselined, stale = parts.new, parts.baselined, parts.stale
@@ -151,7 +206,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "via_builtins": [s.fullname for s in report.via_builtins],
                 "checked": report.checked,
                 "unresolved": [s.fullname for s in report.unresolved],
+                "unresolved_reasons": dict(zip((s.fullname for s in report.unresolved), report.unresolved_reasons)),
                 "no_signature": [s.fullname for s in report.no_signature],
+                "unparsable": [s.fullname for s in report.unparsable],
             },
             sys.stdout,
             indent=2,
@@ -162,10 +219,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         for finding in report.findings:
             print(fmt(finding))
         if args.verbose:
-            for sig in report.unresolved:
-                print(f"{sig.path}:{sig.line}: unresolved {sig.fullname}", file=sys.stderr)
+            for sig, why in zip(report.unresolved, report.unresolved_reasons):
+                print(f"{sig.path}:{sig.line}: unresolved {sig.fullname} ({why})", file=sys.stderr)
             for sig in report.no_signature:
                 print(f"{sig.path}:{sig.line}: no signature {sig.fullname}", file=sys.stderr)
+            for sig in report.unparsable:
+                print(f"{sig.path}:{sig.line}: unparsable {sig.fullname}({sig.params})", file=sys.stderr)
         print(_summary(report, len(baselined)), file=sys.stderr)
         if report.via_builtins and not (args.default_module or config.default_module):
             n = len(report.via_builtins)
@@ -177,8 +236,21 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         if stale:
             print(
-                f"{len(stale)} baseline entr{'y' if len(stale) == 1 else 'ies'} no longer "
-                "occur; run with --update-baseline to drop them",
+                f"{len(stale)} baseline entr{'y no longer occurs' if len(stale) == 1 else 'ies no longer occur'}; "
+                "run with --update-baseline to drop them",
                 file=sys.stderr,
             )
-    return 1 if report.findings else 0
+    if report.findings:
+        return EXIT_FINDINGS
+    if report.checked == 0 and report.unresolved and not baselined:
+        # Nothing could be compared: almost always the documented package
+        # isn't importable here, which must not pass as "no drift".
+        first = report.unresolved_reasons[0]
+        print(
+            f"error: none of the {len(report.unresolved)} documented name(s) could be imported "
+            f"(first: {report.unresolved[0].fullname}: {first}). Run sigdrift with the Python "
+            "that has the documented package installed; -v lists every name.",
+            file=sys.stderr,
+        )
+        return EXIT_ERROR
+    return 0

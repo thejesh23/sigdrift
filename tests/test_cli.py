@@ -3,7 +3,7 @@ from textwrap import dedent
 
 import pytest
 
-from sigdrift.cli import main
+from sigdrift.cli import _escape_property, main
 
 DOC = dedent(
     """\
@@ -51,7 +51,8 @@ def test_json_output(doc, capsys):
 
 def test_github_output(doc, capsys):
     main([str(doc), "--format", "github"])
-    assert capsys.readouterr().out.startswith(f"::error file={doc},line=3,title=sigdrift SD001::")
+    file = str(doc).replace(":", "%3A")  # a Windows drive letter is escaped
+    assert capsys.readouterr().out.startswith(f"::error file={file},line=3,title=sigdrift SD001::")
 
 
 def test_pyproject_config(doc, capsys):
@@ -125,3 +126,109 @@ def test_sd004_is_on_by_default(tmp_path, monkeypatch, capsys):
     assert main([str(doc)]) == 1
     out = capsys.readouterr().out
     assert f"{doc}:5: SD004 sample_pkg.loads: ':param data:' names no parameter; the real name is 'value'" in out
+
+
+def run_doc(tmp_path, monkeypatch, text, *args, name="doc.rst"):
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / name
+    path.write_text(text)
+    return main([str(path), *args])
+
+
+def test_nothing_checked_is_an_error_not_a_pass(tmp_path, monkeypatch, capsys):
+    text = ".. module:: sample_pkg.broken\n\n.. function:: loads(data)\n"
+    assert run_doc(tmp_path, monkeypatch, text) == 2
+    err = capsys.readouterr().err
+    assert "none of the 1 documented name(s) could be imported" in err
+    assert "ModuleNotFoundError: No module named 'a_dependency_that_is_not_installed'" in err
+
+
+def test_verbose_says_why_a_name_is_unresolved(tmp_path, monkeypatch, capsys):
+    text = ".. module:: sample_pkg\n\n.. function:: loads(value)\n\n.. function:: gone(x)\n"
+    assert run_doc(tmp_path, monkeypatch, text, "-v") == 0
+    assert "unresolved sample_pkg.gone (sample_pkg has no gone)" in capsys.readouterr().err
+
+
+def test_import_output_does_not_break_json(tmp_path, monkeypatch, capsys):
+    text = ".. module:: sample_pkg.chatty\n\n.. function:: run(data)\n"
+    assert run_doc(tmp_path, monkeypatch, text, "--format", "json") == 1
+    out, err = capsys.readouterr()
+    assert json.loads(out)["findings"][0]["param"] == "data"
+    assert "license server" in err
+
+
+def test_unparsable_signatures_are_counted_and_listed(tmp_path, monkeypatch, capsys):
+    text = ".. module:: sample_pkg\n\n.. function:: loads(value, sep=')\n"
+    assert run_doc(tmp_path, monkeypatch, text, "-v") == 0
+    err = capsys.readouterr().err
+    assert "1 unparsable" in err and "unparsable sample_pkg.loads(value, sep=')" in err
+
+
+def test_unreadable_file_is_an_error(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "latin.rst").write_bytes(".. function:: caf\xe9(x)\n".encode("latin-1"))
+    with pytest.raises(SystemExit) as exc:
+        main([str(tmp_path)])
+    assert exc.value.code == 2
+    assert "latin.rst (not UTF-8 text)" in capsys.readouterr().err
+
+
+def test_internal_errors_exit_3(doc, monkeypatch, capsys):
+    import sigdrift.cli
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(sigdrift.cli, "check_signatures", boom)
+    assert main([str(doc)]) == 3
+    assert "internal error" in capsys.readouterr().err
+
+
+def test_overlapping_paths_report_once(doc, capsys):
+    assert main([str(doc.parent), str(doc)]) == 1
+    assert capsys.readouterr().out.count("SD001") == 1
+
+
+def test_github_output_escapes_properties(tmp_path, monkeypatch, capsys):
+    folder = tmp_path / "a,b%c"  # ":" can't be in a Windows folder name; see below
+    folder.mkdir()
+    (folder / "doc.rst").write_text(DOC)
+    monkeypatch.chdir(tmp_path)
+    assert main([str(folder), "--format", "github"]) == 1
+    escaped = str(folder).replace("%", "%25").replace(":", "%3A").replace(",", "%2C")
+    assert "::error file=" + escaped in capsys.readouterr().out
+    assert _escape_property("C:\\a,b%\n") == "C%3A\\a%2Cb%25%0A"
+
+
+def test_config_paths_are_relative_to_the_config_file(tmp_path, monkeypatch, capsys):
+    project = tmp_path / "project"
+    (project / "docs").mkdir(parents=True)
+    (project / "docs" / "doc.rst").write_text(DOC)
+    (project / "pyproject.toml").write_text('[tool.sigdrift]\npaths = ["docs"]\nselect = ["sd001"]\n')
+    monkeypatch.chdir(tmp_path)
+    assert main(["--config", str(project / "pyproject.toml")]) == 1
+    # Found by searching upward from a subfolder, too.
+    monkeypatch.chdir(project / "docs")
+    assert main([]) == 1
+
+
+@pytest.mark.parametrize(
+    "toml, message",
+    [
+        ("select = [1]", "select must be a list of strings"),
+        ("ignore = [3]", "ignore must be a list of strings"),
+        ("aliases = {a = 1}", "aliases must be a table of strings"),
+    ],
+)
+def test_config_value_types_are_checked(doc, capsys, toml, message):
+    (doc.parent / "pyproject.toml").write_text(f"[tool.sigdrift]\n{toml}\n")
+    with pytest.raises(SystemExit) as exc:
+        main([str(doc)])
+    assert exc.value.code == 2 and message in capsys.readouterr().err
+
+
+def test_tool_sigdrift_must_be_a_table(doc, capsys):
+    (doc.parent / "pyproject.toml").write_text("[tool]\nsigdrift = 3\n")
+    with pytest.raises(SystemExit):
+        main([str(doc)])
+    assert "must be a table" in capsys.readouterr().err

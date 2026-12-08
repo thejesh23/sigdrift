@@ -109,3 +109,24 @@ def test_json_output_counts_baselined(project, capsys):
     main(["doc.rst", "--baseline", str(base), "--format", "json"])
     data = json.loads(capsys.readouterr().out)
     assert data["findings"] == [] and data["baselined"] == 1 and data["stale_baseline"] == []
+
+
+def test_update_baseline_into_a_missing_folder_is_an_error(project, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["doc.rst", "--baseline", "no/such/folder/b.json", "--update-baseline"])
+    assert exc.value.code == 2 and "cannot write the baseline" in capsys.readouterr().err
+
+
+def test_select_keeps_and_does_not_call_stale_other_codes(project, capsys):
+    import json as _json
+
+    (project / "b.json").write_text(_json.dumps({"version": 1, "findings": [
+        {"name": "sample_pkg.other", "param": "x", "code": "SD004"},
+    ]}))
+    # A run that checks only SD001 must not call the SD004 entry stale...
+    assert main(["doc.rst", "--baseline", "b.json", "--select", "SD001"]) == 1
+    assert "no longer occur" not in capsys.readouterr().err
+    # ...nor drop it when updating.
+    assert main(["doc.rst", "--baseline", "b.json", "--select", "SD001", "--update-baseline"]) == 0
+    codes = sorted(e["code"] for e in _json.loads((project / "b.json").read_text())["findings"])
+    assert codes == ["SD001", "SD004"]

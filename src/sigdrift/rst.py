@@ -63,6 +63,16 @@ _IGNORE = re.compile(r"^\s*\.\.\s+sigdrift:\s*ignore\b(?P<params>.*)$")
 #: Marker in DocSignature.ignored meaning "every parameter".
 IGNORE_ALL = "*"
 
+
+def ignored_names(params: str) -> frozenset[str]:
+    """The names a ``sigdrift: ignore`` comment lists, or :data:`IGNORE_ALL`.
+
+    A reason may follow ``--`` or ``#``: ``.. sigdrift: ignore data -- legacy name``.
+    """
+    params = re.split(r"--|#", params, maxsplit=1)[0]
+    names = [n for n in re.split(r"[\s,]+", params) if n]
+    return frozenset(names or [IGNORE_ALL])
+
 #: Sphinx's Python-domain field names that name a parameter:
 #: ``:param x:``, ``:param int x:``, ``:keyword x:``, ``:type x:``, ...
 PARAM_FIELDS = frozenset(
@@ -172,7 +182,9 @@ def _split_signature(text: str) -> tuple[str, str | None] | None:
             depth -= 1
             if depth == 0:
                 return name, rest[1:i]
-    return None  # unbalanced parentheses
+    # Unbalanced: keep the text, so the check reports it as unparsable
+    # instead of the signature silently disappearing.
+    return name, rest[1:]
 
 
 def _is_argument_line(line: str, indent: int) -> bool:
@@ -328,8 +340,7 @@ def parse_rst_fragment(
                 scopes.pop()
         ignore = _IGNORE.match(line)
         if ignore:
-            names = [n for n in re.split(r"[\s,]+", ignore["params"]) if n]
-            pending_ignore = frozenset(names or [IGNORE_ALL])
+            pending_ignore = ignored_names(ignore["params"])
             continue
         any_directive = _ANY_DIRECTIVE.match(line)
         markup = None if any_directive else _EXPLICIT_MARKUP.match(line)

@@ -7,11 +7,13 @@ ever called; only the modules named in the docs are imported.
 
 from __future__ import annotations
 
+import contextlib
 import difflib
 import fnmatch
 import importlib
 import inspect
 import re
+import sys
 import types
 import warnings
 from collections.abc import Iterable
@@ -76,6 +78,8 @@ class Report:
     checked: int = 0
     #: Documented name could not be imported (platform-only module, typo, ...).
     unresolved: list[DocSignature] = field(default_factory=list)
+    #: Why each of ``unresolved`` could not be found, in the same order.
+    unresolved_reasons: list[str] = field(default_factory=list)
     #: Resolved, but inspect.signature() has nothing to offer (some C callables).
     no_signature: list[DocSignature] = field(default_factory=list)
     unparsable: list[DocSignature] = field(default_factory=list)
@@ -86,7 +90,7 @@ class Report:
 
 
 class _Unresolved(LookupError):
-    pass
+    """The documented name could not be found; the message says why."""
 
 
 class Resolver:
@@ -102,25 +106,35 @@ class Resolver:
         #: ``{"asyncio.loop": "asyncio.BaseEventLoop"}``.
         self.aliases = dict(aliases or {})
         self._modules: dict[str, types.ModuleType | None] = {}
+        #: Why a module failed to import, by module name.
+        self.import_errors: dict[str, str] = {}
         #: Whether the last successful resolve() fell back to builtins.
         self.last_via_builtins = False
 
     def _alias(self, dotted: str) -> str:
-        for old, new in self.aliases.items():
+        # The longest matching alias wins, whatever order they were given in.
+        for old in sorted(self.aliases, key=len, reverse=True):
             if dotted == old or dotted.startswith(old + "."):
-                return new + dotted[len(old):]
+                return self.aliases[old] + dotted[len(old):]
         return dotted
 
     def _import(self, name: str) -> types.ModuleType | None:
         if name in self._modules:
             return self._modules[name]
         module = None
-        if not any(name == s or name.startswith(s + ".") for s in self.skip_modules):
-            with warnings.catch_warnings():
+        if any(name == s or name.startswith(s + ".") for s in self.skip_modules):
+            self.import_errors[name] = "skipped (skip-modules)"
+        else:
+            # Whatever a module prints when imported goes to stderr, so it
+            # never mixes with the findings (or breaks --format json).
+            with warnings.catch_warnings(), contextlib.redirect_stdout(sys.stderr):
                 warnings.simplefilter("ignore")
                 try:
                     module = importlib.import_module(name)
-                except BaseException:  # noqa: BLE001 - SystemExit, platform errors, ...
+                except KeyboardInterrupt:
+                    raise
+                except BaseException as exc:  # noqa: BLE001 - SystemExit, platform errors, ...
+                    self.import_errors[name] = f"{type(exc).__name__}: {exc}"
                     module = None
         self._modules[name] = module
         return module
@@ -157,7 +171,7 @@ class Resolver:
             # alias maps it somewhere importable.
             dotted = f"{sig.module}.{sig.qualname}"
             if self._alias(dotted) == dotted and self._import(sig.module) is None:
-                raise _Unresolved(sig.fullname)
+                raise _Unresolved(f"cannot import {sig.module}: {self.import_errors.get(sig.module, '?')}")
             candidates = [dotted]
             if absolute and "." in sig.qualname:
                 candidates.append(sig.qualname)
@@ -170,7 +184,9 @@ class Resolver:
                 continue
             self.last_via_builtins = not sig.module and dotted.startswith("builtins.")
             return found
-        raise _Unresolved(sig.fullname)
+        if sig.module:
+            raise _Unresolved(f"{sig.module} has no {sig.qualname}")
+        raise _Unresolved(f"{sig.qualname} not found (no module declared)")
 
 
 def _is_unbound_method(
@@ -533,8 +549,9 @@ def check_signatures(
 
         try:
             obj, parent, attr = resolver.resolve(sig, absolute=absolute)
-        except _Unresolved:
+        except _Unresolved as exc:
             report.unresolved.append(sig)
+            report.unresolved_reasons.append(str(exc))
             add_fields(None, False)
             continue
         if resolver.last_via_builtins:

@@ -32,7 +32,7 @@ from pathlib import Path
 from docutils import nodes
 from sphinx import addnodes
 
-from .rst import CALLABLE_DIRECTIVES, IGNORE_ALL, DocField, DocSignature, _split_signature, parse_field
+from .rst import CALLABLE_DIRECTIVES, DocField, DocSignature, _split_signature, ignored_names, parse_field
 
 #: Key, in Sphinx's storage for the document being read, of the signatures
 #: captured while reading it.
@@ -87,8 +87,7 @@ def _ignored(source: str, line: int) -> frozenset[str]:
         match = _IGNORE.match(text)
         if match is None:
             return frozenset()
-        names = [n for n in re.split(r"[\s,]+", match["params"]) if n]
-        return frozenset(names or [IGNORE_ALL])
+        return ignored_names(match["params"])
     return frozenset()
 
 

@@ -36,10 +36,17 @@ def iter_doc_files(paths: list[Path]) -> list[Path]:
     Hidden folders, build output and dependency folders are not searched.
     """
     files: list[Path] = []
+    seen: set[Path] = set()
     for path in paths:
         if path.is_dir():
             found = (p for suffix in SUFFIX_TYPES for p in path.rglob(f"*{suffix}"))
-            files.extend(sorted(p for p in found if p.is_file() and not _skipped(p, path)))
+            candidates = sorted(p for p in found if p.is_file() and not _skipped(p, path))
         else:
-            files.append(path)
+            candidates = [path]
+        for p in candidates:
+            # Overlapping paths (docs/ and docs/api.rst) list a file once.
+            resolved = p.resolve()
+            if resolved not in seen:
+                seen.add(resolved)
+                files.append(p)
     return files

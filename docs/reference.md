@@ -53,15 +53,20 @@ imported, a field is still reported if the documented signature has no
 `*args`, `**kwargs` or `...` and never mentions the name: the docs then
 disagree with themselves.
 
-The summary line also counts two kinds of signatures it could not check:
+The summary line also counts the signatures it could not check:
 
 - **unresolved**: the documented name could not be imported on this machine,
-  for example a platform-only module or a name that exists only in the docs.
-  sigdrift never guesses a substitute.
+  for example a platform-only module, a module whose import fails, or a name
+  the module doesn't have. sigdrift never guesses a substitute.
 - **without a signature**: the object was imported, but Python can't
   introspect its signature (some C functions).
+- **unparsable**: the signature text itself is broken, such as an unclosed
+  quote or bracket.
 
-Run with `-v` to list them.
+Run with `-v` to list them; for unresolved names, `-v` also says why (the
+import error, or which module lacks the name). If nothing at all could be
+imported, sigdrift exits with status 2 instead of passing: the documented
+package is almost certainly not installed in the Python running it.
 
 ## Baselines
 
@@ -154,10 +159,14 @@ Each finding becomes a build warning at its file and line:
   with the same meaning as in
   [Configuration](#configuration).
 - With `myst_parser` enabled, Markdown pages are checked too.
-- Incremental builds only check the pages that changed.
+- Incremental builds only check the pages that changed, so a rename in the
+  code alone shows up only in a fresh build (`sphinx-build -E`).
 - The documented package must be importable in the docs build. If your docs
   build doesn't install it, run the command line in your test environment
-  instead.
+  instead. At the end of the build the extension logs how many signatures
+  it checked, and warns if none of the documented names could be imported.
+- A mistyped `sigdrift_reader`, or an unknown code in `sigdrift_select`, is
+  a warning (codes may be lowercase).
 
 Needs Sphinx 7.3 or later (`pip install "sigdrift[sphinx]"`). The
 `[sigdrift.SD001]` suffix is added by Sphinx 8 and later.
@@ -178,7 +187,8 @@ command line's. Compared with the command line, it also checks:
 
 It skips what Sphinx couldn't parse either (a signature such as
 `f(x):` with a stray colon) and signatures autodoc wrote from the code.
-`.. sigdrift: ignore` comments work as on the command line.
+`.. sigdrift: ignore` comments work as on the command line, including inside
+MyST `{eval-rst}` blocks.
 
 Set `sigdrift_reader = "source"` to use the command line's RST and MyST
 parsers instead.
@@ -216,8 +226,14 @@ docs describe event loop methods on `asyncio.loop`, which doesn't exist at
 runtime; the CPython results in the README use
 `--alias asyncio.loop=asyncio.SelectorEventLoop`.
 
+Without `--config`, sigdrift reads the nearest `pyproject.toml` that has a
+`[tool.sigdrift]` table, in the current folder or a parent folder. `paths` and
+`baseline` are relative to that file's folder. Codes may be written in either
+case.
+
 Folders are searched for `.rst` and `.md` files. Hidden folders, `_build`,
-`build`, `node_modules` and `site-packages` are skipped.
+`build`, `node_modules` and `site-packages` are skipped. A file given twice
+(directly and through its folder) is checked once.
 
 ## Ignore comments
 
@@ -232,7 +248,8 @@ Sphinx doesn't render comments.
 In MyST, write `% sigdrift: ignore data` or `<!-- sigdrift: ignore data -->`.
 The names cover the directive's `:param` fields too. With no names, the
 comment skips the whole signature. It applies only to the
-directive right after it.
+directive right after it. A reason may follow `--` or `#`:
+`.. sigdrift: ignore data -- kept for backwards compatibility`.
 
 ## Command-line options
 
@@ -248,11 +265,20 @@ directive right after it.
 | `--config FILE` | read settings from another `pyproject.toml` |
 | `--default-module MODULE` | like `default-module` |
 | `--baseline FILE` | like `baseline` |
-| `--update-baseline` | write all current findings to the baseline file |
+| `--update-baseline` | write all current findings to the baseline file (entries for codes not selected are kept) |
 | `-v`, `--verbose` | also list what could not be checked |
 
-The exit status is 1 while there are findings (not counting baselined ones)
-and 0 when there are none.
+Exit status:
+
+| Status | Means |
+|---|---|
+| 0 | no findings (baselined ones don't count) |
+| 1 | findings |
+| 2 | a usage or input error (bad option or setting, unreadable file), or nothing could be checked because no documented name could be imported |
+| 3 | sigdrift itself failed; please report it |
+
+What a documented module prints while it is imported goes to stderr, so it
+never mixes with the findings or the JSON output.
 
 ## How it works
 
