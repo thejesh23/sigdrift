@@ -10,9 +10,9 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 | [Golden corpus](#golden-corpus) | Any unnoticed change in output: a lost finding, a new false alarm, a name read differently | Every pull request compares sigdrift's full output on 42 pinned projects and CPython 3.15.2 with committed golden files |
 | [CPython nightly](#cpython-nightly) | False alarms and misses on docs as they change | Every night, CPython `main` is built and checked; new findings open an issue, and each is recorded as real drift or a false alarm |
 | [Two readers](#two-readers-sphinx-and-sigdrifts-parsers) | The command line reading docs differently from Sphinx | CPython: 7,958 signatures from Sphinx, 7,956 from the parsers, the 4 differences explained. 37 of the 41 corpus projects with Sphinx docs identical, the other 4 explained. It found five parser bugs, now fixed |
-| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 132 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
-| [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,417 of 11,796 names (96.8%) on 42 projects plus CPython; every gap explained |
-| [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 8,451 of 8,451 agree |
+| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 187 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
+| [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,418 of 11,796 names (96.8%) on 42 projects plus CPython; every gap explained |
+| [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 8,445 of 8,445 agree |
 | [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
 | [`:param` fields (SD004)](#param-fields-sd004) | Stale `:param` names, as in a half-done rename | 3,283 fields on 42 projects plus CPython: 19 findings, 15 real; the 4 others are Sphinx's test fixtures. SD001 to SD003 output unchanged on every project |
 | [Findings confirmed by calling](#findings-confirmed-by-calling) | False alarms | Every finding filed upstream raised `TypeError` when called as documented |
@@ -26,7 +26,7 @@ Bugs these checks found in sigdrift itself are [listed below](#bugs-this-found);
   finding was read, and those filed upstream were proved by calling, but that
   is a few dozen findings across these projects.
 - **Callables written in C or Rust** can't be cross-checked against a code
-  object (1,402 decisions in CPython alone). For them sigdrift relies on the
+  object (1,408 decisions in CPython alone). For them sigdrift relies on the
   signature Python reports.
 - **Out of scope, so not tested:** docstrings in `.py` files, default values,
   required-versus-optional, and keyword-only markers. Real docs fixes of those
@@ -47,7 +47,7 @@ change can't slip through between them.
   checked with Python 3.15.2.
 - **What's compared:** for each project, every parsed signature (file, line,
   full name, `:param` fields, and whether it could be checked), every finding
-  of every code with its message, and the counts. That's 8,400 lines for
+  of every code with its message, and the counts. That's about 8,700 lines for
   CPython alone, in [`tools/corpus/golden/`](../tools/corpus/golden).
 - **What fails:** any difference. A change in output is either a regression
   to fix, or an improvement to accept with `--update`, with the diff explained
@@ -146,7 +146,7 @@ with [`tools/validate.py`](../tools/validate.py):
    following `__wrapped__` to the real function. Callables written in C or Rust
    have no code object and are counted separately.
 
-### Results (2026-12-06)
+### Results (2026-12-07)
 
 42 projects plus CPython's docs. Packages were installed from PyPI wheels, and
 docs were taken from the git tag of the installed version. Three projects
@@ -156,25 +156,30 @@ the other 39. CPython was checked on a 3.16 build without Tk, so `tkinter` and
 
 | | |
 |---|---|
-| Keyword decisions confirmed by the code-object check | **8,451 of 8,451** |
-| Parsed names found in Sphinx's inventory | **11,417 of 11,796 (96.8%)** |
+| Keyword decisions confirmed by the code-object check | **8,445 of 8,445** |
+| Parsed names found in Sphinx's inventory | **11,418 of 11,796 (96.8%)** |
 | Projects matching their inventory exactly | 26 of the 38 with one |
 
 An earlier version of this page counted CPython twice, and said 44 projects,
 18,759 names and 13,484 decisions; that was corrected to 11,129 names and
-7,989 decisions. The numbers above are from the run after reading list items
-and table cells (below), which added 214 llvmlite and 91 CPython signatures.
+7,989 decisions. The numbers above are from the run after the review fixes of
+2026-12-07; the run before them, after reading list items and table cells
+(which added 214 llvmlite and 91 CPython signatures), had 8,451 decisions and
+11,417 names. The differences: names that only resolved through the old
+bare-name fallback are unresolved now (CPython's `logging.logging.Formatter`,
+moderngl's `moderngl.moderngl.create_context`), `Idler.burst` now has
+Sphinx's name, and tenacity's README, a symlink to its index page, is read
+once.
 
 The remaining inventory gaps have known causes outside sigdrift:
 
 - funcy: the run set `default-module funcy`, while funcy's own inventory uses bare names.
 - moderngl: the published docs are newer than the release that was checked.
 - Sphinx: its test fixtures and deliberately rendered `:no-index:` examples.
-- CPython (4 names): three are marked `:noindex:`, so Sphinx leaves them out on
-  purpose. The fourth, `Idler.burst`, is nested under a method, and Sphinx
-  files it as `imaplib.IMAP4.Idler.burst`. The command line kept
-  `imaplib.Idler.burst`, the name that imports; it now uses Sphinx's name, as
-  the extension does, so neither can check it.
+- CPython (3 names): all are marked `:noindex:`, so Sphinx leaves them out on
+  purpose. A fourth, `Idler.burst`, nested under a method, is filed by Sphinx
+  as `imaplib.IMAP4.Idler.burst`; the command line now names it that way too,
+  as the extension does, so neither can check it.
 - llvmlite (12 names): signatures with typos Sphinx can't parse, such as
   `from_data(data):` and `sdiv(other)a`. Sphinx shows them as text and
   registers nothing; the command line still checks them.
@@ -183,16 +188,16 @@ The remaining inventory gaps have known causes outside sigdrift:
 |---|---|---|---|---|---|---|
 | aiohttp | 349 | 349/349 | 571/571 | 0 | 183 | 2 |
 | bitstring | 156 | 156/156 | 166/166 | 0 | 109 | 0 |
-| CPython (Doc/) | 7956 | 7759/7763 | 5357/5357 | 1408 | 3204 | 993 |
+| CPython (Doc/) | 7956 | 7760/7763 | 5353/5353 | 1404 | 3205 | 997 |
 | cryptography | 768 | 767/768 | 471/471 | 407 | 465 | 4 |
 | distlib | 118 | 118/118 | 114/114 | 0 | 68 | 0 |
 | doit | 10 | 1/2 | – | 0 | 0 | 0 |
 | eventlet | 16 | 16/16 | 23/23 | 0 | 11 | 0 |
 | funcy | 163 | 0/163 | 231/231 | 5 | 143 | 0 |
 | h5py | 74 | 74/74 | 102/102 | 13 | 54 | 0 |
-| llvmlite | 319 | 302/314 | 393/393 | 0 | 170 | 40 |
+| llvmlite | 319 | 302/314 | 393/393 | 0 | 170 | 41 |
 | lmfit | 4 | 2/4 | – | 0 | 0 | 2 |
-| moderngl | 126 | 30/126 | 2/2 | 0 | 1 | 51 |
+| moderngl | 126 | 30/126 | – | 0 | 0 | 52 |
 | multidict | 44 | 39/39 | – | 1 | 1 | 4 |
 | mutagen | 6 | 6/6 | – | 0 | 0 | 1 |
 | numba | 125 | 119/119 | 143/143 | 1 | 82 | 16 |
@@ -216,7 +221,7 @@ The remaining inventory gaps have known causes outside sigdrift:
 | setuptools | 101 | 101/101 | 106/106 | 0 | 71 | 4 |
 | simplejson | 13 | 13/13 | 113/113 | 0 | 13 | 0 |
 | sphinx | 143 | 49/133 | 8/8 | 11 | 13 | 26 |
-| tenacity | 12 | 6/6 | – | 0 | 0 | 12 |
+| tenacity | 6 | 6/6 | – | 0 | 0 | 6 |
 | tornado | 12 | 12/12 | – | 0 | 0 | 1 |
 | trio | 11 | 11/11 | 3/3 | 0 | 3 | 2 |
 | ua-parser | 3 | n/a | – | 0 | 0 | 2 |
@@ -393,6 +398,24 @@ Found by comparing the command line with Sphinx's own reading
   real one, 8 times. And `.. function:: hookimpl` with a `:decorator:` option
   is shown as `@hookimpl`, a usage like `.. decorator::`, which the parsers
   now skip too (pytest, trio).
+
+Found by a review of 0.9.1 by three AI reviewers (two Fable, one Opus),
+each finding reproduced before it was fixed; the full list is in the
+changelog. The ones that gave wrong answers:
+
+- The Sphinx extension's default reader dropped every directive inside a MyST
+  `{eval-rst}` block: MyST parses it into a separate document, and the
+  signatures stored there were lost (since 0.9.0).
+- A name the documented module lacks fell back to the bare name and to
+  builtins, so `json.open` was compared with `builtins.open`.
+- A class with an argument named like a base class, which includes every
+  class with an `object` argument, was skipped whole.
+- `bind_partial()` accepts some positional-only names as keywords since
+  Python 3.12, so SD002 missed 175 of them in CPython's docs.
+- On Python 3.14+, an annotation naming a `TYPE_CHECKING`-only import hid
+  the whole signature.
+- Directives inside RST comments were checked; `'\\'` defaults, `\*args`
+  and commas inside annotations were misread.
 
 ## Running it
 

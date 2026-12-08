@@ -489,3 +489,8 @@ def test_ignore_comment_may_give_a_reason():
     text = ".. sigdrift: ignore data -- legacy name, kept\n.. function:: loads(data, legacy)\n"
     (sig,) = parse_rst(Path("x.rst"), text)
     assert sig.ignored == frozenset({"data"})
+
+
+def test_staticmethod_option_is_a_staticmethod():
+    text = ".. class:: K\n\n   .. method:: build(spec)\n      :staticmethod:\n"
+    assert [s.directive for s in parse_rst(Path("x.rst"), text)] == ["class", "staticmethod"]

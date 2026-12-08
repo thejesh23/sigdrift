@@ -25,7 +25,7 @@ keyword argument.
 
 It runs as a command-line tool, a Sphinx extension or a pre-commit hook, and
 reads both reStructuredText and MyST Markdown. On CPython's own docs it finds
-185 mismatches in about a second.
+214 mismatches in under a second.
 
 ## Install
 
@@ -73,7 +73,7 @@ $ sigdrift docs/ --baseline sigdrift-baseline.json --update-baseline
 $ sigdrift docs/ --baseline sigdrift-baseline.json
 ```
 
-On CPython's docs this accepts all 185 findings, and the next run passes.
+On CPython's docs this accepts all 214 findings, and the next run passes.
 
 ## Run it automatically
 
@@ -103,12 +103,19 @@ repos:
 
 | Project | Signatures checked | Findings | Status |
 |---|---|---|---|
-| CPython docs (Nov 2026) | 3,187 | 185 | about 1 second; the Sphinx extension reports the same 185 |
-| cryptography 51.0.1 | 465 | 13, plus 14 where the Rust code differs from its own type stubs | [13 reported](https://github.com/pyca/cryptography/issues/16135) |
-| aiohttp 3.14.5 | 182 | 9 | [reported](https://github.com/aio-libs/aiohttp/issues/14604) |
-| h5py 3.16.0 | 51 | 9 | [reported](https://github.com/h5py/h5py/issues/3045) |
-| pyserial 3.5 | 40 | 5 | [reported](https://github.com/pyserial/pyserial/issues/897) |
+| CPython 3.15.2 docs | 3,712 | 214 | 0.6 seconds; the Sphinx extension reports the same 214 |
+| cryptography 51.0.1 | 465 | 13 reported, plus 14 where the Rust code differs from its own type stubs | [13 reported](https://github.com/pyca/cryptography/issues/16135) |
+| aiohttp 3.14.5 | 183 | 9 reported | [reported](https://github.com/aio-libs/aiohttp/issues/14604) |
+| h5py 3.16.0 | 54 | 9 reported | [reported](https://github.com/h5py/h5py/issues/3045) |
+| pyserial 3.5 | 40 | 5 reported | [reported](https://github.com/pyserial/pyserial/issues/897) |
 | psutil 7.2.2 | 26 | 2 | already fixed on psutil's `master` |
+
+CPython: its 3.15.2 docs checked with Python 3.15.2, with
+`--alias asyncio.loop=asyncio.SelectorEventLoop`, on sigdrift's main branch
+(December 2026). For the other projects, "reported" counts the findings filed
+upstream when they were found; later sigdrift versions find a few more (SD004,
+and names that only bind through `**kwargs`), listed in
+[docs/validation.md](docs/validation.md).
 
 In a scan of 16 popular projects, 10 had no findings, mostly because their API
 docs are generated from the code.
@@ -126,7 +133,7 @@ settings, baselines, ignore comments, how matching works and its limits.
 
 How sigdrift is [validated](https://github.com/thejesh23/sigdrift/blob/main/docs/validation.md):
 unit tests on Linux, macOS and Windows with Python 3.11 to 3.15; on 42
-projects plus CPython, every keyword decision it could cross-check (8,451)
+projects plus CPython, every keyword decision it could cross-check (8,445)
 matched an independent check of the code; and it caught 62 of 76 real parameter-name
 fixes made to CPython's docs in the past year. The page also says what these
 checks don't show.

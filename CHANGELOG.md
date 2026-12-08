@@ -69,6 +69,21 @@ Tools and CI:
 - Release: the publish action is pinned by commit, `build` and `twine` by
   version, and a release tag must be on `main`.
 
+Smaller fixes:
+
+- A suggestion never names a parameter the docs already list: a parameter
+  added in the docs is SD003, not a rename of its neighbour.
+- `.. staticmethod::` and `:staticmethod:` keep the first parameter; under
+  `.. function::`, a leading `cls` is a real parameter unless the callable
+  has an implicit receiver, and an instance method still loses its `self`.
+- A decorator's own named parameters count as keywords even when it also
+  passes `**kwargs` on; a class whose `__init__` is wrapped follows the same
+  rule.
+- `--suffix .txt` / `suffixes`: search folders for more files, read as RST.
+- `uv run pytest` works in a checkout (a `dev` dependency group).
+- Docs: current CPython numbers (214 findings in 3,712 checked signatures,
+  the same 214 from the Sphinx extension).
+
 ## 0.9.1 (2026-12-06)
 
 The command line now reads every corpus project as Sphinx does, except

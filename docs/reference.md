@@ -75,12 +75,12 @@ first, record them as accepted and fail only on new drift:
 
 ```console
 $ sigdrift Doc --baseline sigdrift-baseline.json --update-baseline
-wrote 182 baseline entries (185 finding(s)) to sigdrift-baseline.json
+wrote 205 baseline entries (214 finding(s)) to sigdrift-baseline.json
 $ sigdrift Doc --baseline sigdrift-baseline.json
-0 finding(s) in 3187 checked signature(s); 995 unresolved, 236 without a signature; 185 more accepted by the baseline
+0 finding(s) in 3712 checked signature(s); 378 unresolved, 250 without a signature; 214 more accepted by the baseline
 ```
 
-That's CPython's docs: all 185 existing findings accepted, so the next run
+That's CPython's docs: all 214 existing findings accepted, so the next run
 passes and only new drift fails.
 
 - Commit `sigdrift-baseline.json`.
@@ -211,6 +211,7 @@ skip-modules = ["mypkg.gui"]           # never import these
 aliases = { "mypkg.loop" = "mypkg.events.EventLoop" }  # names the docs use that don't exist at runtime
 baseline = "sigdrift-baseline.json"    # accepted findings, relative to this file
 default-module = "mypkg"               # for docs pages with no module directive
+suffixes = [".txt"]                    # also search folders for these, read as RST
 ```
 
 `default-module` is for docs that never say which module a page documents
@@ -264,6 +265,7 @@ directive right after it. A reason may follow `--` or `#`:
 | `--format text\|json\|github` | output format (default `text`) |
 | `--config FILE` | read settings from another `pyproject.toml` |
 | `--default-module MODULE` | like `default-module` |
+| `--suffix .EXT` | like `suffixes`; repeatable |
 | `--baseline FILE` | like `baseline` |
 | `--update-baseline` | write all current findings to the baseline file (entries for codes not selected are kept) |
 | `-v`, `--verbose` | also list what could not be checked |

@@ -453,3 +453,31 @@ def test_longest_alias_wins():
     resolver = Resolver(aliases={"old": "nowhere", "old.loads": "sample_pkg.loads"})
     report = check_signatures([sig("loads", "data", module="old")], resolver=resolver)
     assert [f.suggestion for f in report.findings] == ["value"]
+
+
+def test_staticmethod_directive_keeps_the_first_parameter():
+    assert findings(sig("Holder.static_like", "x", directive="staticmethod")) == []
+    assert findings(sig("Holder.static_like", "y", directive="staticmethod")) == [("SD001", "y", "x")]
+
+
+def test_function_directive_keeps_a_real_cls_parameter():
+    # register(klass, func) documented as register(cls, func): cls is a real, wrong name.
+    assert findings(sig("register", "cls, func")) == [("SD001", "cls", "klass")]
+    # An instance method documented with .. function:: still loses self.
+    assert findings(sig("Holder.method", "y")) == [("SD001", "y", "x")]
+    assert findings(sig("Holder.method", "self, x")) == []
+
+
+def test_suggestion_never_names_a_documented_parameter():
+    # loads(value, *, fmt=None) documented as loads(value, new): new was added, not renamed.
+    assert findings(sig("loads", "value, new")) == [("SD003", "new", None)]
+
+
+def test_wrapper_keywords_count_even_with_kwargs():
+    assert findings(sig("binop_kw", "lhs, rhs, name='', flags=()")) == []
+    assert findings(sig("binop_kw", "lhs, rhs, nam=''")) == [("SD001", "nam", "name")]
+
+
+def test_class_with_a_wrapped_init_binds_against_the_wrapper():
+    assert findings(sig("Builder", "name, flags=0", directive="class")) == []
+    assert findings(sig("Builder", "name, flag=0", directive="class")) == [("SD001", "flag", "flags")]

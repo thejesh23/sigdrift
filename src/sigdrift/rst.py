@@ -413,6 +413,8 @@ def parse_rst_fragment(
         options = _directive_options(lines, idx)
         if "decorator" in options:
             continue  # shown as "@name": it describes a usage, like `.. decorator::`
+        if name == "method" and "staticmethod" in options:
+            name = "staticmethod"
         override = None
         if "module" in options:
             # `:module:` names this object's module; empty means its name is complete.

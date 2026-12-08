@@ -59,6 +59,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--default-module", metavar="MODULE",
         help="module for docs pages that don't declare one (default: config 'default-module')",
     )
+    parser.add_argument(
+        "--suffix", action="append", default=[], metavar=".EXT",
+        help="also search folders for files ending in .EXT, read as RST (e.g. .txt); repeatable",
+    )
     parser.add_argument("--format", choices=("text", "json", "github"), default="text")
     parser.add_argument(
         "--baseline", type=Path, metavar="FILE",
@@ -148,7 +152,7 @@ def _main(argv: Sequence[str] | None) -> int:
     )
     sigs = []
     unreadable = []
-    for path in iter_doc_files(paths):
+    for path in iter_doc_files(paths, config.suffixes + args.suffix):
         try:
             sigs.extend(parse_doc(path))
         except (OSError, UnicodeDecodeError) as exc:

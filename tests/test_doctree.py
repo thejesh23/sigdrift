@@ -61,9 +61,9 @@ def read(tmp_path, files, conf=""):
     def on_read(app, doctree):
         seen[app.env.docname] = take_signatures(app.env)
 
-    (src / "conf.py").write_text(conf)
+    (src / "conf.py").write_text(conf, encoding="utf-8")
     for name, text in files.items():
-        (src / name).write_text(text)
+        (src / name).write_text(text, encoding="utf-8")
     with docutils_namespace():
         app = Sphinx(src, src, tmp_path / "out", tmp_path / "doctrees", "dummy",
                      status=io.StringIO(), warning=io.StringIO(), freshenv=True)
@@ -224,3 +224,73 @@ def test_myst_eval_rst_blocks_are_read(tmp_path):
         (12, "only_positional", "data"),
     ]
     assert [f.name for f in sigs[0].fields] == ["value"]
+
+
+TRICKY = dedent(
+    """\
+    Sample
+    ======
+
+    .. module:: pkg
+
+    .. class:: C
+
+       .. method:: C.own(a)
+       .. method:: D.other(b)
+       .. method:: build(spec)
+          :staticmethod:
+
+    .. method:: IMAP4.idle(c)
+
+       .. method:: Idler.burst(d)
+
+    .. class:: D2()
+
+       Body.
+
+    A paragraph after the class.
+
+    1. First:
+
+       .. function:: outside(a)
+
+    - Usage::
+
+          example(x)
+
+      .. function:: real(a)
+
+    .. note::
+       .. function:: inside_note(a)
+
+    .. class:: D3
+
+       .. method:: bar(y)
+       .. method:: lc(y)
+          :module: other
+
+    .. function:: élan(a)
+
+    ..
+       .. function:: commented(a)
+
+    .. old entry:
+
+       .. function:: also_commented(b)
+
+    * - .. function:: in_cell(x)
+      - .. function:: next_cell(y)
+
+    .. function:: hookimpl()
+       :decorator:
+    """
+)
+
+
+def test_the_parsers_read_tricky_pages_as_sphinx_does(tmp_path):
+    # The cases where the command line once read RST differently from Sphinx.
+    key = lambda s: (s.directive, s.module, s.qualname, s.params)  # noqa: E731
+    from_sphinx = read(tmp_path, {"index.rst": TRICKY})["index"]
+    from_rst = parse_rst(Path("index.rst"), TRICKY)
+    assert sorted(map(key, from_sphinx)) == sorted(map(key, from_rst))
+    assert ("staticmethod", "pkg", "C.build", "spec") in map(key, from_sphinx)

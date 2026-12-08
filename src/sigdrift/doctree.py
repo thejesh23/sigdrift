@@ -110,6 +110,14 @@ def _is_decorator(signode: addnodes.desc_signature) -> bool:
     return isinstance(first, addnodes.desc_addname) and first.astext() == "@"
 
 
+def _is_static(signode: addnodes.desc_signature) -> bool:
+    """``.. method::`` with the ``:staticmethod:`` option: shown as "static"."""
+    return any(
+        isinstance(child, addnodes.desc_annotation) and "static" in child.astext().split()
+        for child in signode.children
+    )
+
+
 def _fields(content: addnodes.desc_content) -> tuple[DocField, ...]:
     """The directive's own top-level ``:param`` fields. Nested directives have
     been processed already, and their fields belong to them."""
@@ -138,6 +146,8 @@ def capture(app, domain: str, objtype: str, content: addnodes.desc_content) -> N
     if _is_autodoc(source):
         return
     ignored = _ignored(source, line)
+    if objtype == "method" and _is_static(signodes[0]):
+        objtype = "staticmethod"
     sigs = []
     for signode in signodes:
         fullname = signode.get("fullname")

@@ -29,9 +29,9 @@ INDEX = dedent(
 )
 
 
-def build(tmp_path, conf="", warningiserror=False, files=None):
+def build(tmp_path, conf="", warningiserror=False, files=None, mkdir=True):
     src = tmp_path / "src"
-    src.mkdir()
+    src.mkdir(exist_ok=not mkdir)
     (src / "conf.py").write_text('extensions = ["sigdrift.sphinxext"]\n' + conf)
     for name, text in (files or {"index.rst": INDEX}).items():
         (src / name).write_text(text)
@@ -62,11 +62,12 @@ def test_ignore_comment_renders_nothing(tmp_path):
 
 
 def test_config_values(tmp_path):
+    # SD001 is selected, so only sigdrift_ignore can silence loads.
     _, warnings = build(
         tmp_path,
-        'sigdrift_select = ["SD002"]\nsigdrift_ignore = ["sample_pkg.loads"]\n',
+        'sigdrift_select = ["SD001", "SD002"]\nsigdrift_ignore = ["sample_pkg.loads"]\n',
     )
-    assert "SD001" not in warnings
+    assert "sample_pkg.loads" not in warnings
     assert "sample_pkg.only_positional: 'data' is positional-only" in warnings
 
 
@@ -122,6 +123,15 @@ def test_baseline_silences_accepted_findings(tmp_path):
     base.write_text('{"version": 1, "findings": [{"name": "sample_pkg.loads", "param": "data", "code": "SD001"}]}\n')
     # repr() keeps Windows paths (C:\\Users\\...) valid inside conf.py.
     _, warnings = build(tmp_path, f"sigdrift_baseline = {str(base)!r}\n")
+    assert "SD0" not in warnings, warnings
+
+
+def test_baseline_path_is_relative_to_conf_py(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "accepted.json").write_text(
+        '{"version": 1, "findings": [{"name": "sample_pkg.loads", "param": "data", "code": "SD001"}]}\n'
+    )
+    _, warnings = build(tmp_path, 'sigdrift_baseline = "accepted.json"\n', mkdir=False)
     assert "SD0" not in warnings, warnings
 
 

@@ -8667,7 +8667,7 @@ F reference/datamodel.rst:3441 SD002 object.__ror__ other | 'other' is positiona
 F tutorial/datastructures.rst:61 SD002 list.index value | 'value' is positional-only, but the docs do not mark it with '/'
 N signatures 7779
 N fields 313
-N checked 3669
+N checked 3671
 N findings 888
 N unresolved 421
 N no-signature 250
