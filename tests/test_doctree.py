@@ -61,9 +61,9 @@ def read(tmp_path, files, conf=""):
     def on_read(app, doctree):
         seen[app.env.docname] = take_signatures(app.env)
 
-    (src / "conf.py").write_text(conf)
+    (src / "conf.py").write_text(conf, encoding="utf-8")
     for name, text in files.items():
-        (src / name).write_text(text)
+        (src / name).write_text(text, encoding="utf-8")
     with docutils_namespace():
         app = Sphinx(src, src, tmp_path / "out", tmp_path / "doctrees", "dummy",
                      status=io.StringIO(), warning=io.StringIO(), freshenv=True)
