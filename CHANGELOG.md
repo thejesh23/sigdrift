@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 (2026-12-08)
+
+Upgrading: a run where no documented name could be imported now exits 2
+instead of 0, since nothing was checked. Run sigdrift with the Python that
+has the documented package installed (a docs-only CI job often lacks it).
 
 Fixes from a full review of 0.9.1. Wrong answers:
 
