@@ -1,7 +1,7 @@
 {
- "date": "2026-12-07",
- "cpython": "67c62c1ee4a98fd69fdffd9e4c2e215e51224390",
- "sigdrift": "674f3af31dc5bde5885b9150fc42f017b8e9fa99",
+ "date": "2026-12-08",
+ "cpython": "c2b2b9c5e834e3d1b9b8f42c5a3dad005241a377",
+ "sigdrift": "a6613b176c835f69c82f4a0c01f976ce80007348",
  "findings": [
   {
    "path": "Doc/builtins/exceptions.rst",
@@ -244,6 +244,15 @@
    "name": "asyncio.Task.set_name",
    "param": "value",
    "message": "'value' is positional-only, but the docs do not mark it with '/'",
+   "suggestion": null
+  },
+  {
+   "path": "Doc/library/atexit.rst",
+   "line": 59,
+   "code": "SD002",
+   "name": "atexit.register",
+   "param": "func",
+   "message": "'func' is positional-only, but the docs do not mark it with '/'",
    "suggestion": null
   },
   {
@@ -623,42 +632,6 @@
    "param": "object",
    "message": "'object' is not accepted as a keyword; the real name is 'input'",
    "suggestion": "input"
-  },
-  {
-   "path": "Doc/library/codecs.rst",
-   "line": 1532,
-   "code": "SD002",
-   "name": "codecs.codecs.escape_encode",
-   "param": "input",
-   "message": "'input' is positional-only (real name 'data'), but the docs do not mark it with '/'",
-   "suggestion": null
-  },
-  {
-   "path": "Doc/library/codecs.rst",
-   "line": 1532,
-   "code": "SD002",
-   "name": "codecs.codecs.escape_encode",
-   "param": "errors",
-   "message": "'errors' is positional-only, but the docs do not mark it with '/'",
-   "suggestion": null
-  },
-  {
-   "path": "Doc/library/codecs.rst",
-   "line": 1542,
-   "code": "SD002",
-   "name": "codecs.codecs.escape_decode",
-   "param": "input",
-   "message": "'input' is positional-only (real name 'data'), but the docs do not mark it with '/'",
-   "suggestion": null
-  },
-  {
-   "path": "Doc/library/codecs.rst",
-   "line": 1542,
-   "code": "SD002",
-   "name": "codecs.codecs.escape_decode",
-   "param": "errors",
-   "message": "'errors' is positional-only, but the docs do not mark it with '/'",
-   "suggestion": null
   },
   {
    "path": "Doc/library/compression.zstd.rst",
@@ -8150,6 +8123,15 @@
   },
   {
    "path": "Doc/library/weakref.rst",
+   "line": 96,
+   "code": "SD002",
+   "name": "weakref.ref",
+   "param": "object",
+   "message": "'object' is positional-only, but the docs do not mark it with '/'",
+   "suggestion": null
+  },
+  {
+   "path": "Doc/library/weakref.rst",
    "line": 156,
    "code": "SD002",
    "name": "weakref.proxy",
@@ -8743,9 +8725,9 @@
    "suggestion": null
   }
  ],
- "checked": 3940,
- "unresolved": 275,
- "no_signature": 232,
- "new": 6,
- "gone": 0
+ "checked": 3941,
+ "unresolved": 279,
+ "no_signature": 240,
+ "new": 2,
+ "gone": 4
 }
