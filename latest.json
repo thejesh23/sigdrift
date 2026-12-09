@@ -1,6 +1,6 @@
 {
- "date": "2026-12-08",
- "cpython": "c2b2b9c5e834e3d1b9b8f42c5a3dad005241a377",
+ "date": "2026-12-09",
+ "cpython": "87e68a5098f3f36525d0e7a1730e0ac67afb38c3",
  "sigdrift": "a6613b176c835f69c82f4a0c01f976ce80007348",
  "findings": [
   {
@@ -167,7 +167,7 @@
   },
   {
    "path": "Doc/library/asyncio-eventloop.rst",
-   "line": 1070,
+   "line": 1090,
    "code": "SD001",
    "name": "asyncio.loop.sock_recv",
    "param": "nbytes",
@@ -176,7 +176,7 @@
   },
   {
    "path": "Doc/library/asyncio-eventloop.rst",
-   "line": 1354,
+   "line": 1374,
    "code": "SD001",
    "name": "asyncio.loop.add_signal_handler",
    "param": "signum",
@@ -230,7 +230,7 @@
   },
   {
    "path": "Doc/library/asyncio-task.rst",
-   "line": 1349,
+   "line": 1366,
    "code": "SD002",
    "name": "asyncio.Task.remove_done_callback",
    "param": "callback",
@@ -239,7 +239,7 @@
   },
   {
    "path": "Doc/library/asyncio-task.rst",
-   "line": 1423,
+   "line": 1440,
    "code": "SD002",
    "name": "asyncio.Task.set_name",
    "param": "value",
@@ -8006,7 +8006,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 1108,
+   "line": 1117,
    "code": "SD001",
    "name": "urllib.request.ProxyBasicAuthHandler.http_error_407",
    "param": "hdrs",
@@ -8015,7 +8015,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 1127,
+   "line": 1136,
    "code": "SD001",
    "name": "urllib.request.AbstractDigestAuthHandler.http_error_auth_reqed",
    "param": "authreq",
@@ -8024,7 +8024,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 1144,
+   "line": 1153,
    "code": "SD001",
    "name": "urllib.request.HTTPDigestAuthHandler.http_error_401",
    "param": "hdrs",
@@ -8033,7 +8033,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 1155,
+   "line": 1174,
    "code": "SD001",
    "name": "urllib.request.ProxyDigestAuthHandler.http_error_407",
    "param": "hdrs",
@@ -8728,6 +8728,6 @@
  "checked": 3941,
  "unresolved": 279,
  "no_signature": 240,
- "new": 2,
- "gone": 4
+ "new": 0,
+ "gone": 0
 }
