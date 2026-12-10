@@ -146,7 +146,8 @@ parameter renamed in code fails even if no docs file changed.
 - **Inputs**: `paths` (files or folders, separated by spaces), `baseline`,
   `args` (more options, such as `--select SD001,SD003 -v`), `python` (default
   `python`) and `working-directory`. Leave `paths` and `baseline` empty when
-  `[tool.sigdrift]` sets them.
+  `[tool.sigdrift]` sets them. `command: translations` and `source` check
+  translations instead ([Translations in GitHub Actions](#translations-in-github-actions)).
 - The action installs the sigdrift version of its tag (`@v0.12.0`).
 - Platform-specific APIs are only checked where they exist: names missing on
   the runner are unresolved, not checked. Run the job on each platform you
@@ -326,6 +327,40 @@ library/stringprep.po:144: SD005 *code* (a parameter) is missing from the transl
 
 Known limit: a parameter name that the English text also uses as an ordinary
 word (`*value*` in "the *value* of an object") is checked like a parameter.
+
+### Translations in GitHub Actions
+
+The action runs this check with `command: translations` (new in 0.13.0).
+Check out the English docs of the version you translate next to the
+translation:
+
+```yaml
+name: Parameter names
+on: [pull_request]
+jobs:
+  sigdrift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: python/cpython
+          ref: "3.14"            # the branch this translation follows
+          path: cpython
+          sparse-checkout: Doc   # only the docs
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: thejesh23/sigdrift@v0.12.0
+        with:
+          command: translations
+          paths: .               # the .po files (the default)
+          source: cpython/Doc
+```
+
+Each finding shows as an annotation on its `.po` line. `baseline` and `args`
+work as for the docs check; `source` is required. No package needs to be
+installed, since nothing is imported.
 
 ## Command-line options
 

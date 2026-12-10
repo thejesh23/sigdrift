@@ -121,6 +121,9 @@ python-docs-fr/library/random.po:349: SD005 *weights* (a parameter) is *poids* i
 On the French and Spanish translations of Python's docs it flags 105 and 119
 messages; about 9 in 10 of a hand-checked sample are real.
 
+In CI, the GitHub Action runs it with `command: translations` and `source:`
+([setup](docs/reference.md#translations-in-github-actions)).
+
 ## Results on real projects
 
 | Project | Signatures checked | Findings | Status |
