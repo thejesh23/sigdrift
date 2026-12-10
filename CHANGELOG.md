@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `sigdrift translations PO --source DOCS`: checks gettext `.po` files
+  for parameter names that the translation changed or dropped (SD005), against
+  the English pages they translate. Nothing is imported.
+
 ## 0.11.0 (2026-12-10)
 
 - A GitHub Action: `uses: thejesh23/sigdrift@v0.11.0` installs sigdrift

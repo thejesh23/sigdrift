@@ -12,6 +12,7 @@ way to run sigdrift, every setting, and how it decides.
 - [Sphinx extension](#sphinx-extension)
 - [Configuration](#configuration)
 - [Ignore comments](#ignore-comments)
+- [Translations](#translations)
 - [Command-line options](#command-line-options)
 - [How it works](#how-it-works)
 - [Limits](#limits)
@@ -286,6 +287,45 @@ The names cover the directive's `:param` fields too. With no names, the
 comment skips the whole signature. It applies only to the
 directive right after it. A reason may follow `--` or `#`:
 `.. sigdrift: ignore data -- kept for backwards compatibility`.
+
+## Translations
+
+```console
+$ sigdrift translations PO --source DOCS
+```
+
+`PO` is a `.po` file or a folder of them, laid out like the English docs
+(`library/os.po` translates `library/os.rst`); `DOCS` is that English docs
+folder, for example a CPython checkout's `Doc`. With Sphinx's default
+`gettext_compact`, `library.po` translates every page in `library/`.
+
+For each translated message whose English text writes a parameter as
+`*name*` (a name from a signature or `:param:` field on that page), the
+translation must keep it, as `*name*` or inside double backquotes
+(` ``name`` `, ` ``n = 4`` `). Otherwise it's a finding:
+
+| Code | Meaning |
+|---|---|
+| SD005 | A parameter name in the English text is changed or missing in the translation |
+
+```console
+library/configparser.po:762: SD005 *strict* (a parameter) is *scrict* in the translation; parameter names are kept as they are
+library/stringprep.po:144: SD005 *code* (a parameter) is missing from the translation
+```
+
+- Fuzzy and untranslated messages are skipped, and so is emphasis of words
+  that aren't parameters on that page (`*mutable*`).
+- Nothing is imported: only the English pages and the `.po` files are read.
+- `--format`, `--baseline` and `--update-baseline` work as for the docs check.
+  A baseline entry names the message (by its English text) and the
+  parameter, so a new mistake in another message still fails.
+- `-v` lists `.po` files with no English source, such as pages removed
+  since the translation was made. Use the docs of the version you translate.
+- The exit status is 1 with findings, and 2 when no `.po` file matches an
+  English page.
+
+Known limit: a parameter name that the English text also uses as an ordinary
+word (`*value*` in "the *value* of an object") is checked like a parameter.
 
 ## Command-line options
 
