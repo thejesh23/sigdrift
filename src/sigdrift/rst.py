@@ -338,6 +338,15 @@ def parse_rst_fragment(
             # Text at or left of a class directive's ".." ends the class body.
             while scopes and scopes[-1][0] >= line_indent:
                 scopes.pop()
+        if ".." not in line:
+            # Fast path for plain text (most lines): no directive, comment or
+            # ignore marker can start here, so skip the regular expressions.
+            if line.strip():
+                pending_ignore = frozenset()
+                if line.rstrip().endswith("::"):
+                    marker = re.match(rf"\s*{_LIST_MARKERS}", expanded)
+                    literal_indent = len(marker.group()) if marker else line_indent
+            continue
         ignore = _IGNORE.match(line)
         if ignore:
             pending_ignore = ignored_names(ignore["params"])
