@@ -96,8 +96,15 @@ repos:
         args: [docs/]
 ```
 
-**GitHub Actions**: after installing your package, run
-`sigdrift docs/ --format github` to annotate each finding in the pull request.
+**GitHub Actions**: after installing your package, annotates each finding in
+the pull request:
+
+```yaml
+      - uses: thejesh23/sigdrift@v0.11.0
+        with:
+          paths: docs/
+          baseline: sigdrift-baseline.json  # optional: fail only on new drift
+```
 
 ## Results on real projects
 

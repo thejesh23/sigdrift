@@ -129,14 +129,49 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+      - run: pip install -e .
+      - uses: thejesh23/sigdrift@v0.11.0
+        with:
+          paths: docs/
+```
+
+The job fails while there are findings, and each one shows as an annotation
+on its docs line in the pull request. It checks code-only changes too: a
+parameter renamed in code fails even if no docs file changed.
+
+- **Install your package first**, in the same Python. sigdrift imports it to
+  read the real signatures; if nothing can be imported, the job fails with
+  exit status 2 rather than passing.
+- **Inputs**: `paths` (files or folders, separated by spaces), `baseline`,
+  `args` (more options, such as `--select SD001,SD003 -v`), `python` (default
+  `python`) and `working-directory`. Leave `paths` and `baseline` empty when
+  `[tool.sigdrift]` sets them.
+- The action installs the sigdrift version of its tag (`@v0.11.0`).
+- Platform-specific APIs are only checked where they exist: names missing on
+  the runner are unresolved, not checked. Run the job on each platform you
+  support to cover them.
+
+Without the action, the same in two steps:
+
+```yaml
       - run: pip install -e . sigdrift
       - run: sigdrift docs/ --format github
 ```
 
-The job fails while there are findings, and `--format github` shows each one
-as an annotation on its docs line in the pull request. If your docs cover
-platform-specific APIs, run the job on each platform you support: names that
-don't exist on the runner are unresolved, not checked.
+### Adding it to a project with existing drift
+
+Most docs already have some findings, so the first run would fail. Accept
+them in a baseline, and the check fails only on new drift:
+
+1. Run once locally, with your package installed:
+   `sigdrift docs/ --baseline sigdrift-baseline.json --update-baseline`
+2. Commit `sigdrift-baseline.json`.
+3. Pass it to the action (`baseline: sigdrift-baseline.json`), or set
+   `baseline = "sigdrift-baseline.json"` in `[tool.sigdrift]`.
+
+From then on a pull request fails only if it adds a mismatch. Fix the old
+entries when convenient: the run says when one no longer occurs, and
+`--update-baseline` drops it. See [Baselines](#baselines).
 
 ## Sphinx extension
 

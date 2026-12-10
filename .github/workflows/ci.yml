@@ -46,3 +46,37 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install -e ".[test]" "sphinx==7.3.7"
       - run: python -m pytest -q
+
+  # The GitHub Action in action.yml, as a user would call it.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Docs with and without drift
+        run: |
+          mkdir -p action-test/good action-test/bad
+          printf '.. module:: json\n\n.. function:: dumps(obj, *, indent=None)\n' > action-test/good/api.rst
+          printf '.. module:: json\n\n.. function:: loads(string)\n' > action-test/bad/api.rst
+      - name: Clean docs pass
+        uses: ./
+        with:
+          paths: action-test/good
+      - name: Drift fails
+        id: drift
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: action-test/bad
+      - name: Check that drift failed
+        if: steps.drift.outcome != 'failure'
+        run: exit 1
+      - name: Accept the drift in a baseline
+        run: python -m sigdrift action-test/bad --baseline action-test/baseline.json --update-baseline
+      - name: Baselined drift passes
+        uses: ./
+        with:
+          paths: action-test/bad
+          baseline: action-test/baseline.json
