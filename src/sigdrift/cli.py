@@ -131,6 +131,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _main(argv: Sequence[str] | None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["translations"]:
+        return _translations_main(argv[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
@@ -258,3 +261,108 @@ def _main(argv: Sequence[str] | None) -> int:
         )
         return EXIT_ERROR
     return 0
+
+
+def build_translations_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="sigdrift translations",
+        description=(
+            "Find parameter names that a translation (gettext .po files) changed or dropped: "
+            "*weights* in the English text must stay *weights*, not become *poids*. "
+            "Nothing is imported."
+        ),
+    )
+    parser.add_argument("po", type=Path, help="a .po file, or the folder of .po files (laid out like the docs)")
+    parser.add_argument(
+        "--source", type=Path, required=True, metavar="DOCS",
+        help="the English docs folder the .po files translate (e.g. cpython/Doc)",
+    )
+    parser.add_argument("--format", choices=("text", "json", "github"), default="text")
+    parser.add_argument("--baseline", type=Path, metavar="FILE", help="don't report findings listed in FILE")
+    parser.add_argument(
+        "--update-baseline", action="store_true",
+        help="write all current findings to the baseline file and exit 0",
+    )
+    parser.add_argument("--verbose", "-v", action="store_true", help="also list .po files with no English source")
+    return parser
+
+
+def _format_translation(finding: Finding) -> str:
+    return f"{finding.path}:{finding.line}: {finding.code} {finding.message}"
+
+
+def _translations_main(argv: Sequence[str]) -> int:
+    from .translations import TRANSLATED, check_translations
+
+    parser = build_translations_parser()
+    args = parser.parse_args(argv)
+    for path in (args.po, args.source):
+        if not path.exists():
+            parser.error(f"no such file or folder: {path}")
+    report = check_translations(args.po, args.source)
+    if report.files == 0:
+        parser.error(
+            f"none of the {len(report.unmatched)} .po file(s) has an English source under {args.source} "
+            "(--source must be the folder the .po paths are relative to)"
+        )
+
+    if args.update_baseline:
+        if args.baseline is None:
+            parser.error("--update-baseline needs --baseline FILE")
+        try:
+            count = write_baseline(args.baseline, report.findings)
+        except BaselineError as exc:
+            parser.error(str(exc))
+        print(
+            f"wrote {count} baseline entr{'y' if count == 1 else 'ies'} "
+            f"({len(report.findings)} finding(s)) to {args.baseline}",
+            file=sys.stderr,
+        )
+        return 0
+
+    baselined: list[Finding] = []
+    stale: list[tuple[str, str, str]] = []
+    if args.baseline is not None:
+        try:
+            parts = split(report.findings, load_baseline(args.baseline), [TRANSLATED])
+        except BaselineError as exc:
+            parser.error(str(exc))
+        report.findings, baselined, stale = parts.new, parts.baselined, parts.stale
+
+    if args.format == "json":
+        json.dump(
+            {
+                "findings": [f.as_dict() for f in report.findings],
+                "baselined": len(baselined),
+                "stale_baseline": [{"name": n, "param": p, "code": c} for n, p, c in stale],
+                "files": report.files,
+                "checked": report.checked,
+                "unmatched": [str(p) for p in report.unmatched],
+            },
+            sys.stdout,
+            indent=2,
+        )
+        print()
+    else:
+        fmt = _format_github if args.format == "github" else _format_translation
+        for finding in report.findings:
+            print(fmt(finding))
+        if args.verbose:
+            for path in report.unmatched:
+                print(f"{path}: no English source under {args.source}", file=sys.stderr)
+        summary = (
+            f"{len(report.findings)} finding(s) in {report.checked} translated message(s) naming a parameter, "
+            f"{report.files} file(s)"
+        )
+        if report.unmatched:
+            summary += f"; {len(report.unmatched)} file(s) with no English source"
+        if baselined:
+            summary += f"; {len(baselined)} more accepted by the baseline"
+        print(summary, file=sys.stderr)
+        if stale:
+            print(
+                f"{len(stale)} baseline entr{'y no longer occurs' if len(stale) == 1 else 'ies no longer occur'}; "
+                "run with --update-baseline to drop them",
+                file=sys.stderr,
+            )
+    return EXIT_FINDINGS if report.findings else 0
