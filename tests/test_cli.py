@@ -239,7 +239,33 @@ def test_extra_suffixes_are_read_as_rst(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "ref.txt").write_text(DOC)
-    assert main(["docs"]) == 0  # .txt is not searched by default: nothing to check
+    with pytest.raises(SystemExit) as exc:  # .txt is not searched by default: no docs found
+        main(["docs"])
+    assert exc.value.code == 2
+    assert "--suffix" in capsys.readouterr().err
     assert main(["docs", "--suffix", ".txt"]) == 1
     (tmp_path / "pyproject.toml").write_text('[tool.sigdrift]\nsuffixes = ["txt"]\n')
     assert main(["docs"]) == 1
+
+
+def test_a_docs_folder_named_translations(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "translations").mkdir()
+    (tmp_path / "translations" / "doc.rst").write_text(DOC)
+    assert main(["translations"]) == 1
+    assert "SD001 sample_pkg.loads" in capsys.readouterr().out
+
+
+def test_github_paths_are_relative_to_the_workspace(doc, monkeypatch, capsys):
+    monkeypatch.setenv("GITHUB_WORKSPACE", str(doc.parent.parent))
+    assert main([str(doc), "--format", "github"]) == 1
+    assert capsys.readouterr().out.startswith(f"::error file={doc.parent.name}/doc.rst,line=3,")
+
+
+def test_no_signature_is_not_reported_as_not_importable(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "doc.rst").write_text(
+        ".. function:: getattr(object, name)\n   :module: builtins\n\n.. module:: not_here\n\n.. function:: f(x)\n"
+    )
+    assert main(["doc.rst"]) == 0
+    assert "could be imported" not in capsys.readouterr().err

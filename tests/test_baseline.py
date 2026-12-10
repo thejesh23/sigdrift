@@ -130,3 +130,35 @@ def test_select_keeps_and_does_not_call_stale_other_codes(project, capsys):
     assert main(["doc.rst", "--baseline", "b.json", "--select", "SD001", "--update-baseline"]) == 0
     codes = sorted(e["code"] for e in _json.loads((project / "b.json").read_text())["findings"])
     assert codes == ["SD001", "SD004"]
+
+
+def test_names_not_checked_keep_their_entries(project, monkeypatch, capsys):
+    """A name that can't be imported in this run (a platform-only module)
+    keeps its baseline entry: not dropped, not reported as stale."""
+    (project / "doc.rst").write_text(DOC + "\n.. module:: not_here\n\n.. function:: f(x)\n")
+    baseline = project / "b.json"
+    baseline.write_text(json.dumps({"version": 1, "findings": [
+        {"name": "sample_pkg.loads", "param": "data", "code": "SD001"},
+        {"name": "not_here.f", "param": "x", "code": "SD003"},
+    ]}))
+    assert main(["doc.rst", "--baseline", str(baseline)]) == 0
+    assert "no longer occur" not in capsys.readouterr().err
+    assert main(["doc.rst", "--baseline", str(baseline), "--update-baseline"]) == 0
+    assert len(json.loads(baseline.read_text())["findings"]) == 2
+
+
+def test_update_baseline_refuses_when_nothing_was_checked(project, capsys):
+    (project / "doc.rst").write_text(".. module:: not_here\n\n.. function:: f(x)\n")
+    baseline = project / "b.json"
+    baseline.write_text(json.dumps({"version": 1, "findings": [{"name": "not_here.f", "param": "x", "code": "SD003"}]}))
+    with pytest.raises(SystemExit) as exc:
+        main(["doc.rst", "--baseline", str(baseline), "--update-baseline"])
+    assert exc.value.code == 2
+    assert len(json.loads(baseline.read_text())["findings"]) == 1
+
+
+def test_utf16_baseline_is_a_usage_error(tmp_path):
+    path = tmp_path / "b.json"
+    path.write_bytes('{"version": 1, "findings": []}'.encode("utf-16"))
+    with pytest.raises(BaselineError, match="not UTF-8"):
+        load_baseline(path)
