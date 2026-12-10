@@ -7,6 +7,9 @@
   `args`, `python` and `working-directory` inputs.
 - Docs: how to add the check to a project with existing drift, using a
   baseline.
+- Faster RST reading: plain text lines skip the directive patterns.
+  CPython's 560 docs files parse in about 0.7 s instead of 1.0 s, with the
+  same signatures.
 - CI: macOS tests on macos-26; macOS and Windows test Python 3.11 and 3.15.
 
 ## 0.10.0 (2026-12-08)
