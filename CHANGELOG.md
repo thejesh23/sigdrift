@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 (2026-12-10)
 
 - A GitHub Action: `uses: thejesh23/sigdrift@v0.11.0` installs sigdrift
   and annotates each finding in the pull request, with `paths`, `baseline`,
