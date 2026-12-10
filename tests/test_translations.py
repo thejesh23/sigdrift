@@ -154,3 +154,112 @@ def test_main_cli_is_unchanged_for_a_docs_folder(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "doc.rst").write_text(".. module:: sample_pkg\n\n.. function:: loads(value)\n")
     assert main(["doc.rst"]) == 0
+
+
+HEADER = 'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n\n'
+
+
+def _po(path, msgid, msgstr, header=HEADER):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f'{header}msgid "{msgid}"\nmsgstr "{msgstr}"\n', encoding="utf-8")
+
+
+def test_dotted_page_names_find_their_own_page(tmp_path):
+    doc, po = tmp_path / "Doc", tmp_path / "po"
+    (doc / "library").mkdir(parents=True)
+    (doc / "whatsnew").mkdir()
+    (doc / "library" / "os.rst").write_text(".. function:: walk(top)\n", encoding="utf-8")
+    (doc / "library" / "os.path.rst").write_text(".. function:: join(path, *paths)\n", encoding="utf-8")
+    (doc / "whatsnew" / "3.12.rst").write_text(".. function:: f(weights)\n", encoding="utf-8")
+    _po(po / "library" / "os.path.po", "Join *path* and *paths*.", "Joint *path* et *chemins*.")
+    _po(po / "whatsnew" / "3.12.po", "The *weights*.", "Les *poids*.")
+    report = check_translations(po, doc)
+    assert sorted((f.param, f.name.split("#")[0]) for f in report.findings) == [
+        ("paths", "library/os.path"),
+        ("weights", "whatsnew/3.12"),
+    ]
+    assert report.unmatched == []
+
+
+def test_single_files_match_by_the_end_of_their_path(tree):
+    po = tree / "fr" / "library" / "shapes.po"
+    from_file = check_translations([po], tree / "Doc")
+    from_folder = check_translations(tree / "fr", tree / "Doc")
+    assert [f.name for f in from_file.findings] == [f.name for f in from_folder.findings]
+    assert from_file.findings and from_file.findings[0].name.startswith("library/shapes#")
+
+
+def test_cli_takes_several_po_paths(tree, capsys):
+    po = str(tree / "fr" / "library" / "shapes.po")
+    assert main(["translations", po, po, "--source", str(tree / "Doc")]) == 1
+    assert "2 file(s)" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        HEADER + 'msgid "Draw *shape*."\nmsgstr Dessine\n',  # unquoted
+        HEADER + 'msgid "Draw *shape*."\nmsgstr "caf\xe9"\n',  # not UTF-8 as declared (written as latin-1)
+    ],
+)
+def test_unreadable_po_is_a_usage_error(tree, content, capsys):
+    po = tree / "fr" / "library" / "shapes.po"
+    po.write_bytes(content.encode("latin-1"))
+    with pytest.raises(SystemExit) as exc:
+        main(["translations", str(tree / "fr"), "--source", str(tree / "Doc")])
+    assert exc.value.code == 2
+    assert "shapes.po" in capsys.readouterr().err
+
+
+def test_po_charset_is_honoured(tree):
+    po = tree / "fr" / "library" / "shapes.po"
+    header = HEADER.replace("UTF-8", "ISO-8859-1")
+    po.write_bytes(f'{header}msgid "Draw *shape*."\nmsgstr "Dessine *forme* à main levée."\n'.encode("latin-1"))
+    (finding,) = check_translations(tree / "fr", tree / "Doc").findings
+    assert finding.suggestion == "forme"
+
+
+def test_unparsable_english_signature_is_skipped(tmp_path):
+    (tmp_path / "Doc").mkdir()
+    (tmp_path / "Doc" / "m.rst").write_text('.. function:: g(a, b="x)\n\n.. function:: h(n)\n', encoding="utf-8")
+    _po(tmp_path / "po" / "m.po", "Uses *n*.", "Utilise *m*.")
+    (finding,) = check_translations(tmp_path / "po", tmp_path / "Doc").findings
+    assert finding.param == "n"
+
+
+def test_flags_of_an_obsolete_entry_do_not_leak():
+    text = HEADER + '#, fuzzy\n#~ msgid "old"\n#~ msgstr "vieux"\n\nmsgid "Uses *top*."\nmsgstr "Utilise *haut*."\n'
+    assert not parse_po(text)[-1].fuzzy
+
+
+def test_update_baseline_keeps_entries_of_the_docs_check(tree):
+    baseline = tree / "b.json"
+    baseline.write_text(json.dumps({"version": 1, "findings": [{"name": "m.f", "param": "a", "code": "SD001"}]}))
+    args = ["translations", str(tree / "fr"), "--source", str(tree / "Doc"), "--baseline", str(baseline)]
+    assert main([*args, "--update-baseline"]) == 0
+    codes = {f["code"] for f in json.loads(baseline.read_text())["findings"]}
+    assert codes == {"SD001", "SD005"}
+
+
+def test_github_annotation_has_no_message_key(tree, capsys):
+    assert main(["translations", str(tree / "fr"), "--source", str(tree / "Doc"), "--format", "github"]) == 1
+    out = capsys.readouterr().out
+    assert "::*weights* (a parameter) is *poids*" in out and "#" not in out.split("::")[2]
+
+
+def test_non_utf8_console_does_not_crash(tree):
+    import os
+    import subprocess
+    import sys
+
+    po = tree / "fr" / "library" / "shapes.po"
+    _po(po, "Draw *shape*.", "Рисует *фигуру*.")
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+    for fmt in ("text", "github"):
+        result = subprocess.run(
+            [sys.executable, "-m", "sigdrift", "translations", str(tree / "fr"), "--source", str(tree / "Doc"),
+             "--format", fmt],
+            capture_output=True, env=env,
+        )
+        assert result.returncode == 1, result.stderr
+    assert "фигуру".encode() in result.stdout  # GitHub annotations are written as UTF-8

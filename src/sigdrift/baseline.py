@@ -32,6 +32,8 @@ def load_baseline(path: Path) -> set[Key]:
         data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise BaselineError(f"{path}: baseline file not found (create it with --update-baseline)") from None
+    except UnicodeDecodeError:
+        raise BaselineError(f"{path}: not a sigdrift baseline (not UTF-8 text)") from None
     except (OSError, json.JSONDecodeError) as exc:
         raise BaselineError(f"{path}: {exc}") from exc
     if not isinstance(data, dict) or data.get("version") != VERSION or not isinstance(data.get("findings"), list):
@@ -66,14 +68,21 @@ class Split:
     stale: list[Key]
 
 
-def split(findings: Iterable[Finding], baseline: set[Key], codes: Iterable[str] | None = None) -> Split:
+def split(
+    findings: Iterable[Finding],
+    baseline: set[Key],
+    codes: Iterable[str] | None = None,
+    unchecked: Iterable[str] = (),
+) -> Split:
     """Sort findings into new and baselined. Entries of ``codes`` (default:
-    all) that no finding matched are stale; entries of other codes were not
-    checked by this run, so they are never stale."""
+    all) that no finding matched are stale; entries of other codes, and of
+    ``unchecked`` names (not importable in this run), were not checked, so
+    they are never stale."""
     findings = list(findings)
     new = [f for f in findings if key(f) not in baseline]
     baselined = [f for f in findings if key(f) in baseline]
     seen = {key(f) for f in baselined}
     checked = None if codes is None else set(codes)
-    stale = [k for k in baseline - seen if checked is None or k[2] in checked]
+    skipped = set(unchecked)
+    stale = [k for k in baseline - seen if (checked is None or k[2] in checked) and k[0] not in skipped]
     return Split(new, baselined, sorted(stale))

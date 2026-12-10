@@ -26,6 +26,7 @@ from .rst import (
     CLASS_DIRECTIVES,
     DocField,
     DocSignature,
+    _sphinx_name,
     _split_signature,
     ignored_names,
     parse_field,
@@ -211,8 +212,10 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
             if split is not None:
                 qualname, params = split
                 outer = next((f.class_name for f in reversed(stack) if f.class_name), None)
-                if outer and "." not in qualname:
-                    qualname = f"{outer}.{qualname}"
+                # Sphinx's naming, as in the RST reader: `Inner.go` inside
+                # `Widget` is `Widget.Inner.go`; inside `{method} C.cm`,
+                # names are put under C.
+                qualname, content_class = _sphinx_name(qualname, outer)
                 sig_module = next((f.module for f in reversed(stack) if f.module is not None), module)
                 if "module" in options:
                     # `:module:` names this object's module; empty means its name is complete.
@@ -220,8 +223,7 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
                     override = sig_module = "" if value in ("", "None") else value
                 sig_index = len(found)
                 found.append(DocSignature(path, idx + 1, name, sig_module, qualname, params, ignored))
-                if name in CLASS_DIRECTIVES:
-                    class_name = qualname
+                class_name = qualname if name in CLASS_DIRECTIVES else content_class or None
         stack.append(
             _Fence(char, length, "markdown", class_name=class_name, module=override,
                    sig_index=sig_index, indent=indent)

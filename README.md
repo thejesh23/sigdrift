@@ -23,8 +23,9 @@ file, not in a docstring. sigdrift reads those signatures, imports what they
 describe and checks whether Python would accept each documented name as a
 keyword argument.
 
-It runs as a command-line tool, a Sphinx extension or a pre-commit hook, and
-reads both reStructuredText and MyST Markdown. On CPython's own docs it finds
+It runs as a command-line tool, a Sphinx extension, a pre-commit hook or a
+GitHub Action, and reads both reStructuredText and MyST Markdown. It can also
+check [translations](#translations) of the docs. On CPython's own docs it finds
 214 mismatches in under a second.
 
 ## Install
@@ -118,8 +119,9 @@ $ sigdrift translations python-docs-fr --source cpython/Doc
 python-docs-fr/library/random.po:349: SD005 *weights* (a parameter) is *poids* in the translation; parameter names are kept as they are
 ```
 
-On the French and Spanish translations of Python's docs it flags 105 and 119
-messages; about 9 in 10 of a hand-checked sample are real.
+On the French and Spanish translations of Python's docs it flags 117 and 150
+messages. Of 46 checked by hand, 45 were real: typos (`*scrict*`,
+`*unixform*`), translated names (`*poids*`, `*norma*`) and dropped names.
 
 In CI, the GitHub Action runs it with `command: translations` and `source:`
 ([setup](docs/reference.md#translations-in-github-actions)).
@@ -133,6 +135,7 @@ In CI, the GitHub Action runs it with `command: translations` and `source:`
 | aiohttp 3.14.5 | 183 | 9 reported | [reported](https://github.com/aio-libs/aiohttp/issues/14604) |
 | h5py 3.16.0 | 54 | 9 reported | [reported](https://github.com/h5py/h5py/issues/3045) |
 | pyserial 3.5 | 40 | 5 reported | [reported](https://github.com/pyserial/pyserial/issues/897) |
+| distlib (main) | 67 | 13 reported | [reported](https://github.com/pypa/distlib/issues/325) |
 | psutil 7.2.2 | 26 | 2 | already fixed on psutil's `master` |
 
 CPython: its 3.15.2 docs checked with Python 3.15.2, with

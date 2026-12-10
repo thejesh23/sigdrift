@@ -494,3 +494,9 @@ def test_ignore_comment_may_give_a_reason():
 def test_staticmethod_option_is_a_staticmethod():
     text = ".. class:: K\n\n   .. method:: build(spec)\n      :staticmethod:\n"
     assert [s.directive for s in parse_rst(Path("x.rst"), text)] == ["class", "staticmethod"]
+
+
+def test_currentmodule_inside_a_class_keeps_the_class(tmp_path):
+    path = tmp_path / "a.rst"
+    path.write_text(".. class:: C\n\n   .. currentmodule:: m2\n\n   .. method:: meth(val)\n")
+    assert [s.fullname for s in parse_rst(path)] == ["C", "m2.C.meth"]

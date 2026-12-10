@@ -4,6 +4,33 @@
 
 - The GitHub Action checks translations: `command: translations` with
   `source:` set to the English docs.
+- Fixes from a review of the whole package:
+  - Translations: a page name with a dot (`os.path`, `whatsnew/3.12`) was
+    checked against the wrong English page or none. On Python's French and
+    Spanish translations this finds 12 and 31 more.
+  - Translations: a single `.po` file is matched by the end of its path, and
+    several paths can be given; the `.po` charset is honoured; a malformed
+    `.po` file is exit status 2, not a crash; flags of an obsolete entry no
+    longer make the next entry fuzzy; `--update-baseline` keeps the docs
+    check's entries in a shared baseline; GitHub annotations no longer show
+    the internal message key.
+  - `--update-baseline` no longer drops entries for names this run couldn't
+    check (not importable here), and refuses to run when nothing could be
+    checked. Those entries are no longer reported as stale.
+  - Output the console can't encode (a translated word on a Windows runner)
+    is escaped instead of crashing; GitHub annotations are always UTF-8.
+  - GitHub annotation paths are relative to the repository, so they attach
+    with `working-directory` or config paths.
+  - A docs path with no `.rst` or `.md` files is exit status 2, not a pass.
+  - A UTF-16 baseline file is exit status 2, not a crash.
+  - The "nothing could be imported" error no longer fires when names did
+    import but have no signature.
+  - A docs folder named `translations` can be checked.
+  - RST: `currentmodule` inside a class no longer drops the class. MyST:
+    dotted names inside a class are named as Sphinx names them.
+  - Action: `args` and `paths` are split like a shell (quotes work, no glob
+    expansion); a uv environment without pip works; install runs in
+    `working-directory`.
 
 ## 0.12.0 (2026-12-10)
 

@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import traceback
+from functools import partial
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -92,12 +94,30 @@ def _escape_property(text: str) -> str:
     return _escape_data(text).replace(":", "%3A").replace(",", "%2C")
 
 
-def _format_github(finding: Finding) -> str:
-    message = _escape_data(f"{finding.name}: {finding.message}")
+def _annotation_path(path: Path) -> str:
+    """GitHub matches ``file=`` against the repository root: in a workflow,
+    write paths under it relative to it, whatever the working directory."""
+    workspace = os.environ.get("GITHUB_WORKSPACE")
+    if workspace:
+        try:
+            return Path(path).resolve().relative_to(Path(workspace).resolve()).as_posix()
+        except (OSError, ValueError):
+            pass
+    return str(path)
+
+
+def _format_github(finding: Finding, named: bool = True) -> str:
+    message = _escape_data(f"{finding.name}: {finding.message}" if named else finding.message)
     return (
-        f"::error file={_escape_property(str(finding.path))},line={finding.line},"
+        f"::error file={_escape_property(_annotation_path(finding.path))},line={finding.line},"
         f"title={_escape_property(f'sigdrift {finding.code}')}::{message}"
     )
+
+
+def _utf8_stdout() -> None:
+    """GitHub reads workflow commands as UTF-8, whatever the runner's locale."""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
 
 
 def _summary(report: Report, baselined: int = 0) -> str:
@@ -116,9 +136,18 @@ def _summary(report: Report, baselined: int = 0) -> str:
 EXIT_FINDINGS, EXIT_ERROR, EXIT_CRASH = 1, 2, 3
 
 
+def _safe_output() -> None:
+    """Never crash on a character the console can't show (a translated word,
+    a non-ASCII path on a Windows runner): escape it instead."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure") and (stream.encoding or "").lower().replace("-", "") != "utf8":
+            stream.reconfigure(errors="backslashreplace")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run sigdrift. Exit 0: clean; 1: findings; 2: usage or input error,
     or nothing could be checked; 3: sigdrift itself failed."""
+    _safe_output()
     try:
         return _main(argv)
     except Exception:  # noqa: BLE001 - report it apart from findings and usage errors
@@ -130,9 +159,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         return EXIT_CRASH
 
 
+def _names_source(argv: Sequence[str]) -> bool:
+    return any(a == "--source" or a.startswith("--source=") for a in argv)
+
+
 def _main(argv: Sequence[str] | None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if argv[:1] == ["translations"]:
+    if argv[:1] == ["translations"] and (_names_source(argv) or not Path("translations").exists()):
         return _translations_main(argv[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -155,7 +188,13 @@ def _main(argv: Sequence[str] | None) -> int:
     )
     sigs = []
     unreadable = []
-    for path in iter_doc_files(paths, config.suffixes + args.suffix):
+    files = iter_doc_files(paths, config.suffixes + args.suffix)
+    if not files:
+        parser.error(
+            f"no .rst or .md files in: {', '.join(str(p) for p in paths)} "
+            "(--suffix .txt also reads other extensions)"
+        )
+    for path in files:
         try:
             sigs.extend(parse_doc(path))
         except (OSError, UnicodeDecodeError) as exc:
@@ -174,14 +213,22 @@ def _main(argv: Sequence[str] | None) -> int:
     )
 
     baseline_path = args.baseline or (config.root / config.baseline if config.baseline else None)
+    # Names this run could not check (not importable here, no signature):
+    # their baseline entries may still apply, so they are kept, never stale.
+    unchecked = {s.fullname for s in (*report.unresolved, *report.no_signature, *report.unparsable)}
     if args.update_baseline:
+        if report.checked == 0 and report.unresolved:
+            parser.error(
+                "nothing could be checked, so the baseline was not changed; run with the Python "
+                "that has the documented package installed (-v lists the names)"
+            )
         if baseline_path is None:
             parser.error("--update-baseline needs --baseline FILE or [tool.sigdrift] baseline")
         # Entries for codes this run did not check are kept as they are.
         keep: set = set()
         if baseline_path.is_file():
             try:
-                keep = {k for k in load_baseline(baseline_path) if k[2] not in select}
+                keep = {k for k in load_baseline(baseline_path) if k[2] not in select or k[0] in unchecked}
             except BaselineError as exc:
                 parser.error(str(exc))
         try:
@@ -199,7 +246,7 @@ def _main(argv: Sequence[str] | None) -> int:
     stale: list[tuple[str, str, str]] = []
     if baseline_path is not None:
         try:
-            parts = split(report.findings, load_baseline(baseline_path), select)
+            parts = split(report.findings, load_baseline(baseline_path), select, unchecked)
         except BaselineError as exc:
             parser.error(str(exc))
         report.findings, baselined, stale = parts.new, parts.baselined, parts.stale
@@ -223,6 +270,8 @@ def _main(argv: Sequence[str] | None) -> int:
         print()
     else:
         fmt = _format_github if args.format == "github" else _format_text
+        if args.format == "github":
+            _utf8_stdout()
         for finding in report.findings:
             print(fmt(finding))
         if args.verbose:
@@ -249,7 +298,7 @@ def _main(argv: Sequence[str] | None) -> int:
             )
     if report.findings:
         return EXIT_FINDINGS
-    if report.checked == 0 and report.unresolved and not baselined:
+    if report.checked == 0 and report.unresolved and not report.no_signature and not baselined:
         # Nothing could be compared: almost always the documented package
         # isn't importable here, which must not pass as "no drift".
         first = report.unresolved_reasons[0]
@@ -272,7 +321,10 @@ def build_translations_parser() -> argparse.ArgumentParser:
             "Nothing is imported."
         ),
     )
-    parser.add_argument("po", type=Path, help="a .po file, or the folder of .po files (laid out like the docs)")
+    parser.add_argument(
+        "po", nargs="+", type=Path,
+        help=".po files, or folders of .po files laid out like the docs",
+    )
     parser.add_argument(
         "--source", type=Path, required=True, metavar="DOCS",
         help="the English docs folder the .po files translate (e.g. cpython/Doc)",
@@ -292,14 +344,17 @@ def _format_translation(finding: Finding) -> str:
 
 
 def _translations_main(argv: Sequence[str]) -> int:
-    from .translations import TRANSLATED, check_translations
+    from .translations import TRANSLATED, TranslationError, check_translations
 
     parser = build_translations_parser()
     args = parser.parse_args(argv)
-    for path in (args.po, args.source):
-        if not path.exists():
-            parser.error(f"no such file or folder: {path}")
-    report = check_translations(args.po, args.source)
+    missing = [str(p) for p in (*args.po, args.source) if not p.exists()]
+    if missing:
+        parser.error(f"no such file or folder: {', '.join(missing)}")
+    try:
+        report = check_translations(args.po, args.source)
+    except TranslationError as exc:
+        parser.error(str(exc))
     if report.files == 0:
         parser.error(
             f"none of the {len(report.unmatched)} .po file(s) has an English source under {args.source} "
@@ -309,8 +364,15 @@ def _translations_main(argv: Sequence[str]) -> int:
     if args.update_baseline:
         if args.baseline is None:
             parser.error("--update-baseline needs --baseline FILE")
+        # A baseline shared with the docs check keeps its entries.
+        keep: set = set()
+        if args.baseline.is_file():
+            try:
+                keep = {k for k in load_baseline(args.baseline) if k[2] != TRANSLATED}
+            except BaselineError as exc:
+                parser.error(str(exc))
         try:
-            count = write_baseline(args.baseline, report.findings)
+            count = write_baseline(args.baseline, report.findings, keep)
         except BaselineError as exc:
             parser.error(str(exc))
         print(
@@ -344,7 +406,10 @@ def _translations_main(argv: Sequence[str]) -> int:
         )
         print()
     else:
-        fmt = _format_github if args.format == "github" else _format_translation
+        # A translation finding's name is an internal message key: not shown.
+        fmt = partial(_format_github, named=False) if args.format == "github" else _format_translation
+        if args.format == "github":
+            _utf8_stdout()
         for finding in report.findings:
             print(fmt(finding))
         if args.verbose:
