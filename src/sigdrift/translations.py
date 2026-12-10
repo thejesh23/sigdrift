@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .check import Finding
-from .params import parse_params
+from .params import ParseError, parse_params
 from .sources import SKIP_DIRS, SUFFIX_TYPES, iter_doc_files, parse_doc
 
 #: A parameter name changed or dropped in a translation.
@@ -89,7 +89,9 @@ def parse_po(text: str) -> list[Message]:
         if stripped.startswith("#"):
             if current is not None and current.startswith("msgstr"):
                 flush()
-            if stripped.startswith("#,") and "fuzzy" in stripped:
+            if stripped.startswith("#~"):
+                fuzzy = False  # its flags belonged to the obsolete entry
+            elif stripped.startswith("#,") and "fuzzy" in stripped:
                 fuzzy = True
             continue
         if stripped.startswith('"'):
@@ -126,7 +128,10 @@ def parameter_names(paths: Iterable[Path]) -> set[str]:
         for sig in parse_doc(path):
             for text in (sig.params, *sig.overloads):
                 if text:
-                    names.update(p.name.lstrip("*") for p in parse_params(text))
+                    try:
+                        names.update(p.name.lstrip("*") for p in parse_params(text))
+                    except ParseError:
+                        continue  # the docs check reports it as unparsable
             names.update(f.name for f in sig.fields)
     return {n for n in names if n and n.isidentifier()}
 
@@ -135,8 +140,9 @@ def source_files(rel: Path, source_root: Path) -> list[Path]:
     """The English source of a ``.po`` file: ``library/os.po`` translates
     ``library/os.rst`` (or ``.md``). With Sphinx's default
     ``gettext_compact``, ``library.po`` translates every page in ``library/``."""
+    # rel has no suffix to replace: "os.path" is a page name, not os + ".path".
     for suffix in SUFFIX_TYPES:
-        candidate = source_root / rel.with_suffix(suffix)
+        candidate = source_root / rel.parent / (rel.name + suffix)
         if candidate.is_file():
             return [candidate]
     folder = source_root / rel
@@ -191,39 +197,97 @@ def iter_po_files(root: Path) -> list[Path]:
     )
 
 
-def check_translations(po_root: Path, source_root: Path) -> TranslationReport:
-    """Check every ``.po`` file under ``po_root`` against the English pages
-    under ``source_root``, which has the same layout."""
-    report = TranslationReport()
-    base = po_root.parent if po_root.is_file() else po_root
-    for po in iter_po_files(po_root):
-        rel = po.relative_to(base).with_suffix("")
+class TranslationError(ValueError):
+    """A .po file that can't be read or parsed."""
+
+
+def _page(path: Path) -> Path:
+    """``library/os.path.po`` -> ``library/os.path``: only ``.po`` comes off."""
+    return path.with_name(path.name[: -len(".po")] if path.name.endswith(".po") else path.name)
+
+
+def _match_file(po: Path, source_root: Path) -> tuple[Path, list[Path]]:
+    """For a single ``.po`` file, the page it translates: the longest ending
+    of its path (``library/os.po``, then ``os.po``) with an English source."""
+    parts = _page(po.resolve()).parts[1:]
+    for start in range(len(parts)):
+        rel = Path(*parts[start:])
         sources = source_files(rel, source_root)
-        names = parameter_names(sources)
-        if not sources:
-            report.unmatched.append(po)
-            continue
-        report.files += 1
-        if not names:
-            continue
-        for message in parse_po(po.read_text(encoding="utf-8-sig")):
-            if message.fuzzy or not any(message.msgstrs):
-                continue
-            if not (emphasized(message.msgid) | emphasized(message.msgid_plural)) & names:
-                continue
-            report.checked += 1
-            for name, extra in check_message(message, names):
-                if len(extra) == 1:
-                    (other,) = extra
-                    text = (
-                        f"*{name}* (a parameter) is *{other}* in the translation; "
-                        "parameter names are kept as they are"
-                    )
-                    suggestion: str | None = other
-                else:
-                    text = f"*{name}* (a parameter) is missing from the translation"
-                    suggestion = None
-                report.findings.append(
-                    Finding(po, message.line, TRANSLATED, _message_key(rel, message.msgid), name, text, suggestion)
-                )
+        if sources:
+            return rel, sources
+    return _page(Path(po.name)), []
+
+
+def read_po(path: Path) -> list[Message]:
+    """Parse a ``.po`` file in the charset its header declares (UTF-8 by default)."""
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        raise TranslationError(f"{path}: {exc.strerror or exc}") from exc
+    found = re.search(rb"charset=([A-Za-z0-9_.:-]+)", data[:4096])
+    charset = found.group(1).decode("ascii") if found else "utf-8"
+    if charset.upper() in ("CHARSET", "UTF-8", "UTF8"):  # CHARSET: an unfilled template
+        charset = "utf-8-sig"
+    try:
+        text = data.decode(charset)
+    except LookupError:
+        raise TranslationError(f"{path}: unknown charset {charset!r}") from None
+    except UnicodeDecodeError as exc:
+        raise TranslationError(f"{path}: not valid {charset} text (byte {exc.start})") from None
+    try:
+        return parse_po(text)
+    except ValueError as exc:
+        raise TranslationError(f"{path}: {exc}") from None
+
+
+def check_translations(po_paths: Path | Iterable[Path], source_root: Path) -> TranslationReport:
+    """Check ``.po`` files against the English pages under ``source_root``.
+    A folder of ``.po`` files has the same layout as ``source_root``; a single
+    file is matched by the end of its path."""
+    report = TranslationReport()
+    roots = [po_paths] if isinstance(po_paths, Path) else list(po_paths)
+    for root in roots:
+        if root.is_file():
+            pairs = [(root, *_match_file(root, source_root))]
+        else:
+            pairs = []
+            for po in iter_po_files(root):
+                rel = _page(po.relative_to(root))
+                pairs.append((po, rel, source_files(rel, source_root)))
+        for po, rel, sources in pairs:
+            _check_po(report, po, rel, sources)
     return report
+
+
+def _check_po(report: TranslationReport, po: Path, rel: Path, sources: list[Path]) -> None:
+    if not sources:
+        report.unmatched.append(po)
+        return
+    report.files += 1
+    try:
+        names = parameter_names(sources)
+    except (OSError, UnicodeDecodeError) as exc:
+        reason = "not UTF-8 text" if isinstance(exc, UnicodeDecodeError) else exc.strerror or str(exc)
+        raise TranslationError(f"cannot read the English source of {po} ({reason})") from None
+    if not names:
+        return
+    for message in read_po(po):
+        if message.fuzzy or not any(message.msgstrs):
+            continue
+        if not (emphasized(message.msgid) | emphasized(message.msgid_plural)) & names:
+            continue
+        report.checked += 1
+        for name, extra in check_message(message, names):
+            if len(extra) == 1:
+                (other,) = extra
+                text = (
+                    f"*{name}* (a parameter) is *{other}* in the translation; "
+                    "parameter names are kept as they are"
+                )
+                suggestion: str | None = other
+            else:
+                text = f"*{name}* (a parameter) is missing from the translation"
+                suggestion = None
+            report.findings.append(
+                Finding(po, message.line, TRANSLATED, _message_key(rel, message.msgid), name, text, suggestion)
+            )
