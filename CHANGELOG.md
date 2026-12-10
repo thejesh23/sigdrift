@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- A GitHub Action: `uses: thejesh23/sigdrift@v0.11.0` installs sigdrift
+  and annotates each finding in the pull request, with `paths`, `baseline`,
+  `args`, `python` and `working-directory` inputs.
+- Docs: how to add the check to a project with existing drift, using a
+  baseline.
+- CI: macOS tests on macos-26; macOS and Windows test Python 3.11 and 3.15.
+
 ## 0.10.0 (2026-12-08)
 
 Upgrading: a run where no documented name could be imported now exits 2
