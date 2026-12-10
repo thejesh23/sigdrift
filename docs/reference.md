@@ -103,7 +103,7 @@ passes and only new drift fails.
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v0.12.0
+    rev: v0.13.0
     hooks:
       - id: sigdrift
         args: [docs/]
@@ -134,7 +134,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e .
-      - uses: thejesh23/sigdrift@v0.12.0
+      - uses: thejesh23/sigdrift@v0.13.0
         with:
           paths: docs/
 ```
@@ -152,7 +152,7 @@ parameter renamed in code fails even if no docs file changed.
   `python`) and `working-directory`. Leave `paths` and `baseline` empty when
   `[tool.sigdrift]` sets them. `command: translations` and `source` check
   translations instead ([Translations in GitHub Actions](#translations-in-github-actions)).
-- The action installs the sigdrift version of its tag (`@v0.12.0`).
+- The action installs the sigdrift version of its tag (`@v0.13.0`).
 - Platform-specific APIs are only checked where they exist: names missing on
   the runner are unresolved, not checked. Run the job on each platform you
   support to cover them.
@@ -337,7 +337,7 @@ word (`*value*` in "the *value* of an object") is checked like a parameter.
 
 ### Translations in GitHub Actions
 
-The action runs this check with `command: translations` (new in 0.13.0).
+The action runs this check with `command: translations` (v0.13.0 and later).
 Check out the English docs of the version you translate next to the
 translation:
 
@@ -358,7 +358,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - uses: thejesh23/sigdrift@v0.12.0
+      - uses: thejesh23/sigdrift@v0.13.0
         with:
           command: translations
           paths: .               # the .po files (the default)

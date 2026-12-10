@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 (2026-12-10)
 
 - The GitHub Action checks translations: `command: translations` with
   `source:` set to the English docs.
