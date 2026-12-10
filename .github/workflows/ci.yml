@@ -80,3 +80,43 @@ jobs:
         with:
           paths: action-test/bad
           baseline: action-test/baseline.json
+      - name: Translations with and without drift
+        run: |
+          mkdir -p tr-test/Doc/library tr-test/good/library tr-test/bad/library
+          printf '.. module:: shapes\n\n.. function:: draw(shape, weights=None)\n\n   Draw *shape* with *weights*.\n' > tr-test/Doc/library/shapes.rst
+          po='msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n\nmsgid "Draw *shape* with *weights*."\nmsgstr "Dessine *shape* avec *%s*."\n'
+          printf "$po" weights > tr-test/good/library/shapes.po
+          printf "$po" poids > tr-test/bad/library/shapes.po
+      - name: Clean translation passes
+        uses: ./
+        with:
+          command: translations
+          paths: tr-test/good
+          source: tr-test/Doc
+      - name: Translation drift fails
+        id: trdrift
+        continue-on-error: true
+        uses: ./
+        with:
+          command: translations
+          paths: tr-test/bad
+          source: tr-test/Doc
+      - name: Missing source fails
+        id: nosource
+        continue-on-error: true
+        uses: ./
+        with:
+          command: translations
+          paths: tr-test/good
+      - name: Check that both failed
+        if: steps.trdrift.outcome != 'failure' || steps.nosource.outcome != 'failure'
+        run: exit 1
+      - name: Accept the translation drift in a baseline
+        run: python -m sigdrift translations tr-test/bad --source tr-test/Doc --baseline tr-test/baseline.json --update-baseline
+      - name: Baselined translation drift passes
+        uses: ./
+        with:
+          command: translations
+          paths: tr-test/bad
+          source: tr-test/Doc
+          baseline: tr-test/baseline.json

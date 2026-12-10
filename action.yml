@@ -6,10 +6,21 @@ branding:
   color: blue
 
 inputs:
+  command:
+    description: >-
+      "check" (the default) checks the docs against the code. "translations"
+      checks gettext .po translations against the English docs in `source`.
+    default: check
   paths:
     description: >-
       Docs files or folders to check, separated by spaces. Leave empty when
-      [tool.sigdrift] in pyproject.toml sets paths.
+      [tool.sigdrift] in pyproject.toml sets paths. With command: translations,
+      the .po files or folders (default: the working directory).
+    default: ""
+  source:
+    description: >-
+      With command: translations, the English docs the .po files translate,
+      for example cpython/Doc. Required for translations, unused otherwise.
     default: ""
   baseline:
     description: >-
@@ -46,10 +57,27 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         PYTHON: ${{ inputs.python }}
+        COMMAND: ${{ inputs.command }}
         PATHS: ${{ inputs.paths }}
+        SOURCE: ${{ inputs.source }}
         BASELINE: ${{ inputs.baseline }}
         ARGS: ${{ inputs.args }}
       run: |
         # Paths and options are split on spaces, as on a command line.
         # shellcheck disable=SC2086
-        "$PYTHON" -m sigdrift $PATHS --format github ${BASELINE:+--baseline "$BASELINE"} $ARGS
+        case "$COMMAND" in
+          check)
+            "$PYTHON" -m sigdrift $PATHS --format github ${BASELINE:+--baseline "$BASELINE"} $ARGS
+            ;;
+          translations)
+            if [ -z "$SOURCE" ]; then
+              echo "::error::sigdrift: command: translations needs source, the English docs folder (for example cpython/Doc)"
+              exit 2
+            fi
+            "$PYTHON" -m sigdrift translations ${PATHS:-.} --source "$SOURCE" --format github ${BASELINE:+--baseline "$BASELINE"} $ARGS
+            ;;
+          *)
+            echo "::error::sigdrift: unknown command '$COMMAND' (use check or translations)"
+            exit 2
+            ;;
+        esac
