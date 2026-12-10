@@ -44,13 +44,23 @@ runs:
   steps:
     - name: Install sigdrift
       shell: bash
+      # Same folder as the check, so a relative `python` means the same file.
+      working-directory: ${{ inputs.working-directory }}
       env:
         PYTHON: ${{ inputs.python }}
         # This action's own checkout, so the version matches the tag in `uses:`.
         SIGDRIFT: ${{ github.action_path }}
       run: |
         "$PYTHON" -c 'import sys; print("sigdrift will run with", sys.executable)'
-        "$PYTHON" -m pip install --quiet --disable-pip-version-check "$SIGDRIFT"
+        if "$PYTHON" -m pip --version > /dev/null 2>&1; then
+          "$PYTHON" -m pip install --quiet --disable-pip-version-check "$SIGDRIFT"
+        elif command -v uv > /dev/null; then
+          # A uv-made environment has no pip.
+          uv pip install --quiet --python "$PYTHON" "$SIGDRIFT"
+        else
+          "$PYTHON" -m ensurepip --upgrade > /dev/null
+          "$PYTHON" -m pip install --quiet --disable-pip-version-check "$SIGDRIFT"
+        fi
 
     - name: Check the docs
       shell: bash
@@ -62,22 +72,31 @@ runs:
         SOURCE: ${{ inputs.source }}
         BASELINE: ${{ inputs.baseline }}
         ARGS: ${{ inputs.args }}
+      # Python splits paths and args like a shell (quotes work, nothing is
+      # glob-expanded) and runs sigdrift in the same process.
       run: |
-        # Paths and options are split on spaces, as on a command line.
-        # shellcheck disable=SC2086
-        case "$COMMAND" in
-          check)
-            "$PYTHON" -m sigdrift $PATHS --format github ${BASELINE:+--baseline "$BASELINE"} $ARGS
-            ;;
-          translations)
-            if [ -z "$SOURCE" ]; then
-              echo "::error::sigdrift: command: translations needs source, the English docs folder (for example cpython/Doc)"
-              exit 2
-            fi
-            "$PYTHON" -m sigdrift translations ${PATHS:-.} --source "$SOURCE" --format github ${BASELINE:+--baseline "$BASELINE"} $ARGS
-            ;;
-          *)
-            echo "::error::sigdrift: unknown command '$COMMAND' (use check or translations)"
-            exit 2
-            ;;
-        esac
+        "$PYTHON" - <<'EOF'
+        import os
+        import shlex
+        import sys
+
+        from sigdrift.cli import main
+
+        env = os.environ
+        command = env["COMMAND"].strip() or "check"
+        paths = shlex.split(env["PATHS"])
+        argv = [*paths, "--format", "github"]
+        if env["BASELINE"]:
+            argv += ["--baseline", env["BASELINE"]]
+        argv += shlex.split(env["ARGS"])
+        if command == "translations":
+            if not env["SOURCE"]:
+                print("::error::sigdrift: command: translations needs source, "
+                      "the English docs folder (for example cpython/Doc)")
+                sys.exit(2)
+            argv = ["translations", *(argv if paths else [".", *argv]), "--source", env["SOURCE"]]
+        elif command != "check":
+            print(f"::error::sigdrift: unknown command {command!r} (use check or translations)")
+            sys.exit(2)
+        sys.exit(main(argv))
+        EOF
