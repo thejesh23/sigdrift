@@ -106,6 +106,21 @@ the pull request:
           baseline: sigdrift-baseline.json  # optional: fail only on new drift
 ```
 
+## Translations
+
+`sigdrift translations` checks gettext `.po` files against the English pages
+they translate. A parameter written as `*weights*` must stay `*weights*`:
+translated (`*poids*`), misspelled (`*scrict*`) or dropped, the reader no
+longer knows which argument is meant. Nothing is imported.
+
+```console
+$ sigdrift translations python-docs-fr --source cpython/Doc
+python-docs-fr/library/random.po:349: SD005 *weights* (a parameter) is *poids* in the translation; parameter names are kept as they are
+```
+
+On the French and Spanish translations of Python's docs it flags 105 and 119
+messages; about 9 in 10 of a hand-checked sample are real.
+
 ## Results on real projects
 
 | Project | Signatures checked | Findings | Status |
