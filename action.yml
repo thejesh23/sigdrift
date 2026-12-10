@@ -1,0 +1,55 @@
+name: sigdrift
+description: Check parameter names in Sphinx docs (RST or MyST) against the real code, with annotations on each finding.
+author: Thejesh
+branding:
+  icon: check-square
+  color: blue
+
+inputs:
+  paths:
+    description: >-
+      Docs files or folders to check, separated by spaces. Leave empty when
+      [tool.sigdrift] in pyproject.toml sets paths.
+    default: ""
+  baseline:
+    description: >-
+      Baseline file of accepted findings (made with --update-baseline), so only
+      new drift fails. Leave empty when [tool.sigdrift] sets baseline.
+    default: ""
+  args:
+    description: More command-line options, for example "--select SD001,SD003 -v".
+    default: ""
+  python:
+    description: >-
+      The Python to run sigdrift with. It must be the one your package is
+      installed in: sigdrift imports it to read the real signatures.
+    default: python
+  working-directory:
+    description: Where to run, for a package in a subfolder.
+    default: "."
+
+runs:
+  using: composite
+  steps:
+    - name: Install sigdrift
+      shell: bash
+      env:
+        PYTHON: ${{ inputs.python }}
+        # This action's own checkout, so the version matches the tag in `uses:`.
+        SIGDRIFT: ${{ github.action_path }}
+      run: |
+        "$PYTHON" -c 'import sys; print("sigdrift will run with", sys.executable)'
+        "$PYTHON" -m pip install --quiet --disable-pip-version-check "$SIGDRIFT"
+
+    - name: Check the docs
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PYTHON: ${{ inputs.python }}
+        PATHS: ${{ inputs.paths }}
+        BASELINE: ${{ inputs.baseline }}
+        ARGS: ${{ inputs.args }}
+      run: |
+        # Paths and options are split on spaces, as on a command line.
+        # shellcheck disable=SC2086
+        "$PYTHON" -m sigdrift $PATHS --format github ${BASELINE:+--baseline "$BASELINE"} $ARGS
