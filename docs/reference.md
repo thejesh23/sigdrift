@@ -100,7 +100,7 @@ passes and only new drift fails.
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v0.11.0
+    rev: v0.12.0
     hooks:
       - id: sigdrift
         args: [docs/]
@@ -131,7 +131,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e .
-      - uses: thejesh23/sigdrift@v0.11.0
+      - uses: thejesh23/sigdrift@v0.12.0
         with:
           paths: docs/
 ```
@@ -147,7 +147,7 @@ parameter renamed in code fails even if no docs file changed.
   `args` (more options, such as `--select SD001,SD003 -v`), `python` (default
   `python`) and `working-directory`. Leave `paths` and `baseline` empty when
   `[tool.sigdrift]` sets them.
-- The action installs the sigdrift version of its tag (`@v0.11.0`).
+- The action installs the sigdrift version of its tag (`@v0.12.0`).
 - Platform-specific APIs are only checked where they exist: names missing on
   the runner are unresolved, not checked. Run the job on each platform you
   support to cover them.

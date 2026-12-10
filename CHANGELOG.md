@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 (2026-12-10)
 
 - `sigdrift translations PO --source DOCS`: checks gettext `.po` files
   for parameter names that the translation changed or dropped (SD005), against
