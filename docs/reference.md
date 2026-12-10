@@ -89,7 +89,10 @@ passes and only new drift fails.
   ordinary docs edits don't bring them back. One entry can cover several
   findings, for example the same name documented on two lines.
 - When an entry is fixed, sigdrift says it no longer occurs, and
-  `--update-baseline` drops it.
+  `--update-baseline` drops it. Entries for names this run couldn't check
+  (not importable here, such as a Windows-only module on Linux) are kept and
+  never reported as gone. If nothing could be checked, `--update-baseline`
+  refuses to change the file.
 - Set `baseline = "sigdrift-baseline.json"` in `[tool.sigdrift]` (relative to
   that `pyproject.toml`), or `sigdrift_baseline` in `conf.py` (relative to
   `conf.py`), so every run uses it.
@@ -143,7 +146,8 @@ parameter renamed in code fails even if no docs file changed.
 - **Install your package first**, in the same Python. sigdrift imports it to
   read the real signatures; if nothing can be imported, the job fails with
   exit status 2 rather than passing.
-- **Inputs**: `paths` (files or folders, separated by spaces), `baseline`,
+- **Inputs**: `paths` (files or folders, split like a shell command line, so
+  quote a path with spaces), `baseline`,
   `args` (more options, such as `--select SD001,SD003 -v`), `python` (default
   `python`) and `working-directory`. Leave `paths` and `baseline` empty when
   `[tool.sigdrift]` sets them. `command: translations` and `source` check
@@ -295,9 +299,11 @@ directive right after it. A reason may follow `--` or `#`:
 $ sigdrift translations PO --source DOCS
 ```
 
-`PO` is a `.po` file or a folder of them, laid out like the English docs
-(`library/os.po` translates `library/os.rst`); `DOCS` is that English docs
-folder, for example a CPython checkout's `Doc`. With Sphinx's default
+`PO` is one or more folders of `.po` files, laid out like the English docs
+(`library/os.po` translates `library/os.rst`, `library/os.path.po`
+translates `library/os.path.rst`), or single `.po` files, matched by the end
+of their path. `DOCS` is that English docs folder, for example a CPython
+checkout's `Doc`. With Sphinx's default
 `gettext_compact`, `library.po` translates every page in `library/`.
 
 For each translated message whose English text writes a parameter as
@@ -322,8 +328,9 @@ library/stringprep.po:144: SD005 *code* (a parameter) is missing from the transl
   parameter, so a new mistake in another message still fails.
 - `-v` lists `.po` files with no English source, such as pages removed
   since the translation was made. Use the docs of the version you translate.
+- A `.po` file is read in the charset its header declares.
 - The exit status is 1 with findings, and 2 when no `.po` file matches an
-  English page.
+  English page or a `.po` file can't be read.
 
 Known limit: a parameter name that the English text also uses as an ordinary
 word (`*value*` in "the *value* of an object") is checked like a parameter.
@@ -386,7 +393,7 @@ Exit status:
 |---|---|
 | 0 | no findings (baselined ones don't count) |
 | 1 | findings |
-| 2 | a usage or input error (bad option or setting, unreadable file), or nothing could be checked because no documented name could be imported |
+| 2 | a usage or input error (bad option or setting, unreadable file, no `.rst` or `.md` files in the paths given), or nothing could be checked because no documented name could be imported |
 | 3 | sigdrift itself failed; please report it |
 
 What a documented module prints while it is imported goes to stderr, so it
