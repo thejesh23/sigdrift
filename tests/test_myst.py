@@ -228,3 +228,24 @@ def test_automodule_sets_the_module_and_fields_in_list_items_are_read():
 def test_byte_order_mark_before_a_fence():
     text = "﻿```{module} pkg\n```\n\n```{function} loads(data)\n```\n"
     assert [(s.module, s.qualname) for s in parse_myst(Path("x.md"), text)] == [("pkg", "loads")]
+
+
+def test_nested_names_follow_sphinx(tmp_path):
+    path = tmp_path / "a.md"
+    path.write_text(dedent(
+        """\
+        ```{module} mm
+        ```
+
+        ````{method} C.cm(kk)
+        ```{method} meth(val)
+        ```
+        ````
+
+        ````{class} Widget(width)
+        ```{method} Inner.go(velocity)
+        ```
+        ````
+        """
+    ))
+    assert [s.fullname for s in parse_myst(path)] == ["mm.C.cm", "mm.C.meth", "mm.Widget", "mm.Widget.Inner.go"]

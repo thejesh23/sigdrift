@@ -399,7 +399,7 @@ def parse_rst_fragment(
         if name in ("module", "currentmodule", "automodule"):
             arg = arg.strip()
             module = None if arg in ("", "None") else arg
-            scopes.clear()
+            # Sphinx changes only the module: an enclosing class stays open.
             continue
         if name in LITERAL_DIRECTIVES:
             literal_indent = indent
