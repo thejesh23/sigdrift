@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 (2026-12-11)
+
+The first stable release. Nothing breaks from 0.13.1: upgrading needs only
+the new version in `rev:` or `uses:`.
 
 - Parsing time grows linearly with the number of directives in a file. It
   grew quadratically: each directive's options were read from a copy of the
