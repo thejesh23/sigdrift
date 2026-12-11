@@ -124,7 +124,7 @@ messages. Of 46 checked by hand, 45 were real: typos (`*scrict*`,
 `*unixform*`), translated names (`*poids*`, `*norma*`) and dropped names.
 
 In CI, the GitHub Action runs it with `command: translations` and `source:`
-([setup](docs/reference.md#translations-in-github-actions)).
+([setup](https://github.com/thejesh23/sigdrift/blob/main/docs/reference.md#translations-in-github-actions)).
 
 ## Results on real projects
 
@@ -143,7 +143,7 @@ CPython: its 3.15.2 docs checked with Python 3.15.2, with
 (December 2026). For the other projects, "reported" counts the findings filed
 upstream when they were found; later sigdrift versions find a few more (SD004,
 and names that only bind through `**kwargs`), listed in
-[docs/validation.md](docs/validation.md).
+[docs/validation.md](https://github.com/thejesh23/sigdrift/blob/main/docs/validation.md).
 
 In a scan of 16 popular projects, 10 had no findings, mostly because their API
 docs are generated from the code.

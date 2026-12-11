@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+- Fixes from a second review of the whole package:
+  - A run that imported nothing exits 2 even when its only findings (`:param`
+    fields, which need no import) are in the baseline.
+  - The GitHub Action imports the installed package, not the checkout
+    (`python -P`): a package that needs building no longer fails to import.
+    An unbalanced quote in `paths` or `args` is exit status 2, not 1.
+  - A baseline entry for a file or translated page that isn't in this run
+    is not reported as stale, and `--update-baseline` keeps it, so running
+    on some files (pre-commit) no longer drops the others' entries.
+  - RST: a `:module:` option on a function applies to directives nested in
+    it, as in Sphinx; an example after `.. note:: Write::` is a literal
+    block, not a directive.
+  - Translations: a `.po` file given twice is checked once; a malformed
+    `.po` file is exit status 2 even when its page documents no parameters.
+  - A folder with no `.rst` or `.md` files is an error even next to other
+    paths; an empty `select` (`--select ,` or `select = []`) is an error.
+  - `sigdrift translations --help` and abbreviations such as `--sourc` work
+    when a `translations/` folder exists; `sigdrift --help` names the
+    translations command.
+  - The README's links to the docs work on PyPI.
+
 ## 0.13.0 (2026-12-10)
 
 - The GitHub Action checks translations: `command: translations` with
