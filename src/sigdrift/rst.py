@@ -265,7 +265,8 @@ def _directive_arguments(
 def _directive_options(lines: list[str], start: int) -> dict[str, str]:
     """The ``:key: value`` options of the directive at ``lines[start]``."""
     options: dict[str, str] = {}
-    for line in lines[start + 1 :]:
+    for i in range(start + 1, len(lines)):
+        line = lines[i]
         if not line.strip() or not line[:1].isspace() or _EXPLICIT_MARKUP.match(line):
             break  # a directive right below is a sibling, with options of its own
         option = _OPTION_VALUE.match(line)
