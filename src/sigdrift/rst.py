@@ -196,6 +196,43 @@ def _is_argument_line(line: str, indent: int) -> bool:
     return len(expanded) - len(expanded.lstrip()) > indent
 
 
+def _indent(line: str) -> int:
+    expanded = line.expandtabs()
+    return len(expanded) - len(expanded.lstrip())
+
+
+def _first_line_literal(lines: list[str], start: int, column: int) -> tuple[int | None, int]:
+    """After a directive whose first-line text ends in "::" (``.. note::
+    Write::``), where its literal block is: ``(indent, start)`` when it is
+    indented past the rest of the content (lines indented past ``indent``
+    are example text), or ``(None, end)`` for a quoted literal block, lines
+    ``start..end`` that all begin with the same punctuation (a ``..``
+    directive written at the content's own indent)."""
+    end = start
+    while end < len(lines) and (not lines[end].strip() or _indent(lines[end]) > column):
+        end += 1
+    content = [i for i in range(start, end) if lines[i].strip()]
+    # A literal block follows a blank line.
+    if not content or content[0] == start:
+        return None, start
+    first = content[0]
+    lowest = min(_indent(lines[i]) for i in content)
+    if _indent(lines[first]) > lowest:
+        return lowest, start
+    char = lines[first].lstrip()[0]
+    if char.isalnum() or char.isspace() or not char.isascii():
+        return None, start
+    quoted = first
+    while (
+        quoted < len(lines)
+        and lines[quoted].strip()
+        and _indent(lines[quoted]) == lowest
+        and lines[quoted].lstrip().startswith(char)
+    ):
+        quoted += 1
+    return None, quoted
+
+
 def _directive_arguments(
     lines: list[str], start: int, first: str, indent: int
 ) -> list[tuple[int, str]]:
@@ -376,6 +413,15 @@ def parse_rst_fragment(
                 and (has_argument or not _EXPLICIT_MARKUP.match(lines[arguments_end]))
             ):
                 arguments_end += 1
+            # `.. note:: To document a function, write::` opens a literal
+            # block, like a paragraph ending in "::": the example after it
+            # is not a directive. (`.. code-block::` alone is handled below.)
+            if (has_argument or arguments_end > idx + 1) and lines[arguments_end - 1].rstrip().endswith("::"):
+                known = _DIRECTIVE.match(line)
+                if not known or known["name"] not in CALLABLE_DIRECTIVES:
+                    literal_indent, arguments_end = _first_line_literal(lines, arguments_end, column)
+                    pending_ignore = frozenset()
+                    continue
         match = _DIRECTIVE.match(line)
         if not match:
             if line.strip():
@@ -452,6 +498,10 @@ def parse_rst_fragment(
         elif content_class:
             # Sphinx: inside `.. method:: IMAP4.idle`, names are put under IMAP4.
             scopes.append((indent, content_class, override if override is not None else inherited))
+        elif override is not None:
+            # `:module:` applies to the directive's content (Sphinx pushes it
+            # in before_content), even of a function: the class stays.
+            scopes.append((indent, _class_context(scopes), override))
     return found, module
 
 
