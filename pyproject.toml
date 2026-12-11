@@ -13,7 +13,7 @@ requires-python = ">=3.11"
 authors = [{ name = "Thejesh" }]
 keywords = ["sphinx", "documentation", "lint", "signature", "rst", "myst", "markdown"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Framework :: Sphinx",
     "Intended Audience :: Developers",

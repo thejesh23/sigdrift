@@ -166,4 +166,8 @@ matched an independent check of the code; and it caught 62 of 76 real parameter-
 fixes made to CPython's docs in the past year. The page also says what these
 checks don't show.
 
+Within 1.x, options, settings, codes, exit statuses, output formats and
+baselines stay compatible; see [Compatibility](https://github.com/thejesh23/sigdrift/blob/main/docs/reference.md#compatibility).
+Report security issues privately: [security policy](https://github.com/thejesh23/sigdrift/blob/main/SECURITY.md).
+
 [Changelog](https://github.com/thejesh23/sigdrift/blob/main/CHANGELOG.md) · MIT licensed.
