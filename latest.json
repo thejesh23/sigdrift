@@ -1,7 +1,7 @@
 {
- "date": "2026-12-10",
- "cpython": "5ca3102a792a4799ff02a55031a46be53b38b7e7",
- "sigdrift": "6fcc5aa8047bb1317d9f0ef1a3ccaf7b1dfdb339",
+ "date": "2026-12-11",
+ "cpython": "a6245a8e7c7e04d9b78c5f63942d9e225b63c987",
+ "sigdrift": "18a5960ac4a6248e6cb58c649100e2ddff9f744b",
  "findings": [
   {
    "path": "Doc/builtins/exceptions.rst",
@@ -8684,5 +8684,5 @@
  "unresolved": 279,
  "no_signature": 240,
  "new": 0,
- "gone": 5
+ "gone": 0
 }
