@@ -79,7 +79,7 @@ first, record them as accepted and fail only on new drift:
 $ sigdrift Doc --baseline sigdrift-baseline.json --update-baseline
 wrote 205 baseline entries (214 finding(s)) to sigdrift-baseline.json
 $ sigdrift Doc --baseline sigdrift-baseline.json
-0 finding(s) in 3712 checked signature(s); 378 unresolved, 250 without a signature; 214 more accepted by the baseline
+0 finding(s) in 3714 checked signature(s); 378 unresolved, 250 without a signature; 214 more accepted by the baseline
 ```
 
 That's CPython's docs: all 214 existing findings accepted, so the next run

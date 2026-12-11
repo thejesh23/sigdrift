@@ -64,6 +64,7 @@ deliberate, put `.. sigdrift: ignore data` on the line above the directive.
 | SD002 | The parameter is positional-only, but the docs don't show `/` | off |
 | SD003 | The callable has no such parameter | on |
 | SD004 | A `:param` field names a parameter the callable doesn't have | on |
+| SD005 | A translation changed or dropped a parameter name ([`sigdrift translations`](#translations)) | on |
 
 ## Already have many findings?
 
@@ -130,19 +131,19 @@ In CI, the GitHub Action runs it with `command: translations` and `source:`
 
 | Project | Signatures checked | Findings | Status |
 |---|---|---|---|
-| CPython 3.15.2 docs | 3,712 | 214 | 0.6 seconds; the Sphinx extension reports the same 214 |
-| cryptography 51.0.1 | 465 | 13 reported, plus 14 where the Rust code differs from its own type stubs | [13 reported](https://github.com/pyca/cryptography/issues/16135) |
-| aiohttp 3.14.5 | 183 | 9 reported | [reported](https://github.com/aio-libs/aiohttp/issues/14604) |
-| h5py 3.16.0 | 54 | 9 reported | [reported](https://github.com/h5py/h5py/issues/3045) |
-| pyserial 3.5 | 40 | 5 reported | [reported](https://github.com/pyserial/pyserial/issues/897) |
-| distlib (main) | 67 | 13 reported | [reported](https://github.com/pypa/distlib/issues/325) |
+| CPython 3.15.2 docs | 3,714 | 214 | 0.6 seconds; the Sphinx extension reports the same 214 |
+| cryptography 51.0.1 | 465 | 13 reported, plus 14 where the Rust code differs from its own type stubs | [reported](https://github.com/pyca/cryptography/issues/16135), [fixed](https://github.com/pyca/cryptography/pull/16136) |
+| aiohttp 3.14.5 | 183 | 9 reported | [reported](https://github.com/aio-libs/aiohttp/issues/14604), [fix open](https://github.com/aio-libs/aiohttp/pull/14605) |
+| h5py 3.16.0 | 54 | 9 reported | [reported](https://github.com/h5py/h5py/issues/3045), [fixed](https://github.com/h5py/h5py/pull/3046) |
+| pyserial 3.5 | 40 | 5 reported | [reported](https://github.com/pyserial/pyserial/issues/897), [fix open](https://github.com/pyserial/pyserial/pull/898) |
+| distlib (main) | 67 | 13 reported | [reported](https://github.com/pypa/distlib/issues/325), [fixed](https://github.com/pypa/distlib/pull/326) |
 | psutil 7.2.2 | 26 | 2 | already fixed on psutil's `master` |
 
 CPython: its 3.15.2 docs checked with Python 3.15.2, with
-`--alias asyncio.loop=asyncio.SelectorEventLoop`, on sigdrift's main branch
-(December 2026). For the other projects, "reported" counts the findings filed
-upstream when they were found; later sigdrift versions find a few more (SD004,
-and names that only bind through `**kwargs`), listed in
+`--alias asyncio.loop=asyncio.SelectorEventLoop`, with sigdrift 1.0.0. For the
+other projects, "reported" counts the findings filed upstream when they were
+found; later sigdrift versions find a few more (SD004, and names that only
+bind through `**kwargs`), listed in
 [docs/validation.md](https://github.com/thejesh23/sigdrift/blob/main/docs/validation.md).
 
 In a scan of 16 popular projects, 10 had no findings, mostly because their API
