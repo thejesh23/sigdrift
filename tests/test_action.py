@@ -21,11 +21,12 @@ def _step():
 
 
 def run_action(cwd, *, paths="docs", args="", pythonpath=None):
+    """Run the step in ``cwd``, which is also the workspace, as in a workflow."""
     flags, script = _step()
     env = {**os.environ, "COMMAND": "check", "PATHS": paths, "SOURCE": "", "BASELINE": "", "ARGS": args}
     src = str(Path(__file__).resolve().parent.parent / "src")
     env["PYTHONPATH"] = os.pathsep.join(p for p in (pythonpath, src) if p)
-    env.pop("GITHUB_WORKSPACE", None)
+    env["GITHUB_WORKSPACE"] = str(cwd)
     return subprocess.run(
         [sys.executable, *flags], input=script, cwd=cwd, env=env, capture_output=True, text=True
     )
