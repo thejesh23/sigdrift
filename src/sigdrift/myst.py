@@ -86,17 +86,17 @@ def _fence_options(lines: list[str], start: int) -> dict[str, str]:
     """Options right after a directive's opening fence: ``:key: value`` lines
     or a ``---`` YAML block."""
     options: dict[str, str] = {}
-    rest = lines[start + 1 :]
-    if rest and rest[0].strip() == "---":
-        for line in rest[1:]:
+    if start + 1 < len(lines) and lines[start + 1].strip() == "---":
+        for i in range(start + 2, len(lines)):
+            line = lines[i]
             if line.strip() == "---":
                 break
             option = _YAML_OPTION.match(line.strip())
             if option:
                 options[option["key"]] = option["value"].strip().strip("'\"")
         return options
-    for line in rest:
-        option = _OPTION.match(line.strip())
+    for i in range(start + 1, len(lines)):
+        option = _OPTION.match(lines[i].strip())
         if not option:
             break
         options[option["key"]] = option["value"].strip()
@@ -109,7 +109,8 @@ def _indented_code(lines: list[str], idx: int, indent: int) -> bool:
     container is a list item above it (CommonMark)."""
     if indent < 4:
         return False
-    for line in reversed(lines[:idx]):
+    for i in range(idx - 1, -1, -1):
+        line = lines[i]
         if not line.strip():
             continue
         expanded = line.expandtabs()

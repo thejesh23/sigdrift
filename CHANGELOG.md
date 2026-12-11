@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Parsing time grows linearly with the number of directives in a file. It
+  grew quadratically: each directive's options were read from a copy of the
+  rest of the file. A file with 16,000 directives took 1.9 s and now takes 0.1 s.
+- The release workflow pins every action by commit.
+
 ## 0.13.1 (2026-12-11)
 
 - Fixes from a second review of the whole package:
