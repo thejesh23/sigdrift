@@ -263,3 +263,57 @@ def test_non_utf8_console_does_not_crash(tree):
         )
         assert result.returncode == 1, result.stderr
     assert "фигуру".encode() in result.stdout  # GitHub annotations are written as UTF-8
+
+
+OTHER_SOURCE = ".. module:: other\n\n.. function:: f(weights)\n\n   Use *weights*.\n"
+OTHER_PO = 'msgid ""\nmsgstr ""\n\nmsgid "Use *weights*."\nmsgstr "Utilise *poids*."\n'
+
+
+@pytest.fixture
+def two_pages(tree):
+    (tree / "Doc" / "library" / "other.rst").write_text(OTHER_SOURCE, encoding="utf-8")
+    (tree / "fr" / "library" / "other.po").write_text(OTHER_PO, encoding="utf-8")
+    return tree
+
+
+def test_cli_takes_several_po_paths(two_pages, capsys):
+    pos = [str(two_pages / "fr" / "library" / name) for name in ("shapes.po", "other.po")]
+    assert main(["translations", *pos, "--source", str(two_pages / "Doc")]) == 1
+    assert "2 file(s)" in capsys.readouterr().err
+
+
+def test_a_po_file_given_twice_is_checked_once(tree, capsys):
+    po = tree / "fr" / "library" / "shapes.po"
+    once = check_translations([po], tree / "Doc")
+    twice = check_translations([tree / "fr", po], tree / "Doc")
+    assert twice.files == once.files == 1
+    assert len(twice.findings) == len(once.findings)
+
+
+def test_a_broken_po_file_is_an_error_even_for_a_page_without_parameters(tree, capsys):
+    (tree / "Doc" / "library" / "intro.rst").write_text("Intro\n=====\n", encoding="utf-8")
+    (tree / "fr" / "library" / "intro.po").write_text("garbage line\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        main(["translations", str(tree / "fr" / "library" / "intro.po"), "--source", str(tree / "Doc")])
+    assert exc.value.code == 2 and "intro.po" in capsys.readouterr().err
+
+
+def test_baseline_entries_of_pages_not_in_the_run_are_kept(two_pages, capsys):
+    base = str(two_pages / "b.json")
+    source = ["--source", str(two_pages / "Doc"), "--baseline", base]
+    shapes = str(two_pages / "fr" / "library" / "shapes.po")
+    assert main(["translations", str(two_pages / "fr"), *source, "--update-baseline"]) == 0
+    count = len(json.loads((two_pages / "b.json").read_text())["findings"])
+    capsys.readouterr()
+    assert main(["translations", shapes, *source]) == 0
+    assert "no longer occur" not in capsys.readouterr().err
+    assert main(["translations", shapes, *source, "--update-baseline"]) == 0
+    assert len(json.loads((two_pages / "b.json").read_text())["findings"]) == count
+    assert main(["translations", str(two_pages / "fr"), *source]) == 0
+
+
+def test_source_abbreviation_with_a_translations_folder(tree, monkeypatch, capsys):
+    monkeypatch.chdir(tree)
+    (tree / "translations").mkdir()
+    assert main(["translations", "fr", "--sourc", "Doc"]) == 1
+    assert "SD005" in capsys.readouterr().out

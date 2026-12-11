@@ -162,3 +162,28 @@ def test_utf16_baseline_is_a_usage_error(tmp_path):
     path.write_bytes('{"version": 1, "findings": []}'.encode("utf-16"))
     with pytest.raises(BaselineError, match="not UTF-8"):
         load_baseline(path)
+
+
+def test_baselined_field_findings_do_not_hide_an_import_failure(tmp_path, monkeypatch, capsys):
+    """A :param: field finding (SD004) needs no import, so a baselined one
+    doesn't mean anything was compared to code: still exit 2."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "doc.rst").write_text(".. module:: not_here\n\n.. function:: f(value)\n\n   :param data: x\n")
+    baseline = tmp_path / "b.json"
+    baseline.write_text(json.dumps({"version": 1, "findings": [{"name": "not_here.f", "param": "data", "code": "SD004"}]}))
+    assert main(["doc.rst", "--baseline", str(baseline)]) == 2
+    assert "could be imported" in capsys.readouterr().err
+
+
+def test_entries_of_files_not_in_the_run_are_kept(project, capsys):
+    """A run on some files (pre-commit passes the changed ones) neither calls
+    the other files' entries stale nor drops them."""
+    (project / "other.rst").write_text(".. module:: json\n\n.. function:: dumps(data)\n")
+    base = project / "b.json"
+    assert main(["doc.rst", "other.rst", "--baseline", str(base), "--update-baseline"]) == 0
+    capsys.readouterr()
+    assert main(["doc.rst", "--baseline", str(base)]) == 0
+    assert "no longer occur" not in capsys.readouterr().err
+    assert main(["doc.rst", "--baseline", str(base), "--update-baseline"]) == 0
+    assert main(["doc.rst", "other.rst", "--baseline", str(base)]) == 0
+    assert len(json.loads(base.read_text())["findings"]) == 2

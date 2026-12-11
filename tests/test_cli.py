@@ -269,3 +269,36 @@ def test_no_signature_is_not_reported_as_not_importable(tmp_path, monkeypatch, c
     )
     assert main(["doc.rst"]) == 0
     assert "could be imported" not in capsys.readouterr().err
+
+
+def test_an_empty_folder_next_to_a_file_is_an_error(doc, capsys):
+    (doc.parent / "empty").mkdir()
+    with pytest.raises(SystemExit) as exc:
+        main([str(doc), "empty"])
+    assert exc.value.code == 2 and "no .rst or .md files in: empty" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("config", [None, "[tool.sigdrift]\nselect = []\n"])
+def test_an_empty_select_is_an_error(doc, capsys, config):
+    if config:
+        (doc.parent / "pyproject.toml").write_text(config)
+        argv = [str(doc)]
+    else:
+        argv = [str(doc), "--select", ","]
+    with pytest.raises(SystemExit) as exc:
+        main(argv)
+    assert exc.value.code == 2 and "select" in capsys.readouterr().err
+
+
+def test_help_names_the_translations_command(capsys):
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    assert "sigdrift translations" in capsys.readouterr().out
+
+
+def test_translations_help_with_a_translations_folder(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "translations").mkdir()
+    with pytest.raises(SystemExit):
+        main(["translations", "--help"])
+    assert "usage: sigdrift translations" in capsys.readouterr().out

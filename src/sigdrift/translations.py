@@ -185,6 +185,9 @@ class TranslationReport:
     unmatched: list[Path] = field(default_factory=list)
     #: Translated messages whose English text names a parameter.
     checked: int = 0
+    #: Pages checked (``library/os``): baseline entries of other pages were
+    #: not part of this run.
+    pages: set[str] = field(default_factory=set)
 
 
 def iter_po_files(root: Path) -> list[Path]:
@@ -246,6 +249,7 @@ def check_translations(po_paths: Path | Iterable[Path], source_root: Path) -> Tr
     file is matched by the end of its path."""
     report = TranslationReport()
     roots = [po_paths] if isinstance(po_paths, Path) else list(po_paths)
+    seen: set[Path] = set()
     for root in roots:
         if root.is_file():
             pairs = [(root, *_match_file(root, source_root))]
@@ -255,6 +259,9 @@ def check_translations(po_paths: Path | Iterable[Path], source_root: Path) -> Tr
                 rel = _page(po.relative_to(root))
                 pairs.append((po, rel, source_files(rel, source_root)))
         for po, rel, sources in pairs:
+            if po.resolve() in seen:  # given twice: checked once
+                continue
+            seen.add(po.resolve())
             _check_po(report, po, rel, sources)
     return report
 
@@ -264,6 +271,8 @@ def _check_po(report: TranslationReport, po: Path, rel: Path, sources: list[Path
         report.unmatched.append(po)
         return
     report.files += 1
+    report.pages.add(rel.as_posix())
+    messages = read_po(po)  # read even when the page has no parameters: a broken file is an error
     try:
         names = parameter_names(sources)
     except (OSError, UnicodeDecodeError) as exc:
@@ -271,7 +280,7 @@ def _check_po(report: TranslationReport, po: Path, rel: Path, sources: list[Path
         raise TranslationError(f"cannot read the English source of {po} ({reason})") from None
     if not names:
         return
-    for message in read_po(po):
+    for message in messages:
         if message.fuzzy or not any(message.msgstrs):
             continue
         if not (emphasized(message.msgid) | emphasized(message.msgid_plural)) & names:

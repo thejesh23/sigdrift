@@ -24,6 +24,8 @@ from .sources import iter_doc_files, parse_doc
 
 def _codes(text: str) -> list[str]:
     codes = [c.strip().upper() for c in text.split(",") if c.strip()]
+    if not codes:
+        raise argparse.ArgumentTypeError(f"no codes given (choose from {', '.join(ALL_CODES)})")
     bad = [c for c in codes if c not in ALL_CODES]
     if bad:
         raise argparse.ArgumentTypeError(f"unknown code(s): {', '.join(bad)}")
@@ -41,6 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sigdrift",
         description="Find parameter names in Sphinx docs (RST or MyST) that the real callable rejects as keywords.",
+        epilog="To check gettext translations of the docs: sigdrift translations --help",
     )
     parser.add_argument("paths", nargs="*", type=Path, help=".rst/.md files or folders (default: config 'paths')")
     parser.add_argument("--select", type=_codes, help=f"comma-separated codes to report ({', '.join(ALL_CODES)})")
@@ -160,7 +163,13 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _names_source(argv: Sequence[str]) -> bool:
-    return any(a == "--source" or a.startswith("--source=") for a in argv)
+    """Whether argv has --source (or an abbreviation, --sou, like argparse
+    accepts), or asks for help: only ``sigdrift translations`` takes them."""
+    for arg in argv:
+        option = arg.partition("=")[0]
+        if arg in ("-h", "--help") or (len(option) >= 4 and "--source".startswith(option)):
+            return True
+    return False
 
 
 def _main(argv: Sequence[str] | None) -> int:
@@ -188,10 +197,13 @@ def _main(argv: Sequence[str] | None) -> int:
     )
     sigs = []
     unreadable = []
-    files = iter_doc_files(paths, config.suffixes + args.suffix)
-    if not files:
+    suffixes = config.suffixes + args.suffix
+    files = iter_doc_files(paths, suffixes)
+    # A folder with nothing to read is almost always a wrong path.
+    empty = [str(p) for p in paths if p.is_dir() and not iter_doc_files([p], suffixes)]
+    if empty:
         parser.error(
-            f"no .rst or .md files in: {', '.join(str(p) for p in paths)} "
+            f"no .rst or .md files in: {', '.join(empty)} "
             "(--suffix .txt also reads other extensions)"
         )
     for path in files:
@@ -216,6 +228,13 @@ def _main(argv: Sequence[str] | None) -> int:
     # Names this run could not check (not importable here, no signature):
     # their baseline entries may still apply, so they are kept, never stale.
     unchecked = {s.fullname for s in (*report.unresolved, *report.no_signature, *report.unparsable)}
+    # Names documented in the files of this run. Entries for other names
+    # (pages not in this run, like a pre-commit run on changed files) were
+    # not checked either.
+    default_module = args.default_module or config.default_module
+    documented = {
+        f"{default_module}.{s.qualname}" if s.module is None and default_module else s.fullname for s in sigs
+    }
     if args.update_baseline:
         if report.checked == 0 and report.unresolved:
             parser.error(
@@ -228,7 +247,11 @@ def _main(argv: Sequence[str] | None) -> int:
         keep: set = set()
         if baseline_path.is_file():
             try:
-                keep = {k for k in load_baseline(baseline_path) if k[2] not in select or k[0] in unchecked}
+                keep = {
+                    k
+                    for k in load_baseline(baseline_path)
+                    if k[2] not in select or k[0] in unchecked or k[0] not in documented
+                }
             except BaselineError as exc:
                 parser.error(str(exc))
         try:
@@ -246,7 +269,9 @@ def _main(argv: Sequence[str] | None) -> int:
     stale: list[tuple[str, str, str]] = []
     if baseline_path is not None:
         try:
-            parts = split(report.findings, load_baseline(baseline_path), select, unchecked)
+            baseline = load_baseline(baseline_path)
+            not_run = {k[0] for k in baseline if k[0] not in documented}
+            parts = split(report.findings, baseline, select, unchecked | not_run)
         except BaselineError as exc:
             parser.error(str(exc))
         report.findings, baselined, stale = parts.new, parts.baselined, parts.stale
@@ -298,7 +323,9 @@ def _main(argv: Sequence[str] | None) -> int:
             )
     if report.findings:
         return EXIT_FINDINGS
-    if report.checked == 0 and report.unresolved and not report.no_signature and not baselined:
+    # Baselined findings don't count: from names that weren't imported, they
+    # are field checks only (SD004), so nothing was compared to code.
+    if report.checked == 0 and report.unresolved and not report.no_signature:
         # Nothing could be compared: almost always the documented package
         # isn't importable here, which must not pass as "no drift".
         first = report.unresolved_reasons[0]
@@ -339,6 +366,11 @@ def build_translations_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _page_of(name: str) -> str:
+    """``library/os#1a2b3c4d`` -> ``library/os``: the page of a translation key."""
+    return name.rpartition("#")[0]
+
+
 def _format_translation(finding: Finding) -> str:
     return f"{finding.path}:{finding.line}: {finding.code} {finding.message}"
 
@@ -368,7 +400,10 @@ def _translations_main(argv: Sequence[str]) -> int:
         keep: set = set()
         if args.baseline.is_file():
             try:
-                keep = {k for k in load_baseline(args.baseline) if k[2] != TRANSLATED}
+                # So does every page this run did not check.
+                keep = {
+                    k for k in load_baseline(args.baseline) if k[2] != TRANSLATED or _page_of(k[0]) not in report.pages
+                }
             except BaselineError as exc:
                 parser.error(str(exc))
         try:
@@ -386,7 +421,9 @@ def _translations_main(argv: Sequence[str]) -> int:
     stale: list[tuple[str, str, str]] = []
     if args.baseline is not None:
         try:
-            parts = split(report.findings, load_baseline(args.baseline), [TRANSLATED])
+            baseline = load_baseline(args.baseline)
+            not_run = {k[0] for k in baseline if _page_of(k[0]) not in report.pages}
+            parts = split(report.findings, baseline, [TRANSLATED], not_run)
         except BaselineError as exc:
             parser.error(str(exc))
         report.findings, baselined, stale = parts.new, parts.baselined, parts.stale
