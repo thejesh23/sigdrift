@@ -102,6 +102,8 @@ def load_config(path: Path | None) -> Config:
         if key == "skip-modules":
             value = config.skip_modules + list(value)
         if key == "select":
+            if not value:
+                raise ConfigError(f"{path}: [tool.sigdrift] select is empty (leave it out for the default codes)")
             value = [code.upper() for code in value]
         setattr(config, key.replace("-", "_"), value)
     unknown = set(config.select) - set(ALL_CODES)

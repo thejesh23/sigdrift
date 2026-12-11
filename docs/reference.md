@@ -91,8 +91,12 @@ passes and only new drift fails.
 - When an entry is fixed, sigdrift says it no longer occurs, and
   `--update-baseline` drops it. Entries for names this run couldn't check
   (not importable here, such as a Windows-only module on Linux) are kept and
-  never reported as gone. If nothing could be checked, `--update-baseline`
-  refuses to change the file.
+  never reported as gone. So are entries for names not in the files of this
+  run (pre-commit passes only the changed files; for translations, pages not
+  in the run). An entry for a signature deleted from the docs is then never
+  dropped; delete the file and run `--update-baseline` on all the docs to
+  rebuild it. If nothing could be checked, `--update-baseline` refuses to
+  change the file.
 - Set `baseline = "sigdrift-baseline.json"` in `[tool.sigdrift]` (relative to
   that `pyproject.toml`), or `sigdrift_baseline` in `conf.py` (relative to
   `conf.py`), so every run uses it.
@@ -157,7 +161,9 @@ parameter renamed in code fails even if no docs file changed.
   the runner are unresolved, not checked. Run the job on each platform you
   support to cover them.
 
-Without the action, the same in two steps:
+The action imports your package from where it is installed, not from the
+checkout, as the `sigdrift` command does. Without the action, the same in two
+steps:
 
 ```yaml
       - run: pip install -e . sigdrift
@@ -275,7 +281,8 @@ case.
 
 Folders are searched for `.rst` and `.md` files. Hidden folders, `_build`,
 `build`, `node_modules` and `site-packages` are skipped. A file given twice
-(directly and through its folder) is checked once.
+(directly and through its folder) is checked once. A folder with no files to
+read is an error (exit status 2), usually a wrong path.
 
 ## Ignore comments
 

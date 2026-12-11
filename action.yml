@@ -73,9 +73,11 @@ runs:
         BASELINE: ${{ inputs.baseline }}
         ARGS: ${{ inputs.args }}
       # Python splits paths and args like a shell (quotes work, nothing is
-      # glob-expanded) and runs sigdrift in the same process.
+      # glob-expanded) and runs sigdrift in the same process. -P keeps the
+      # checkout off sys.path, so the installed package is imported, as the
+      # sigdrift command does.
       run: |
-        "$PYTHON" - <<'EOF'
+        "$PYTHON" -P - <<'EOF'
         import os
         import shlex
         import sys
@@ -84,11 +86,16 @@ runs:
 
         env = os.environ
         command = env["COMMAND"].strip() or "check"
-        paths = shlex.split(env["PATHS"])
+        try:
+            paths = shlex.split(env["PATHS"])
+            args = shlex.split(env["ARGS"])
+        except ValueError as exc:
+            print(f"::error::sigdrift: cannot split paths or args: {exc}")
+            sys.exit(2)
         argv = [*paths, "--format", "github"]
         if env["BASELINE"]:
             argv += ["--baseline", env["BASELINE"]]
-        argv += shlex.split(env["ARGS"])
+        argv += args
         if command == "translations":
             if not env["SOURCE"]:
                 print("::error::sigdrift: command: translations needs source, "

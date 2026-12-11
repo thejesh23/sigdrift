@@ -500,3 +500,46 @@ def test_currentmodule_inside_a_class_keeps_the_class(tmp_path):
     path = tmp_path / "a.rst"
     path.write_text(".. class:: C\n\n   .. currentmodule:: m2\n\n   .. method:: meth(val)\n")
     assert [s.fullname for s in parse_rst(path)] == ["C", "m2.C.meth"]
+
+
+def test_module_option_of_a_function_applies_to_its_content(tmp_path):
+    """Sphinx pushes `:module:` for the directive's content, whatever it is."""
+    path = tmp_path / "a.rst"
+    path.write_text(
+        ".. module:: json\n\n.. function:: dumps(obj)\n   :module: pickle\n\n"
+        "   .. function:: loads(data)\n\n.. function:: after(x)\n"
+    )
+    assert [s.fullname for s in parse_rst(path)] == ["pickle.dumps", "pickle.loads", "json.after"]
+
+
+def test_a_literal_block_opened_on_a_directive_line(tmp_path):
+    """`.. note:: Write::` opens a literal block like a paragraph does; checked
+    against Sphinx: aaa, ccc and ddd are example text, bbb and eee are real."""
+    path = tmp_path / "a.rst"
+    path.write_text(
+        dedent(
+            """\
+            .. note:: To document a function, write::
+
+                  .. function:: aaa(text)
+
+            .. note:: No literal block follows, write::
+
+               More note text.
+
+                  .. function:: bbb(text)
+
+            .. note:: Quoted, write::
+
+               .. function:: ccc(text)
+
+            .. note::
+               On the next line, write::
+
+                  .. function:: ddd(text)
+
+               .. function:: eee(text)
+            """
+        )
+    )
+    assert [s.qualname for s in parse_rst(path)] == ["bbb", "eee"]
