@@ -1,11 +1,18 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 (2026-12-11)
+
+The first stable release. Nothing breaks from 0.13.1: upgrading needs only
+the new version in `rev:` or `uses:`.
 
 - Parsing time grows linearly with the number of directives in a file. It
   grew quadratically: each directive's options were read from a copy of the
   rest of the file. A file with 16,000 directives took 1.9 s and now takes 0.1 s.
 - The release workflow pins every action by commit.
+- Marked Production/Stable. docs/reference.md has a Compatibility section
+  that says what stays stable within 1.x.
+- A security policy (SECURITY.md), with private vulnerability reporting on.
+- Dependabot keeps the workflows' actions current, monthly.
 
 ## 0.13.1 (2026-12-11)
 

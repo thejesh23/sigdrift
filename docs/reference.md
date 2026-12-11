@@ -16,6 +16,7 @@ way to run sigdrift, every setting, and how it decides.
 - [Command-line options](#command-line-options)
 - [How it works](#how-it-works)
 - [Limits](#limits)
+- [Compatibility](#compatibility)
 
 ## Finding codes and the summary line
 
@@ -107,7 +108,7 @@ passes and only new drift fails.
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v0.13.1
+    rev: v1.0.0
     hooks:
       - id: sigdrift
         args: [docs/]
@@ -138,7 +139,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e .
-      - uses: thejesh23/sigdrift@v0.13.1
+      - uses: thejesh23/sigdrift@v1.0.0
         with:
           paths: docs/
 ```
@@ -156,7 +157,7 @@ parameter renamed in code fails even if no docs file changed.
   `python`) and `working-directory`. Leave `paths` and `baseline` empty when
   `[tool.sigdrift]` sets them. `command: translations` and `source` check
   translations instead ([Translations in GitHub Actions](#translations-in-github-actions)).
-- The action installs the sigdrift version of its tag (`@v0.13.1`).
+- The action installs the sigdrift version of its tag (`@v1.0.0`).
 - Platform-specific APIs are only checked where they exist: names missing on
   the runner are unresolved, not checked. Run the job on each platform you
   support to cover them.
@@ -365,7 +366,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - uses: thejesh23/sigdrift@v0.13.1
+      - uses: thejesh23/sigdrift@v1.0.0
         with:
           command: translations
           paths: .               # the .po files (the default)
@@ -442,3 +443,32 @@ lines that list base classes.
   project's history, then add an `ignore` entry.
 - Before renaming docs to match the code, check type stubs and other platforms'
   implementations: the code can be the side that's wrong.
+
+## Compatibility
+
+sigdrift follows [semantic versioning](https://semver.org/). Within 1.x,
+these keep working as documented, and a change that breaks one waits for 2.0:
+
+- command-line options and the `translations` subcommand;
+- `[tool.sigdrift]` settings and the Sphinx extension's `sigdrift_*` settings;
+- the finding codes (SD001 to SD005) and what each means;
+- the exit statuses;
+- the JSON output's fields, and the text and `github` line formats;
+- the baseline file format: a 1.x baseline keeps working in every later 1.x;
+- the GitHub Action's inputs, and the pre-commit hook's id.
+
+What a minor release (1.1, 1.2, …) may still change:
+
+- **Which findings appear.** Better parsing or matching can find drift an
+  earlier version missed, or stop reporting a false finding. Pin the version
+  (as the [pre-commit](#pre-commit) and [GitHub Actions](#github-actions)
+  setups do) to choose when that happens, and run `--update-baseline` to
+  accept new findings you won't fix yet.
+- **New options, settings, codes and JSON fields.** New finding codes start
+  off by default, so they never fail a check that passed before.
+- **Python versions.** Each release supports the Python versions that are not
+  end-of-life; one is dropped only in a minor release after its end of life.
+
+The Python modules inside the package (`sigdrift.check`, `sigdrift.rst` and
+the rest) are internal and may change in any release. Use the command line,
+the action, the pre-commit hook or the Sphinx extension.
