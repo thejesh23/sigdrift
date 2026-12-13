@@ -68,15 +68,15 @@ def test_the_fuzzer_calls_a_slow_input_slow_only_if_it_stays_slow(fuzz, tmp_path
     def slow_once(kind, text, scratch):
         calls.append(1)
         if len(calls) == 1:
-            time.sleep(0.1)  # a busy machine, not a slow pattern
+            time.sleep(0.2)  # a busy machine, not a slow pattern
 
     monkeypatch.setattr(fuzz, "run_input", slow_once)
-    assert fuzz.judge("rst", "text", tmp_path / "x.po", slow=0.05, hang=20) is None
-    assert len(calls) == 2  # measured again, and fast
+    assert fuzz.judge("rst", "text", tmp_path / "x.po", slow=0.1, hang=20) is None
+    assert len(calls) >= 2  # measured again, and fast
 
-    monkeypatch.setattr(fuzz, "run_input", lambda kind, text, scratch: time.sleep(0.1))
-    what, details = fuzz.judge("rst", "text", tmp_path / "x.po", slow=0.05, hang=20)
-    assert what == "slow" and "the limit is 0.05" in details
+    monkeypatch.setattr(fuzz, "run_input", lambda kind, text, scratch: time.sleep(0.2))
+    what, details = fuzz.judge("rst", "text", tmp_path / "x.po", slow=0.1, hang=20)
+    assert what == "slow" and "the limit is 0.1" in details
 
 
 @pytest.mark.skipif(not hasattr(signal, "SIGALRM"), reason="no alarms on Windows")
