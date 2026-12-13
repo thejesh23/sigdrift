@@ -149,6 +149,7 @@ def test_param_fields_in_a_directive_body():
 :param colour: Not in the signature.
 
 :::{method} resize(width)
+Text.
 :param width: Belongs to resize.
 :::
 ::::
@@ -156,7 +157,97 @@ def test_param_fields_in_a_directive_body():
     widget, resize = parse_myst(Path("x.md"), text)
     assert [(f.line, f.name) for f in widget.fields] == [(7, "size"), (8, "colour")]
     assert widget.overloads == ("size",)
-    assert [(f.line, f.name) for f in resize.fields] == [(11, "width")]
+    assert [(f.line, f.name) for f in resize.fields] == [(12, "width")]
+
+
+def test_a_field_where_the_options_go_is_an_option():
+    # Lines that start with a colon right under the fence are the
+    # directive's options to MyST. `:param width:` there is an unknown one
+    # (MyST warns), not a field; after a `---` block, a blank line or text
+    # it is a field. Checked against Sphinx.
+    text = dedent(
+        """\
+        ```{function} under_the_fence(width)
+        :param width: An option, and not a known one.
+        ```
+
+        ```{function} after_an_option(width)
+        :no-index:
+        :param width: Still among the options.
+        ```
+
+        ```{function} after_a_blank_line(width)
+        :no-index:
+
+        :param width: A field.
+        ```
+
+        ```{function} after_a_yaml_block(width)
+        ---
+        no-index: true
+        ---
+        :param width: A field.
+        ```
+        """
+    )
+    fields = {s.qualname: [f.name for f in s.fields] for s in parse_myst(Path("x.md"), text)}
+    assert fields == {
+        "under_the_fence": [], "after_an_option": [],
+        "after_a_blank_line": ["width"], "after_a_yaml_block": ["width"],
+    }
+
+
+def test_option_values_are_read_as_myst_reads_them():
+    # A restricted YAML: quotes around a value and a comment after it are
+    # not part of it, and if one option cannot be read (no space after the
+    # colon, text after a closing quote), MyST takes none of them.
+    text = dedent(
+        """\
+        ```{module} pkg
+        ```
+
+        ```{function} quoted(a)
+        :module: "quoted.mod"
+        ```
+
+        ```{function} single_quoted(a)
+        :module: 'it''s'
+        ```
+
+        ```{function} commented(a)
+        :module: commented.mod # why
+        ```
+
+        ```{function} no_space(a)
+        :module:nospace
+        ```
+
+        ```{function} text_after_the_quote(a)
+        :module: "x" y
+        :no-index:
+        ```
+
+        ```{function} in_a_yaml_block(a)
+        ---
+        # a comment
+        module: yaml.mod
+        ---
+        ```
+
+        ```{function} one_bad_line_in_a_yaml_block(a)
+        ---
+        module: other
+        no-index: "x" y
+        ---
+        ```
+        """
+    )
+    found = [(s.module, s.qualname) for s in parse_myst(Path("x.md"), text)]
+    assert found == [
+        ("quoted.mod", "quoted"), ("it's", "single_quoted"), ("commented.mod", "commented"),
+        ("pkg", "no_space"), ("pkg", "text_after_the_quote"),
+        ("yaml.mod", "in_a_yaml_block"), ("pkg", "one_bad_line_in_a_yaml_block"),
+    ]
 
 
 def test_decorator_option_is_skipped():
@@ -216,6 +307,7 @@ def test_automodule_sets_the_module_and_fields_in_list_items_are_read():
         - Item:
 
           ```{function} loads(value)
+
           :param data: The input.
           ```
         """
@@ -596,6 +688,7 @@ def test_options_apply_to_the_content_of_a_directive_that_is_not_checked():
         ("other", "under_an_unreadable_name"), ("other", "Registry.under_a_decorator"), ("pkg", "after"),
     ]
 
+
 def test_names_follow_sphinx_after_a_nested_directive_and_a_module_option():
     # As in RST: a dotted name's prefix lasts until the first directive
     # nested under it ends, in an `{eval-rst}` block too, and a module set
@@ -659,3 +752,33 @@ def test_names_follow_sphinx_after_a_nested_directive_and_a_module_option():
         ("kmod", "K"), ("kmod", "K.m1"), ("inside_k", "K.m2"), ("from_rst", "K.m3"), ("from_rst", "K.m4"),
         ("pkg", "after_k"),
     ]
+
+
+def test_options_follow_the_rules_of_mysts_restricted_yaml():
+    # Each line checked against myst-parser's own tokenizer (5.2 and 4.0):
+    # what it reads as options, and what makes it give up on all of them.
+    from sigdrift.myst import _content_options
+
+    def options(block):
+        return _content_options(["---", *block.split("\n"), "---"], 0)[0]
+
+    assert options("k: v # c") == {"k": "v"}
+    assert options("k: v#c") == {"k": "v#c"}  # a comment needs a space before it
+    assert options("k: #c") == {"k": ""}
+    assert options("k: 'a'#c") == {"k": "a"}
+    assert options("k: 'a' 'b'") == {}  # text after a closing quote
+    assert options("k: \"a\\tb\"") == {"k": "a\tb"}  # an escape in double quotes
+    assert options("k: a\tb") == {}  # a tab outside quotes
+    assert options("k:\tv") == {}
+    assert options("k: v # a\ttab in a comment") == {"k": "v"}
+    assert options("k: |") == {"k": ""}  # a block of text on the lines below
+    assert options("k: >- # c") == {"k": ""}
+    assert options("k: |x") == {}
+    assert options("k: v\n  w") == {"k": "v w"}  # a value that goes on
+    assert options("a: 1\na: 2") == {"a": "2"}
+    assert options("k: v\n\n# c\nm: w") == {"k": "v", "m": "w"}
+    assert options(" k: v") == {}  # a key starts in the first column
+    assert options("k:v") == {}  # and its colon is followed by a space
+    assert options("k:: v") == {"k:": "v"}
+    assert options("k: v: w") == {"k": "v: w"}
+    assert options("module: pkg\nbad:x") == {}  # one line MyST cannot read costs them all

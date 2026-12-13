@@ -64,6 +64,9 @@ class _Fence:
     indent: int = 0  # column of the opening fence
     #: The lines of an eval-rst block.
     content: list[str] = field(default_factory=list)
+    #: The first line after the directive's options: a `:param x:` line
+    #: before it is an option to MyST (an unknown one), not a field.
+    body: int = 0
     #: For a Python directive, what Context.leave() needs when its content
     #: ends: whether it is a class, and whether it has a ``:module:`` option.
     leave: tuple[bool, bool] | None = None
@@ -78,29 +81,126 @@ def _closes(line: str, fence: _Fence) -> bool:
     return bool(match and match["fence"][0] == fence.char and len(match["fence"]) >= fence.length)
 
 
-_OPTION = re.compile(r"^:(?P<key>[\w-]+):\s*(?P<value>.*)$")
-_YAML_OPTION = re.compile(r"^(?P<key>[\w-]+):\s*(?P<value>.*)$")
+# One option, as MyST's restricted YAML reads it: a key, which ends at the
+# first colon that a space or the end of the line follows, and a value.
+# `module:pkg` is not one.
+_OPTION = re.compile(r"^(?P<key>[^\s#\"'][^\t]*?) *:(?: +(?P<value>.*))?$")
+# A value that is a block of text on the lines below: `|` or `>`, how to
+# trim and indent it, and nothing after that but a comment.
+_BLOCK_VALUE = re.compile(r"^[|>](?:[+-][1-9]?|[1-9][+-]?)?(?: +#.*| *)$")
+# What a backslash stands for in a double-quoted value.
+_ESCAPES = {"\\": "\\", '"': '"', "/": "/", " ": " ", "t": "\t", "n": "\n", "r": "\r", "0": "\0"}
+_HEX_ESCAPES = {"x": 2, "u": 4, "U": 8}
 
 
-def _fence_options(lines: list[str], start: int) -> dict[str, str]:
-    """Options right after a directive's opening fence: ``:key: value`` lines
-    or a ``---`` YAML block."""
-    options: dict[str, str] = {}
-    if start + 1 < len(lines) and lines[start + 1].strip() == "---":
-        for i in range(start + 2, len(lines)):
-            line = lines[i]
-            if line.strip() == "---":
+def _option_value(text: str) -> str | None:
+    """The value of an option written as ``text``, or None if MyST cannot
+    read it: plain text up to a ``#`` comment, or a quoted string with
+    nothing but a comment after it. (A quoted string that goes on over
+    several lines is not read either, though MyST does read it.)"""
+    text = text.strip(" ")
+    if text[:1] not in ("'", '"'):
+        if text[:1] in ("|", ">"):
+            # A block of text on the lines below; nothing but a comment may follow the sign.
+            return "" if _BLOCK_VALUE.match(text) else None
+        if text.startswith("#"):
+            return ""
+        comment = text.find(" #")
+        if comment >= 0:
+            text = text[:comment].rstrip(" ")
+        return None if "\t" in text else text  # YAML takes no tab outside quotes and comments
+    quote, chars, i = text[0], [], 1
+    while i < len(text):
+        char = text[i]
+        if char == quote:
+            if quote == "'" and text[i + 1 : i + 2] == "'":
+                chars.append("'")  # '' in a single-quoted value is one quote
+                i += 2
+                continue
+            rest = text[i + 1 :].strip(" ")
+            return "".join(chars) if not rest or rest.startswith("#") else None
+        if quote == '"' and char == "\\":
+            code = text[i + 1 : i + 2]
+            digits = _HEX_ESCAPES.get(code)
+            if digits is not None:
+                number = text[i + 2 : i + 2 + digits]
+                if len(number) != digits or not all(c in "0123456789abcdefABCDEF" for c in number):
+                    return None
+                try:
+                    chars.append(chr(int(number, 16)))
+                except (OverflowError, ValueError):
+                    return None
+                i += 2 + digits
+                continue
+            if code not in _ESCAPES:
+                return None
+            chars.append(_ESCAPES[code])
+            i += 2
+            continue
+        chars.append(char)
+        i += 1
+    return None  # the quote is never closed
+
+
+def _content_options(lines: list[str], start: int, indent: int = 0) -> tuple[dict[str, str], int]:
+    """The options at the top of a directive's content, which starts at
+    ``lines[start]``, and the index of the first line after them. ``indent``
+    is the column of the directive's fence: its content starts there too.
+
+    They are a ``---`` block, or the lines that start with a colon
+    (``:key: value``; a colon fence is not one). MyST reads both as a
+    restricted YAML, and takes none of the options if one cannot be read.
+    """
+    block: list[str] = []
+    end = start
+    if start < len(lines) and _without_indent(lines[start], indent).startswith("---"):
+        end = len(lines)
+        for i in range(start + 1, len(lines)):
+            line = _without_indent(lines[i], indent)
+            if line.startswith("---"):
+                end = i + 1
                 break
-            option = _YAML_OPTION.match(line.strip())
-            if option:
-                options[option["key"]] = option["value"].strip().strip("'\"")
-        return options
-    for i in range(start + 1, len(lines)):
-        option = _OPTION.match(lines[i].strip())
-        if not option:
-            break
-        options[option["key"]] = option["value"].strip()
-    return options
+            block.append(line)
+    else:
+        while end < len(lines):
+            stripped = lines[end].lstrip()
+            if not stripped.startswith(":") or stripped.startswith(":::"):
+                break
+            block.append(stripped[1:])
+            end += 1
+    options: dict[str, str] = {}
+    key = None
+    for line in block:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if line[:1].isspace():
+            if key is None:
+                return {}, end
+            options[key] = f"{options[key]} {line.strip()}".strip()  # a value that goes on
+            continue
+        option = _OPTION.match(line.rstrip(" "))
+        value = _option_value(option["value"] or "") if option and " #" not in option["key"] else None
+        if value is None:
+            return {}, end
+        key = option["key"]
+        options[key] = value
+    return options, end
+
+
+def _fence_options(lines: list[str], start: int, indent: int) -> tuple[dict[str, str], int]:
+    """The options right after a directive's opening fence at
+    ``lines[start]``, in column ``indent``, and the index of the first line
+    of its body."""
+    return _content_options(lines, start + 1, indent)
+
+
+def _without_indent(text: str, indent: int) -> str:
+    """``text`` without the first ``indent`` columns, if they are spaces: a
+    line of a fenced block, as CommonMark takes the fence's indent off it."""
+    n = 0
+    while n < indent and n < len(text) and text[n] == " ":
+        n += 1
+    return text[n:]
 
 
 def _indented_code(lines: list[str], idx: int, indent: int) -> bool:
@@ -199,7 +299,12 @@ def _parse_lines(
                 pending_ignore = frozenset()
                 # A field list item directly in a directive's body (MyST's
                 # fieldlist syntax), not in a nested fence.
-                if top is not None and top.sig_index is not None and line[top.indent : top.indent + 1] == ":":
+                if (
+                    top is not None
+                    and top.sig_index is not None
+                    and idx >= top.body
+                    and line[top.indent : top.indent + 1] == ":"
+                ):
                     parsed = parse_field(line)
                     if parsed:
                         top.fields.append(DocField(line_offset + idx + 1, *parsed))
@@ -234,8 +339,9 @@ def _parse_lines(
 
         leave = None
         sig_index = None
+        body = 0
         if name in CALLABLE_DIRECTIVES or name in OTHER_OBJECT_DIRECTIVES:
-            options = _fence_options(lines, idx)
+            options, body = _fence_options(lines, idx, indent)
             # Only something to call is checked. An attribute, and a decorator
             # (`{decorator}`, or the `:decorator:` option of sphinxcontrib-trio:
             # shown as "@name", a usage), are read only for what their name
@@ -262,7 +368,9 @@ def _parse_lines(
             nesting = name in CLASS_DIRECTIVES
             ctx.enter(named, nesting, options.get("module"))
             leave = (nesting, "module" in options)
-        stack.append(_Fence(char, length, "markdown", sig_index=sig_index, indent=indent, leave=leave))
+        stack.append(
+            _Fence(char, length, "markdown", sig_index=sig_index, indent=indent, body=body, leave=leave)
+        )
 
     # CommonMark closes unterminated fences at the end of the document.
     while stack:
