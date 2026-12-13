@@ -10,9 +10,9 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 | [Golden corpus](#golden-corpus) | Any unnoticed change in output: a lost finding, a new false alarm, a name read differently | Every pull request compares sigdrift's full output on 42 pinned projects and CPython 3.15.2 with committed golden files |
 | [CPython nightly](#cpython-nightly) | False alarms and misses on docs as they change | Every night, CPython `main` is built and checked; new findings open an issue, and each is recorded as real drift or a false alarm |
 | [Two readers](#two-readers-sphinx-and-sigdrifts-parsers) | The command line reading docs differently from Sphinx | CPython: 7,958 signatures from Sphinx, 7,956 from the parsers, the 4 differences explained. 37 of the 41 corpus projects with Sphinx docs identical, the other 4 explained. It found five parser bugs, now fixed |
-| [Generated pages](#generated-pages) | The command line reading a construct differently from Sphinx, in places real docs rarely go | Every night, 5,000 pages from a new seed, built with the newest Sphinx: the parsers and Sphinx agree on every signature, about 12,000 a night. It found thirteen parser differences, and shows three more that were found by hand; all are fixed |
+| [Generated pages](#generated-pages) | The command line reading a construct differently from Sphinx, in places real docs rarely go | Every night, 5,000 pages from a new seed, built with the newest Sphinx: the parsers and Sphinx agree on every signature, about 14,000 a night. It found thirteen parser differences on its own, and now shows the others that were found by hand first; all are fixed |
 | [Fuzzing](#fuzzing) | A page, however broken, that makes sigdrift crash or take seconds | Every night on Python 3.11 and 3.15. Run on 1.0.0, it finds that release's three bugs of this kind within a minute |
-| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 287 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
+| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 300 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
 | [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,418 of 11,796 names (96.8%) on 42 projects plus CPython; every gap explained |
 | [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 8,445 of 8,445 agree |
 | [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
@@ -117,9 +117,9 @@ code has:
   `.. data:: cryptography.hazmat.backends.openssl.backend`. Sphinx files it
   under `cryptography.hazmat.backends.openssl`, the parsers under no module;
   neither resolves, so neither checks it. Since 1.0.2 the parsers file it
-  there too. The one difference is now the method after it, which they also
-  put there and Sphinx doesn't (the first of the
-  [differences left on purpose](#generated-pages)).
+  there too, and after 1.0.2 they stopped doing the same to the method
+  after it, which Sphinx leaves bare. Cryptography's docs now read the same
+  both ways: 768 signatures, no difference.
 
 What the bare run left to a real build was confirmed by one: with autodoc,
 methods written inside `autoclass` (Pillow, psycopg, scrapy, tornado) are read
@@ -180,25 +180,57 @@ seeds of 5,000 pages (95,762 signatures), and on two seeds each with Sphinx
 in `.. data:: cryptography.hazmat.backends.openssl.backend` are now named
 under it; neither resolves, before or after.
 
-Three differences are left on purpose. The generator writes the first two
-only with `--quirks` (63 of 11,873 signatures then differ), and never the
-third:
+**After 1.0.2** three differences were still left on purpose, and all
+three were then removed:
 
 - **A name after a nested directive.** Inside `.. method:: Outer.run`, Sphinx
   puts nested names under `Outer`, but only until the first nested object
-  directive ends; the next one gets no prefix. The parsers keep the prefix
-  for the whole body. The same happens under `.. data:: pkg.obj`, the one
-  case in the corpus (cryptography's `openssl.backend`, where neither name
-  resolves). Without `--quirks` the generator writes one directive under
-  such a name, never two.
+  directive ends; the next one goes under the class around it, or under
+  none. The parsers kept the prefix for the whole body.
 - **A module set inside a directive that has a `:module:` option.** Sphinx
-  restores the earlier module when that directive ends; the parsers keep the
-  new one for the rest of the page.
-- **Not read by the parsers:** a directive in a cell of a grid table or a
-  `csv-table` (docutils parses the cells of both), and a MyST fence in a
-  block quote (`` > ```{function} ``).
+  puts the earlier module back when that directive ends; the parsers kept
+  the new one for the rest of the page.
+- **A directive in a `csv-table` cell** was not read. docutils parses every
+  cell as a small page of its own.
 
-The Sphinx extension reads what Sphinx parsed, so it has none of these.
+For the first two the parsers now take Sphinx's own steps: they set the
+class and the module before a directive's content and reset them after it,
+as its Python domain does, instead of working names out from the nesting.
+The generator used to stay clear of both (a `--quirks` option wrote them,
+and 63 of 11,873 signatures then differed). It now nests under dotted names
+without limit, sets modules inside directives, and writes `csv-table`s
+with directives in their cells, in RST and MyST.
+
+Checking MyST's `csv-table` options by hand showed two more differences,
+neither of them listed before. MyST reads a directive's options as a
+restricted YAML: quotes around a value and a comment after it are not part
+of it, and one option it cannot read costs the directive all of them. And
+a `:param x:` line right under the fence is one more option to MyST, an
+unknown one, not a field.
+
+On 1,000 of the new pages 1.0.2 differs from Sphinx on 849 of 2,815
+signatures. The new parsers matched Sphinx 9.2.0 on eight seeds of 5,000
+pages (111,712 signatures), and on two seeds each with Sphinx 9.0.4 and
+with 7.3.7, the oldest supported. On the corpus, 42 of the 43 golden files
+did not change; the one line that did is cryptography's second method,
+above. MyST's options were also compared on their own: on 200,000 random
+option blocks sigdrift and myst-parser's tokenizer (5.2 and 4.0) read the
+same options in all but about 90, each of them a quoted value that goes on
+over several lines.
+
+With Sphinx 7.3 the generator is run with `--no-type`: `.. type::` is new
+in 7.4, and an older Sphinx reads nothing in it.
+
+**Not read by the parsers**, and never written by the generator: a
+directive in a cell of a grid table, and a MyST fence in a block quote
+(`` > ```{function} ``). The Sphinx extension reads what Sphinx parsed, so
+it reads these too.
+
+Where Sphinx itself rejects what is written (a signature it can't parse, an
+option a directive doesn't have, a `csv-table` whose `:widths:` don't match
+its columns), it shows an error and no signature. The command line still
+reads the signature, as described under
+[Two readers](#two-readers-sphinx-and-sigdrifts-parsers).
 
 ## Fuzzing
 
@@ -545,6 +577,17 @@ and by reading Sphinx's naming code for cases the generated pages left out:
   signature could not be read. And a function with the `:decorator:` option
   (sphinxcontrib-trio) is not checked, but its name and options still apply
   to what is nested in it.
+
+Found by hand, while removing the differences that had been left on
+purpose after 1.0.2:
+
+- In MyST, quotes around an option's value were part of it when the option
+  was written as `:module: "pkg"` (in a `---` block they were not), and so
+  was a `# comment` after it. And `:module:pkg`, which MyST cannot read and
+  which costs the directive all its options, was read as an option.
+- In MyST, `:param x:` lines right under a directive's fence were checked as
+  fields. To MyST they are options, unknown ones, and the built page does
+  not show them.
 
 Found by a review of 0.9.1 by three AI reviewers (two Fable, one Opus),
 each finding reproduced before it was fixed; the full list is in the
