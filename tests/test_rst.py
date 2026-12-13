@@ -481,7 +481,7 @@ def test_options_belong_to_their_own_directive():
 
 
 def test_non_ascii_names_and_byte_order_mark():
-    sigs = parse_rst(Path("x.rst"), "﻿.. module:: pkg\n\n.. function:: élan(a)\n")
+    sigs = parse_rst(Path("x.rst"), "\ufeff.. module:: pkg\n\n.. function:: élan(a)\n")
     assert [(s.module, s.qualname) for s in sigs] == [("pkg", "élan")]
 
 
@@ -644,3 +644,37 @@ def test_footnote_and_citation_bodies_are_content():
 def test_line_block_directive_holds_lines_not_directives():
     text = ".. line-block::\n\n   .. function:: shown(a)\n\n.. function:: real(a)\n"
     assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["real"]
+
+
+def test_module_option_of_an_attribute_applies_to_its_content():
+    # `.. attribute::` documents nothing to call, but Sphinx applies its
+    # `:module:` option to the directives nested in it, as for a function.
+    text = dedent(
+        """\
+        .. module:: pkg
+
+        .. class:: Widget(size)
+
+           .. attribute:: colour
+              :module: other
+
+              .. method:: paint(shade)
+
+           .. data:: LIMIT
+              :module:
+
+              .. function:: bare(a)
+
+           .. method:: resize(w)
+
+        .. property:: Widget.area
+           :module: third
+
+           .. function:: under_a_property(b)
+        """
+    )
+    found = [(s.module, s.qualname) for s in parse_rst(Path("x.rst"), text)]
+    assert found == [
+        ("pkg", "Widget"), ("other", "Widget.paint"), ("", "Widget.bare"), ("pkg", "Widget.resize"),
+        ("third", "under_a_property"),
+    ]

@@ -25,6 +25,7 @@ from . import rst
 from .rst import (
     CALLABLE_DIRECTIVES,
     CLASS_DIRECTIVES,
+    OTHER_OBJECT_DIRECTIVES,
     DocField,
     DocSignature,
     _sphinx_name,
@@ -226,7 +227,8 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
         class_name = None
         override = None
         sig_index = None
-        options = _fence_options(lines, idx) if name in CALLABLE_DIRECTIVES else {}
+        documents_object = name in CALLABLE_DIRECTIVES or name in OTHER_OBJECT_DIRECTIVES
+        options = _fence_options(lines, idx) if documents_object else {}
         # `:decorator:` shows it as "@name": a usage, skipped like `{decorator}`.
         if name == "method" and "staticmethod" in options:
             name = "staticmethod"
@@ -247,6 +249,10 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
                 sig_index = len(found)
                 found.append(DocSignature(path, idx + 1, name, sig_module, qualname, params, ignored))
                 class_name = qualname if name in CLASS_DIRECTIVES else content_class or None
+        elif name in OTHER_OBJECT_DIRECTIVES and "module" in options:
+            # `{attribute}` documents nothing to call, but its `:module:`
+            # option applies to what is nested in it.
+            override = "" if options["module"] in ("", "None") else options["module"]
         stack.append(
             _Fence(char, length, "markdown", class_name=class_name, module=override,
                    sig_index=sig_index, indent=indent)

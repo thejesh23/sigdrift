@@ -226,7 +226,7 @@ def test_automodule_sets_the_module_and_fields_in_list_items_are_read():
 
 
 def test_byte_order_mark_before_a_fence():
-    text = "﻿```{module} pkg\n```\n\n```{function} loads(data)\n```\n"
+    text = "\ufeff```{module} pkg\n```\n\n```{function} loads(data)\n```\n"
     assert [(s.module, s.qualname) for s in parse_myst(Path("x.md"), text)] == [("pkg", "loads")]
 
 
@@ -451,3 +451,35 @@ def test_module_option_applies_to_an_eval_rst_block_inside():
         ("", "bare"), ("", "no_module"),
         ("pkg", "after"),  # the option ends with its directive
     ]
+
+
+def test_module_option_of_an_attribute_applies_to_its_content():
+    text = dedent(
+        """\
+        ```{py:module} pkg
+        ```
+
+        `````{class} Widget(size)
+
+        ````{attribute} colour
+        :module: other
+
+        ```{method} paint(shade)
+        ```
+        ````
+
+        ````{attribute} LIMIT
+        ---
+        module: ''
+        ---
+        ```{function} bare(a)
+        ```
+        ````
+
+        ```{method} resize(w)
+        ```
+        `````
+        """
+    )
+    found = [(s.module, s.qualname) for s in parse_myst(Path("x.md"), text)]
+    assert found == [("pkg", "Widget"), ("other", "Widget.paint"), ("", "Widget.bare"), ("pkg", "Widget.resize")]

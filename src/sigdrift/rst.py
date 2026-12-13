@@ -30,6 +30,9 @@ CALLABLE_DIRECTIVES = frozenset(
 )
 # Directives that open a scope for nested methods.
 CLASS_DIRECTIVES = frozenset({"class", "exception"})
+# The Python domain's other object directives. They document nothing to
+# call, but their `:module:` option applies to what is nested in them.
+OTHER_OBJECT_DIRECTIVES = frozenset({"attribute", "data", "property", "type", "decorator", "decoratormethod"})
 # autodoc directives that set the module or open a class scope for any
 # hand-written directives nested inside them.
 AUTO_CLASS_DIRECTIVES = frozenset({"autoclass", "autoexception"})
@@ -520,6 +523,12 @@ def parse_rst_fragment(
                 scopes.append((indent, cls, owner or None))
             continue
         if name not in CALLABLE_DIRECTIVES:
+            if name in OTHER_OBJECT_DIRECTIVES:
+                option = _directive_options(lines, idx).get("module")
+                if option is not None:
+                    # As for a callable below: it applies to the content, and
+                    # an empty one means names there have no module.
+                    scopes.append((indent, _class_context(scopes), option if option not in ("", "None") else ""))
             continue
 
         class_name = None
