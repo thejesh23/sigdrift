@@ -13,7 +13,10 @@ so the two should agree on all of them.
 
 ``--quirks`` also writes the two constructs where Sphinx's own naming is
 surprising and the parsers deliberately differ (docs/validation.md,
-"Generated pages"); without it, every difference is a parser bug.
+"Generated pages"); without it, every difference is a parser bug. One of the
+two is a dotted name's prefix, which Sphinx drops once a directive nested
+under it ends: without ``--quirks`` a directive with a dotted name gets one
+nested Python directive at most, the last thing in it.
 
 The same seed always writes the same pages.
 """
@@ -31,6 +34,11 @@ PARAMS = [
     "path, mode=0o777, *, dir_fd=None", "obj, /, *args, key: str | None = None, **kw",
 ]
 MODULES = ["os", "os.path", "json", "pkg.sub", "collections.abc"]
+# The Python domain's directives for things that are not called. Nothing in
+# them is checked, but a dotted name or a `:module:` option on one applies to
+# the directives nested in it, as on a function.
+OTHER = ["attribute", "data", "property", "decorator", "decoratormethod", "type"]
+PREFIXES = ["Outer.", "pkg.mod.", "os."]
 # Directives whose content is parsed as body elements. (Not `rst-class`,
 # `epigraph`, `highlights` or `pull-quote`: with some content, docutils itself
 # fails on them with "Losing classes attribute".)
@@ -38,11 +46,13 @@ CONTENT = ["note", "warning", "versionadded:: 1.2", "versionchanged:: 2.0", "dep
            "versionremoved:: 4.0", "seealso", "admonition:: A title", "container:: box", "only:: html",
            "tip", "important", "attention", "caution", "danger", "error", "hint", "compound",
            "object:: thing", "describe:: thing", "option:: --flag", "envvar:: HOME", "c:function:: int f(int a)",
-           "js:function:: f(a)", "rst:directive:: foo", "py:data:: X", "attribute:: attr", "data:: CONST",
-           "decorator:: deco(a)", "property:: prop", "py:type:: T"]
+           "js:function:: f(a)", "rst:directive:: foo"]
 # Top level only (docutils refuses them inside body elements).
 TOP_ONLY = ["topic:: A topic", "sidebar:: Side"]
-# Directives whose content is literal text.
+# Directives whose content is literal text. (A `csv-table` is the exception:
+# docutils parses each cell. The comma in the example signature written into
+# it splits that across two cells, so Sphinx finds no signature there; a
+# directive the parsers would have to read is never written into one.)
 LITERAL = ["productionlist", "math", "raw:: html", "parsed-literal", "code-block:: python", "code:: python",
            "sourcecode:: python", "line-block", "csv-table:: T"]
 
@@ -54,6 +64,12 @@ class Gen:
         self.rng, self.tag, self.n, self.quirks = rng, tag, 0, quirks
         #: How many Python directives the block being written is inside.
         self.in_py = 0
+        #: Above zero while writing what comes before the one Python directive
+        #: nested under a dotted name: no block may hold a Python directive.
+        self.no_py = 0
+        #: The fence character of the MyST directive being filled, if no
+        #: block in it may close it early (see md_directive).
+        self.keep_open: str | None = None
 
     def name(self, kind: str = "f") -> str:
         self.n += 1
@@ -70,24 +86,52 @@ class Gen:
         return f"{name}({params}){ret}"
 
     # ---------------------------------------------------------------- RST
-    def py_directive(self, ind: str, depth: int, in_class: bool = False) -> list[str]:
+    def dotted(self, base: str, cls: str | None, chance: float) -> str:
+        """``base``, sometimes behind a prefix: one from PREFIXES, or the
+        name of the class it is written in (``Widget.resize`` in ``Widget``)."""
+        if self.rng.random() >= chance:
+            return base
+        if cls and self.rng.random() < 0.4:
+            return f"{self.rng.choice([cls, cls.rpartition('.')[2]])}.{base}"
+        return self.rng.choice(PREFIXES) + base
+
+    def other_sig(self, kind: str, name: str) -> str:
+        """The signature of a directive for something that is not called."""
+        if kind.startswith("decorator"):
+            return self.sig(name) if self.rng.random() < 0.6 else name
+        return name
+
+    def py_directive(self, ind: str, depth: int, in_class: bool = False, cls: str | None = None,
+                     chain: bool = False) -> list[str]:
+        """A Python directive. ``cls`` is the class it is written in, and
+        ``chain`` says it is the one directive nested under a dotted name."""
         rng = self.rng
         kinds = ["function"] * 6 + ["class"] * 3 + ["exception", "method", "classmethod", "staticmethod",
-                                                    "py:function", "py:class", "py:method"]
+                                                    "py:function", "py:class", "py:method", "data", "attribute",
+                                                    "decorator", "property", "type", "py:data", "py:decorator"]
         if in_class:
-            kinds = ["method"] * 6 + ["classmethod", "staticmethod", "py:method", "function", "class", "attribute"]
+            kinds = ["method"] * 6 + ["classmethod", "staticmethod", "py:method", "function", "class", "attribute",
+                                      "attribute", "property", "decoratormethod", "data", "py:attribute"]
         kind = rng.choice(kinds)
-        base = self.name("C" if kind.removeprefix("py:") in ("class", "exception") else "f")
-        if rng.random() < 0.12:
-            base = rng.choice(["Outer.", "pkg.mod.", "os."]) + base
+        bare = kind.removeprefix("py:")
+        is_class = bare in ("class", "exception")
+        other = bare in OTHER
+        # Real docs often give an attribute its class in the name.
+        base = self.dotted(self.name("C" if is_class else "f"), cls, 0.3 if other else 0.12)
+        names = [base]
         colons = rng.choice(["::"] * 12 + [" ::"])
         gap = rng.choice([" "] * 10 + ["  ", "\t"])
-        first = self.sig(base)
+        first = self.other_sig(bare, base) if other else self.sig(base)
         lines = [f"{ind}..{gap}{kind}{colons} {first}"]
         body_ind = ind + rng.choice(["   "] * 8 + ["    ", "  ", "        ", " "])
         if rng.random() < 0.15:  # more signatures
+            sigs = [first]
             for _ in range(rng.randint(1, 2)):
-                lines.append(f"{body_ind}{self.sig(self.name('f'))}")
+                names.append(self.dotted(self.name("C" if is_class else "f"), cls, 0.2))
+                sigs.append(self.other_sig(bare, names[-1]) if other else self.sig(names[-1]))
+            if rng.random() < 0.2:  # one of them again: Sphinx nests the content under the last new name
+                sigs.append(rng.choice(sigs[:-1]))
+            lines += [f"{body_ind}{sig}" for sig in sigs[1:]]
         elif rng.random() < 0.06 and first.endswith(")"):  # backslash continuation
             lines[-1] = lines[-1][:-1] + ", \\"
             lines.append(f"{body_ind}more=1)")
@@ -95,14 +139,18 @@ class Gen:
         if rng.random() < 0.2:
             opts.append(rng.choice([":module: " + rng.choice(MODULES), ":module:", ":no-index:", ":noindex:",
                                     ":canonical: x.y." + base.split(".")[-1], ":no-contents-entry:",
-                                    ":no-typesetting:", ":single-line-parameter-list:", ":no-index-entry:"]))
-        bare = kind.removeprefix("py:")
+                                    ":no-typesetting:", ":single-line-parameter-list:", ":no-index-entry:",
+                                    ":module: " + rng.choice(MODULES), ":module: None"]))
         if bare == "method" and rng.random() < 0.15:
             opts.append(rng.choice([":staticmethod:", ":classmethod:", ":abstractmethod:", ":async:", ":final:"]))
         if bare == "function" and rng.random() < 0.1:
             opts.append(":async:")
         if bare == "class" and rng.random() < 0.1:
             opts.append(":final:")
+        if bare in ("attribute", "data") and rng.random() < 0.3:
+            opts.append(rng.choice([":type: int", ":value: 3", ":type: list[str]"]))
+        if bare == "property" and rng.random() < 0.3:
+            opts.append(rng.choice([":abstractmethod:", ":classmethod:", ":type: int"]))
         lines += [f"{body_ind}{o}" for o in opts]
         if rng.random() < 0.85:
             lines.append("")
@@ -114,22 +162,48 @@ class Gen:
                 if rng.random() < 0.5:
                     lines.append(f"{body_ind}:returns: something")
                     lines.append(f"{body_ind}:rtype: int")
-            is_class = kind.removeprefix("py:") in ("class", "exception")
             # Sphinx drops a dotted name's prefix once a directive nested in
-            # a method or function ends: only written with --quirks.
-            nests = is_class or self.quirks or "." not in base
-            if depth > 0 and nests and rng.random() < (0.7 if is_class else 0.25):
+            # a method, a function or an attribute ends (more than one is
+            # only written with --quirks). So under a dotted name comes one
+            # Python directive at most, as the last thing there, and the same
+            # holds for every directive on the way down to it. A class starts
+            # afresh: Sphinx puts its own name back after each directive in it.
+            one = not is_class and not self.quirks and (chain or any("." in name for name in names))
+            if depth > 0 and rng.random() < (0.7 if is_class else 0.5 if one else 0.25):
                 lines.append("")
                 self.in_py += 1
-                for _ in range(rng.randint(1, 3)):
-                    if is_class and rng.random() < 0.7:
-                        lines += self.py_directive(body_ind, depth - 1, in_class=True)
-                    else:
+                if one:
+                    self.no_py += 1
+                    for _ in range(rng.randint(0, 2)):
                         lines += self.block(body_ind, depth - 1)
+                        lines.append("")
+                    self.no_py -= 1
+                    lines += self.last_py(body_ind, depth - 1)
                     lines.append("")
+                else:
+                    for _ in range(rng.randint(1, 3)):
+                        if is_class and rng.random() < 0.7:
+                            lines += self.py_directive(body_ind, depth - 1, in_class=True, cls=names[-1])
+                        else:
+                            lines += self.block(body_ind, depth - 1)
+                        lines.append("")
                 self.in_py -= 1
         lines.append("")
         return lines
+
+    def last_py(self, ind: str, depth: int) -> list[str]:
+        """The one Python directive under a dotted name, alone or inside
+        something else that has content."""
+        wrap = self.rng.choice(["none"] * 5 + ["note", "bullet", "quote", "deflist"])
+        if wrap == "note":
+            return [f"{ind}.. note::", "", *self.py_directive(ind + "   ", depth, chain=True)]
+        if wrap == "bullet":
+            return [f"{ind}* Item text.", "", *self.py_directive(ind + "  ", depth, chain=True)]
+        if wrap == "quote":
+            return [f"{ind}Paragraph before a block quote.", "", *self.py_directive(ind + "    ", depth, chain=True)]
+        if wrap == "deflist":
+            return [f"{ind}term", f"{ind}   Definition text.", "", *self.py_directive(ind + "   ", depth, chain=True)]
+        return self.py_directive(ind, depth, chain=True)
 
     def literal_fake(self, ind: str) -> list[str]:
         """Example text that looks like a directive: must never be read."""
@@ -145,6 +219,8 @@ class Gen:
         )[0]
         if depth <= 0 and choice in ("admon", "bullet", "enum", "deflist", "quote", "listtable", "footnote"):
             choice = "py"
+        if self.no_py and choice in ("py", "marker_dir", "listtable"):
+            choice = "para"
         if choice == "module" and self.in_py and not self.quirks:
             # Sphinx undoes a module set inside a directive with a `:module:`
             # option when that directive ends: only written with --quirks.
@@ -159,7 +235,8 @@ class Gen:
             return [f"{ind}{intro}", "", *self.literal_fake(more), f"{ind}After the literal block.", ""]
         if choice == "module":
             kind = rng.choice(["module", "currentmodule", "py:module", "py:currentmodule", "module"])
-            lines = [f"{ind}.. {kind}:: {rng.choice(MODULES + ['None'] if 'current' in kind else MODULES)}"]
+            # "None" means no module after `currentmodule`, and is a name like any other after `module`.
+            lines = [f"{ind}.. {kind}:: {rng.choice(MODULES + ['None'] if 'current' in kind else MODULES * 4 + ['None'])}"]
             if "current" not in kind and rng.random() < 0.3:
                 lines.append(f"{ind}   :synopsis: Things.")
                 if rng.random() < 0.3:
@@ -169,6 +246,10 @@ class Gen:
             literal = rng.random() < 0.15
             pool = LITERAL if literal else (CONTENT + TOP_ONLY * 3 if not ind else CONTENT)
             name = rng.choice(pool)
+            if self.no_py and name.startswith("csv-table"):
+                # Even a directive Sphinx cannot read ends a dotted name's
+                # prefix, and the one in a cell of this table is run.
+                name = "parsed-literal"
             body_ind = ind + rng.choice(["   ", "   ", "    "])
             lines = [f"{ind}.. {name}"] if "::" in name else [f"{ind}.. {name}::"]
             if literal:
@@ -255,20 +336,25 @@ class Gen:
         return "\n".join(lines) + "\n"
 
     # --------------------------------------------------------------- MyST
-    def md_directive(self, depth: int, length: int, in_class: bool = False) -> list[str]:
+    def md_directive(self, depth: int, length: int, in_class: bool = False, cls: str | None = None,
+                     chain: bool = False) -> list[str]:
         rng = self.rng
-        kinds = ["function"] * 6 + ["class"] * 3 + ["exception", "py:function", "py:class", "method", "staticmethod"]
+        kinds = ["function"] * 6 + ["class"] * 3 + ["exception", "py:function", "py:class", "method", "staticmethod",
+                                                    "data", "attribute", "decorator", "property", "py:data"]
         if in_class:
-            kinds = ["method"] * 6 + ["classmethod", "staticmethod", "py:method", "function", "class", "attribute"]
+            kinds = ["method"] * 6 + ["classmethod", "staticmethod", "py:method", "function", "class", "attribute",
+                                      "attribute", "property", "decoratormethod", "py:attribute"]
         kind = rng.choice(kinds)
-        base = self.name("C" if kind.removeprefix("py:") in ("class", "exception") else "f")
-        if rng.random() < 0.1:
-            base = rng.choice(["Outer.", "pkg.mod."]) + base
+        bare = kind.removeprefix("py:")
+        is_class = bare in ("class", "exception")
+        other = bare in OTHER
+        base = self.dotted(self.name("C" if is_class else "f"), cls, 0.3 if other else 0.12)
         char = rng.choice(["`"] * 3 + [":"] * 2 + ["~"])
         fence = char * length
-        lines = [f"{fence}{{{kind}}} {self.sig(base)}"]
+        lines = [f"{fence}{{{kind}}} {self.other_sig(bare, base) if other else self.sig(base)}"]
         if rng.random() < 0.2:
-            opt = rng.choice(["module: " + rng.choice(MODULES), "no-index:", "async:", "module:"])
+            opt = rng.choice(["module: " + rng.choice(MODULES), "no-index:", "no-index:" if other else "async:",
+                              "module:", "module: None"])
             if rng.random() < 0.3:
                 key, _, value = opt.partition(":")
                 lines += ["---", f"{key}: {value.strip() or 'true'}" if key != "module" or value.strip() else "module: ''", "---"]
@@ -279,19 +365,47 @@ class Gen:
             lines.append("")
             for p in rng.sample(["a", "b", "key", "other"], rng.randint(1, 2)):
                 lines.append(f":param {p}: text")
-        is_class = kind.removeprefix("py:") in ("class", "exception")
-        nests = is_class or self.quirks or "." not in base
-        if depth > 0 and length > 3 and nests and rng.random() < (0.7 if is_class else 0.2):
+        # As in py_directive: one Python directive at most under a dotted name.
+        one = not is_class and not self.quirks and (chain or "." in base)
+        if depth > 0 and length > 3 and rng.random() < (0.7 if is_class else 0.5 if one else 0.2):
             lines.append("")
             self.in_py += 1
-            for _ in range(rng.randint(1, 2)):
-                if is_class and rng.random() < 0.7:
-                    lines += self.md_directive(depth - 1, length - 1, in_class=True)
-                else:
+            # Some blocks end with a fence four characters long, which also
+            # closes a directive of that length around them: what follows
+            # then lands outside it. Under a dotted name that would be a
+            # second Python directive, so there this directive stays open.
+            outer_keep_open, self.keep_open = self.keep_open, char if chain and length == 4 else None
+            if one:
+                self.no_py += 1
+                for _ in range(rng.randint(0, 1)):
                     lines += self.md_block(depth - 1, length - 1)
+                self.no_py -= 1
+                lines += self.last_md(depth - 1, length - 1)
+            else:
+                for _ in range(rng.randint(1, 2)):
+                    if is_class and rng.random() < 0.7:
+                        lines += self.md_directive(depth - 1, length - 1, in_class=True, cls=base)
+                    else:
+                        lines += self.md_block(depth - 1, length - 1)
+            self.keep_open = outer_keep_open
             self.in_py -= 1
         lines += [fence, ""]
         return lines
+
+    def last_md(self, depth: int, length: int) -> list[str]:
+        """The one Python directive under a dotted name: a fence, alone or in
+        an admonition, or an RST directive in an ``{eval-rst}`` block."""
+        wrap = self.rng.choice(["none"] * 4 + ["note", "evalrst", "evalrst"])
+        if wrap == "note" and length > 3:
+            fence = self.rng.choice(["`", ":"]) * length
+            return [f"{fence}{{note}}", "Text.", "", *self.md_directive(depth, length - 1, chain=True), fence, ""]
+        if wrap == "evalrst":
+            inner = Gen(self.rng, self.tag + "r", self.quirks)
+            inner.n, inner.in_py = self.n, self.in_py
+            body = inner.py_directive("", min(depth, 1), chain=True)
+            self.n = inner.n
+            return ["```{eval-rst}", *body, "```", ""]
+        return self.md_directive(depth, length, chain=True)
 
     def md_block(self, depth: int, length: int) -> list[str]:
         rng = self.rng
@@ -300,6 +414,12 @@ class Gen:
              "html", "quote", "div", "marker_fence", "inline_ticks", "unclosed", "literal_dir"],
             weights=[30, 10, 8, 6, 8, 8, 3, 5, 3, 2, 2, 2, 4, 4, 3, 3, 3],
         )[0]
+        if (depth <= 0 or length <= 3) and choice == "admon":
+            choice = "py"
+        if self.no_py and choice in ("py", "div", "marker_fence", "inline_ticks", "unclosed", "literal_dir", "list"):
+            choice = "para"
+        if (self.keep_open == "`" and choice in ("unclosed", "literal_dir")) or (self.keep_open == ":" and choice == "div"):
+            choice = "para"
         if choice == "div":  # a colon fence with no directive: a container, its content is rendered
             fence = ":" * max(length, 4)
             return [fence + rng.choice(["", "box", " box"]), *self.md_directive(0, 3), fence, ""]
@@ -321,8 +441,6 @@ class Gen:
             name = rng.choice(["parsed-literal", "code-block} python", "math", "line-block"])
             head = f"{outer}{{{name}" if "}" in name else f"{outer}{{{name}}}"
             return [head, f"```{{function}} fake_{self.name('pl')}(a)", "```", outer, "", *self.md_directive(0, 3)]
-        if (depth <= 0 or length <= 3) and choice == "admon":
-            choice = "py"
         if choice == "module" and self.in_py and not self.quirks:
             choice = "para"
         if choice == "py":
@@ -336,7 +454,7 @@ class Gen:
                     f".. function:: fake_{self.name('code')}(a)", "```" if len(fence) > 3 else "text", fence, ""]
         if choice == "module":
             kind = rng.choice(["py:module", "py:currentmodule", "module", "currentmodule"])
-            return [f"```{{{kind}}} {rng.choice(MODULES)}", "```", ""]
+            return [f"```{{{kind}}} {rng.choice(MODULES * 3 + ['None'])}", "```", ""]
         if choice == "admon":
             fence = rng.choice(["`", ":"]) * length
             name = rng.choice(["note", "warning", "versionadded} 1.2", "admonition} Title", "seealso", "tip"])
@@ -347,8 +465,10 @@ class Gen:
             return [*lines, fence, ""]
         if choice == "evalrst":
             fence = rng.choice(["```", "````", "~~~"])
+            if self.keep_open == "`":
+                fence = "```"
             inner = Gen(self.rng, self.tag + "r", self.quirks)
-            inner.n, inner.in_py = self.n, self.in_py
+            inner.n, inner.in_py, inner.no_py = self.n, self.in_py, self.no_py
             body = []
             for _ in range(rng.randint(1, 2)):
                 body += inner.block("", 1)

@@ -28,6 +28,7 @@ from .rst import (
     OTHER_OBJECT_DIRECTIVES,
     DocField,
     DocSignature,
+    _module_argument,
     _sphinx_name,
     _split_signature,
     ignored_names,
@@ -220,39 +221,39 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
             stack.append(_Fence(char, length, "literal", indent=indent))
             continue
         if name in ("module", "currentmodule", "automodule"):
-            module = None if arg in ("", "None") else arg
+            module = _module_argument(name, arg)
             stack.append(_Fence(char, length, "markdown", indent=indent))
             continue
 
         class_name = None
         override = None
         sig_index = None
-        documents_object = name in CALLABLE_DIRECTIVES or name in OTHER_OBJECT_DIRECTIVES
-        options = _fence_options(lines, idx) if documents_object else {}
-        # `:decorator:` shows it as "@name": a usage, skipped like `{decorator}`.
-        if name == "method" and "staticmethod" in options:
-            name = "staticmethod"
-        if name in CALLABLE_DIRECTIVES and "decorator" not in options:
+        if name in CALLABLE_DIRECTIVES or name in OTHER_OBJECT_DIRECTIVES:
+            options = _fence_options(lines, idx)
+            # Only something to call is checked. An attribute, and a decorator
+            # (`{decorator}`, or the `:decorator:` option of sphinxcontrib-trio:
+            # shown as "@name", a usage), are read only for what their name
+            # and options do to the directives nested in them.
+            checked = name in CALLABLE_DIRECTIVES and "decorator" not in options
+            if name == "method" and "staticmethod" in options:
+                name = "staticmethod"
+            # `:module:` names this object's module and the module of what is
+            # nested in it; empty means the names are complete.
+            override = options.get("module")
             split = _split_signature(arg)
             if split is not None:
-                qualname, params = split
                 outer = next((f.class_name for f in reversed(stack) if f.class_name), None)
                 # Sphinx's naming, as in the RST reader: `Inner.go` inside
-                # `Widget` is `Widget.Inner.go`; inside `{method} C.cm`,
-                # names are put under C.
-                qualname, content_class = _sphinx_name(qualname, outer)
-                sig_module = next((f.module for f in reversed(stack) if f.module is not None), module)
-                if "module" in options:
-                    # `:module:` names this object's module; empty means its name is complete.
-                    value = options["module"]
-                    override = sig_module = "" if value in ("", "None") else value
-                sig_index = len(found)
-                found.append(DocSignature(path, idx + 1, name, sig_module, qualname, params, ignored))
+                # `Widget` is `Widget.Inner.go`; inside `{method} C.cm` or
+                # `{attribute} C.size`, names are put under C.
+                qualname, content_class = _sphinx_name(split[0], outer)
                 class_name = qualname if name in CLASS_DIRECTIVES else content_class or None
-        elif name in OTHER_OBJECT_DIRECTIVES and "module" in options:
-            # `{attribute}` documents nothing to call, but its `:module:`
-            # option applies to what is nested in it.
-            override = "" if options["module"] in ("", "None") else options["module"]
+                if checked:
+                    sig_module = override
+                    if sig_module is None:
+                        sig_module = next((f.module for f in reversed(stack) if f.module is not None), module)
+                    sig_index = len(found)
+                    found.append(DocSignature(path, idx + 1, name, sig_module, qualname, split[1], ignored))
         stack.append(
             _Fence(char, length, "markdown", class_name=class_name, module=override,
                    sig_index=sig_index, indent=indent)

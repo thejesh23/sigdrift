@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+How the command line names a directive that is nested in another one, where
+it differed from Sphinx. The first was found by the first seeds of the
+nightly comparison below, the rest by checking this release against Sphinx
+9.2 and 7.3 before it went out. Every fix has a test. On the 43 corpus
+projects no finding changes; two names in one project do (cryptography's
+`openssl.backend` methods, which don't resolve under either name).
+
+- An `.. attribute::`, `.. data::`, `.. property::`, `.. type::` or
+  `.. decorator::` directive applies its `:module:` option, and the prefix
+  of a dotted name, to the directives nested in it, as a function or a
+  method already did: a method nested in `.. attribute:: Widget.colour` is
+  `Widget`'s. So does a function with the `:decorator:` option of
+  sphinxcontrib-trio.
+- A directive with several signatures nests its content under the last new
+  name: a signature written again (`Foo(a)`, `Bar(b)`, `Foo(a, b)`) is not
+  one.
+- `None` means "no module" only after `.. currentmodule::`. In
+  `.. module:: None` and `:module: None` it is a module's name, as in
+  Sphinx, and no import finds it.
+- MyST: a `:module:` option applies to the directives nested in a directive
+  even when its own signature can't be read.
+
+The checking that found them:
+
 - Nightly checks (`.github/workflows/nightly-checks.yml`), each with a new
   seed, so that this checking no longer waits for someone to run it:
   - 5,000 generated pages are built with the newest Sphinx and myst-parser
@@ -11,10 +35,14 @@
     1.0.0 it finds that release's crashes and slow patterns within a minute.
 
   A failure opens an issue, or adds to the one already open.
-- A `:module:` option on an `.. attribute::`, `.. data::` or `.. property::`
-  directive applies to the directives nested in it, as it already did on a
-  function or a class. Found by the first seeds of the nightly comparison.
+- The generated pages now nest directives under dotted names, give
+  attributes, data, properties and decorators names and options of their
+  own, repeat a signature, and name a module `None`. They did none of this
+  before, which is why the nightly comparison showed only the `:module:`
+  half of the first fix.
 - `tools/compare_readers.py --strict` exits with status 1 on any difference.
+- Docs: a directive in a `csv-table` cell is not read by the command line
+  (docutils parses each cell), like one in a grid-table cell.
 
 ## 1.0.1 (2026-12-12)
 

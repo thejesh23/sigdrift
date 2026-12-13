@@ -451,10 +451,10 @@ lines that list base classes.
   Sphinx. On generated pages that nest directives in every kind of block they
   read every signature as Sphinx does
   ([validation](validation.md#generated-pages)), with three known
-  exceptions: a directive in a grid-table cell, a MyST fence in a block
-  quote, and the name of a directive nested inside a method or function
-  whose own name is dotted. The Sphinx extension reads all three as Sphinx
-  does.
+  exceptions: a directive in a cell of a grid table or a `csv-table`, a MyST
+  fence in a block quote, and the names of directives nested inside a
+  method, function or attribute whose own name is dotted, after the first
+  of them. The Sphinx extension reads all three as Sphinx does.
 
 ## Compatibility
 

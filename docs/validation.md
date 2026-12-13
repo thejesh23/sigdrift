@@ -10,9 +10,9 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 | [Golden corpus](#golden-corpus) | Any unnoticed change in output: a lost finding, a new false alarm, a name read differently | Every pull request compares sigdrift's full output on 42 pinned projects and CPython 3.15.2 with committed golden files |
 | [CPython nightly](#cpython-nightly) | False alarms and misses on docs as they change | Every night, CPython `main` is built and checked; new findings open an issue, and each is recorded as real drift or a false alarm |
 | [Two readers](#two-readers-sphinx-and-sigdrifts-parsers) | The command line reading docs differently from Sphinx | CPython: 7,958 signatures from Sphinx, 7,956 from the parsers, the 4 differences explained. 37 of the 41 corpus projects with Sphinx docs identical, the other 4 explained. It found five parser bugs, now fixed |
-| [Generated pages](#generated-pages) | The command line reading a construct differently from Sphinx, in places real docs rarely go | Every night, 5,000 pages from a new seed, built with the newest Sphinx: the parsers and Sphinx agree on every signature, about 16,000 a night. It found thirteen parser differences, now fixed |
+| [Generated pages](#generated-pages) | The command line reading a construct differently from Sphinx, in places real docs rarely go | Every night, 5,000 pages from a new seed, built with the newest Sphinx: the parsers and Sphinx agree on every signature, about 12,000 a night. It found thirteen parser differences, and shows three more that were found by hand; all are fixed |
 | [Fuzzing](#fuzzing) | A page, however broken, that makes sigdrift crash or take seconds | Every night on Python 3.11 and 3.15. Run on 1.0.0, it finds that release's three bugs of this kind within a minute |
-| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 279 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
+| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 287 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
 | [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,418 of 11,796 names (96.8%) on 42 projects plus CPython; every gap explained |
 | [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 8,445 of 8,445 agree |
 | [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
@@ -116,7 +116,10 @@ code has:
 - cryptography (1): `.. method:: openssl_version_text()` nested in
   `.. data:: cryptography.hazmat.backends.openssl.backend`. Sphinx files it
   under `cryptography.hazmat.backends.openssl`, the parsers under no module;
-  neither resolves, so neither checks it.
+  neither resolves, so neither checks it. Since 1.0.2 the parsers file it
+  there too. The one difference is now the method after it, which they also
+  put there and Sphinx doesn't (the first of the
+  [differences left on purpose](#generated-pages)).
 
 What the bare run left to a real build was confirmed by one: with autodoc,
 methods written inside `autoclass` (Pillow, psycopg, scrapy, tornado) are read
@@ -159,8 +162,26 @@ not applied to the directives nested in it. One showed a mistake in the
 generator: the same target name twice on one page, which stops docutils.
 The 16 seeds run after those two fixes all matched (255,065 signatures).
 
+**Before 1.0.2 was released** its one parser fix, that `:module:` option,
+was checked by hand against Sphinx 9.2 and 7.3, and turned out to be half of
+one: the prefix of a dotted name (`.. attribute:: Widget.colour`) was not
+applied to nested directives either. The pages could not have shown it. To
+stay clear of the first difference below, the generator nested nothing at
+all under a dotted name. Reading Sphinx's naming code for what else it does
+that the pages never wrote found two more: which name the content goes under
+when a signature is repeated, and `None` as a module's name. The generator
+now writes all three, and attributes, data, properties and decorators as
+directives of their own. On 1,000 of the new pages 1.0.1 differs from Sphinx
+on 152 of 2,387 signatures. The fixed parsers matched Sphinx 9.2.0 on eight
+seeds of 5,000 pages (95,762 signatures), and on two seeds each with Sphinx
+9.0.4 and with 7.3.7, the oldest supported. (With 7.3.7, outside
+`.. type::`: that directive is new in Sphinx 7.4.) On the corpus, 42 of the
+43 golden files did not change. In cryptography's, the two methods nested
+in `.. data:: cryptography.hazmat.backends.openssl.backend` are now named
+under it; neither resolves, before or after.
+
 Three differences are left on purpose. The generator writes the first two
-only with `--quirks` (35 of 16,172 signatures then differ), and never the
+only with `--quirks` (63 of 11,873 signatures then differ), and never the
 third:
 
 - **A name after a nested directive.** Inside `.. method:: Outer.run`, Sphinx
@@ -168,12 +189,14 @@ third:
   directive ends; the next one gets no prefix. The parsers keep the prefix
   for the whole body. The same happens under `.. data:: pkg.obj`, the one
   case in the corpus (cryptography's `openssl.backend`, where neither name
-  resolves).
+  resolves). Without `--quirks` the generator writes one directive under
+  such a name, never two.
 - **A module set inside a directive that has a `:module:` option.** Sphinx
   restores the earlier module when that directive ends; the parsers keep the
   new one for the rest of the page.
-- **Not read by the parsers:** a directive in a grid-table cell, and a MyST
-  fence in a block quote (`` > ```{function} ``).
+- **Not read by the parsers:** a directive in a cell of a grid table or a
+  `csv-table` (docutils parses the cells of both), and a MyST fence in a
+  block quote (`` > ```{function} ``).
 
 The Sphinx extension reads what Sphinx parsed, so it has none of these.
 
@@ -504,6 +527,24 @@ Found by the first seeds of the nightly comparison, after 1.0.1:
 - A `:module:` option on an `.. attribute::`, `.. data::` or `.. property::`
   directive was not applied to the directives nested in it, as it is on a
   function or a class. Three of 16 seeds wrote such a page.
+
+Found by checking that fix against Sphinx by hand before 1.0.2 was released,
+and by reading Sphinx's naming code for cases the generated pages left out:
+
+- The prefix of a dotted name on such a directive was not applied either:
+  a method nested in `.. attribute:: Widget.colour` was read as a module's
+  function. The one case in the corpus, in cryptography, had been put down
+  to Sphinx's naming a week earlier instead of being fixed.
+- With several signatures of which one is repeated (`Foo(a)`, `Bar(b)`,
+  `Foo(a, b)`), Sphinx nests the content under the last new name, `Bar`; the
+  parsers took the last line.
+- `.. module:: None` and `:module: None` name a module called None; only
+  `.. currentmodule:: None` means no module. The parsers read all three as
+  no module, so a name under them could be matched against a builtin.
+- In MyST, a `:module:` option was dropped when the directive's own
+  signature could not be read. And a function with the `:decorator:` option
+  (sphinxcontrib-trio) is not checked, but its name and options still apply
+  to what is nested in it.
 
 Found by a review of 0.9.1 by three AI reviewers (two Fable, one Opus),
 each finding reproduced before it was fixed; the full list is in the
