@@ -740,6 +740,39 @@ def test_dotted_name_of_an_attribute_applies_to_its_content():
     ]
 
 
+def test_content_nests_under_the_last_new_name():
+    # Sphinx keeps each name of a directive once, and nests the content
+    # under the last of them: a signature written again is not a new name.
+    text = dedent(
+        """\
+        .. class:: Foo(a)
+                   Bar(b)
+                   Foo(a, b)
+
+           .. method:: which(c)
+
+        .. function:: Outer.f1(a)
+                      g1(b)
+                      Outer.f1(a, b)
+
+           .. function:: after_a_repeat(c)
+
+        .. class:: C(a)
+
+           .. method:: C.m(a)
+                       X.n(b)
+                       m(c)
+
+              .. function:: same_name_without_the_class(d)
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == [
+        "Foo", "Bar", "Foo", "Bar.which",
+        "Outer.f1", "g1", "Outer.f1", "after_a_repeat",
+        "C", "C.m", "C.X.n", "C.m", "C.same_name_without_the_class",
+    ]
+
+
 def test_decorator_option_still_applies_to_its_content():
     # Not checked itself, but with sphinxcontrib-trio its name and options
     # apply to what is nested in it, as those of `.. decorator::` do.

@@ -359,15 +359,16 @@ def _class_context(scopes: list[tuple[int, str, str | None]]) -> str | None:
     return scopes[-1][1] if scopes else None
 
 
-def _sphinx_name(qualname: str, classname: str | None) -> tuple[str, str]:
+def _sphinx_name(qualname: str, classname: str | None) -> tuple[str, str | None]:
     """The full name Sphinx gives ``qualname`` inside class ``classname``, and
-    the class context it sets for the directive's own content.
+    the class context it sets for the directive's own content: None for a
+    name written without a dot, "" for one whose prefix is the class itself.
 
     As in Sphinx's ``PyObject.handle_signature``: a prefix that already starts
     with the class is complete (``C.meth`` inside ``C``); any other dotted
     name is put under the class (``D.meth`` inside ``C`` is ``C.D.meth``).
     """
-    prefix, _, _ = qualname.rpartition(".")
+    prefix = qualname.rpartition(".")[0] if "." in qualname else None
     if not classname:
         return qualname, prefix
     if prefix and (prefix == classname or prefix.startswith(classname + ".")):
@@ -541,19 +542,18 @@ def parse_rst_fragment(
             # `:module:` names this object's module; empty means its name is complete.
             override = sig_module = options["module"] if options["module"] not in ("", "None") else ""
         first = len(found)
-        # Sphinx nests the content under the directive's last name: under the
-        # name itself for a class, under its prefix (`IMAP4` of `IMAP4.idle`)
-        # for anything else.
-        class_name: str | None = None
-        content_class: str | None = None
+        # The names of the directive's signatures, each once, as Sphinx keeps them.
+        names: list[tuple[str, str | None]] = []
         for lineno, sig in _directive_arguments(lines, idx, arg, indent):
             split = _split_signature(sig)
             if split is None:
                 continue
-            class_name, content_class = _sphinx_name(split[0], _class_context(scopes))
+            named = _sphinx_name(split[0], _class_context(scopes))
+            if named not in names:
+                names.append(named)
             if checked:
                 found.append(
-                    DocSignature(path, lineno + line_offset, name, sig_module, class_name, split[1], ignored)
+                    DocSignature(path, lineno + line_offset, name, sig_module, named[0], split[1], ignored)
                 )
         if checked:
             fields = _directive_fields(lines, idx, indent)
@@ -562,6 +562,10 @@ def parse_rst_fragment(
                 overloads = tuple(s.params for s in found[first:])
                 found[first] = replace(found[first], fields=fields, overloads=overloads)
 
+        # Sphinx nests the content under the last of those names: under the
+        # name itself for a class, under its prefix (`IMAP4` of `IMAP4.idle`)
+        # for anything else.
+        class_name, content_class = names[-1] if names else (None, None)
         inherited = scopes[-1][2] if scopes else None
         if name in CLASS_DIRECTIVES and class_name:
             scopes.append((indent, class_name, override if override is not None else inherited))
