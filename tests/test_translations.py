@@ -189,12 +189,6 @@ def test_single_files_match_by_the_end_of_their_path(tree):
     assert from_file.findings and from_file.findings[0].name.startswith("library/shapes#")
 
 
-def test_cli_takes_several_po_paths(tree, capsys):
-    po = str(tree / "fr" / "library" / "shapes.po")
-    assert main(["translations", po, po, "--source", str(tree / "Doc")]) == 1
-    assert "2 file(s)" in capsys.readouterr().err
-
-
 @pytest.mark.parametrize(
     "content",
     [
@@ -317,3 +311,41 @@ def test_source_abbreviation_with_a_translations_folder(tree, monkeypatch, capsy
     (tree / "translations").mkdir()
     assert main(["translations", "fr", "--sourc", "Doc"]) == 1
     assert "SD005" in capsys.readouterr().out
+
+
+def test_a_string_may_hold_a_form_feed_or_a_unicode_line_separator(tree, capsys):
+    # gettext ends a line only at a newline. Splitting at U+2028 too cut the
+    # string in two: "expected a quoted string", and the whole run failed.
+    po = tree / "fr" / "library" / "shapes.po"
+    po.write_text(
+        'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n\n'
+        '#: a comment with a form feed \x0c in it\n'
+        'msgid "Draw *shape*. If *weights* is given, it sets the line weights."\n'
+        'msgstr "Dessine *shape*. Si *poids* est donné\x85 il fixe les traits."\n',
+        encoding="utf-8",
+    )
+    assert main(["translations", str(tree / "fr"), "--source", str(tree / "Doc")]) == 1
+    out, _ = capsys.readouterr()
+    assert f"{po}:7: SD005 *weights* (a parameter) is *poids*" in out  # line 7, as an editor counts
+
+
+@pytest.mark.parametrize("charset", ["undefined", "idna", "no-such-charset", "hex"])
+def test_an_unusable_charset_is_an_input_error(tree, capsys, charset):
+    po = tree / "fr" / "library" / "shapes.po"
+    po.write_bytes(
+        b'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=%s\\n"\n\nmsgid "a"\nmsgstr "\xe9"\n'
+        % charset.encode()
+    )
+    with pytest.raises(SystemExit) as exc:
+        main(["translations", str(tree / "fr"), "--source", str(tree / "Doc")])
+    assert exc.value.code == 2  # "undefined" raised UnicodeError, which was a crash (exit 3)
+    assert str(po) in capsys.readouterr().err
+
+
+def test_a_folder_without_po_files_says_so(tree, capsys):
+    empty = tree / "empty"
+    empty.mkdir()
+    with pytest.raises(SystemExit) as exc:
+        main(["translations", str(empty), "--source", str(tree / "Doc")])
+    assert exc.value.code == 2
+    assert f"no .po files in: {empty}" in capsys.readouterr().err

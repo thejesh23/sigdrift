@@ -187,3 +187,44 @@ def test_entries_of_files_not_in_the_run_are_kept(project, capsys):
     assert main(["doc.rst", "--baseline", str(base), "--update-baseline"]) == 0
     assert main(["doc.rst", "other.rst", "--baseline", str(base)]) == 0
     assert len(json.loads(base.read_text())["findings"]) == 2
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        '{"name": 1, "param": "x", "code": "SD003"}',  # sorting it with the others raised TypeError
+        '{"name": "m.f", "param": null, "code": "SD003"}',
+        '{"name": "m.f", "param": "x", "code": 3}',
+        '["m.f", "x", "SD003"]',
+        '"m.f"',
+    ],
+)
+def test_entries_must_be_strings(tmp_path, monkeypatch, capsys, entry):
+    monkeypatch.chdir(tmp_path)
+    doc = tmp_path / "doc.rst"
+    doc.write_text(".. module:: sample_pkg\n\n.. function:: loads(data)\n")
+    path = tmp_path / "b.json"
+    path.write_text('{"version": 1, "findings": [%s, {"name": "m.g", "param": "y", "code": "SD001"}]}' % entry)
+    with pytest.raises(BaselineError, match="malformed entry"):
+        load_baseline(path)
+    for extra in ([], ["--update-baseline"]):
+        with pytest.raises(SystemExit) as exc:
+            main([str(doc), "--baseline", str(path), *extra])
+        assert exc.value.code == 2  # an input error, not a crash (exit 3)
+        assert "malformed entry" in capsys.readouterr().err
+
+
+def test_update_baseline_fills_an_empty_file(tmp_path, monkeypatch, capsys):
+    # `touch baseline.json`, then --update-baseline: the error was JSON's
+    # "Expecting value: line 1 column 1".
+    monkeypatch.chdir(tmp_path)
+    doc = tmp_path / "doc.rst"
+    doc.write_text(".. module:: sample_pkg\n\n.. function:: loads(data)\n")
+    path = tmp_path / "b.json"
+    path.touch()
+    assert main([str(doc), "--baseline", str(path), "--update-baseline"]) == 0
+    assert load_baseline(path) == {("sample_pkg.loads", "data", "SD001")}
+    # Read as a baseline, an empty file is still an error, and says why.
+    path.write_text("")
+    with pytest.raises(BaselineError, match="not a sigdrift baseline"):
+        load_baseline(path)
