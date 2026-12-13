@@ -45,10 +45,11 @@ def _current(env) -> object:
     current = getattr(env, "current_document", None)
     return current if current is not None else env.temp_data
 
-# A `sigdrift: ignore [params]` comment in RST (`..`), MyST (`%`) or HTML.
-_IGNORE = re.compile(
-    r"^\s*(?:\.\.|%|<!--)\s*sigdrift:\s*ignore\b(?P<params>.*?)\s*(?:-->)?\s*$"
-)
+# A `sigdrift: ignore [params]` comment in RST (`..`), MyST (`%`) or HTML;
+# ignored_names() drops a closing "-->" along with any reason after "--".
+_IGNORE = re.compile(r"^\s*(?:\.\.|%|<!--)\s*sigdrift:\s*ignore\b(?P<params>.*)$")
+# docutils turns these into spaces before it splits a file into lines.
+_VERTICAL_SPACE = re.compile(r"[\v\f]")
 
 
 class _SourceLines:
@@ -66,7 +67,9 @@ class _SourceLines:
         cached = self._cache.get(path)
         if cached is None or cached[0] != mtime:
             try:
-                lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
+                text = Path(path).read_text(encoding="utf-8-sig")
+                # Sphinx's line numbers count lines as docutils splits them.
+                lines = _VERTICAL_SPACE.sub(" ", text).splitlines()
             except (OSError, UnicodeDecodeError):
                 lines = []
             self._cache[path] = cached = (mtime, lines)
