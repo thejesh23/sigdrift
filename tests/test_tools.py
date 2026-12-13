@@ -2,6 +2,7 @@
 must keep working: a short run of each, and the fuzzer's verdicts."""
 
 import importlib.util
+import os
 import re
 import signal
 import subprocess
@@ -67,6 +68,23 @@ def test_generated_pages_nest_directives_under_dotted_names(tmp_path):
                     found += 1
                     break
     assert found >= 3
+
+
+def test_the_comparison_with_sphinx_leaves_nothing_behind(tmp_path):
+    # A build of 5,000 pages writes more than a gigabyte. The tool used to
+    # leave it in the temporary folder, and a day of comparisons filled a disk.
+    pytest.importorskip("myst_parser")
+    pages, scratch = tmp_path / "pages", tmp_path / "scratch"
+    scratch.mkdir()
+    assert run("generate_pages.py", pages, "--rst", "6", "--md", "4", "--seed", "2", cwd=tmp_path).returncode == 0
+    env = {**os.environ, "TMPDIR": str(scratch), "TEMP": str(scratch), "TMP": str(scratch)}
+    result = subprocess.run(
+        [sys.executable, str(TOOLS / "compare_readers.py"), str(pages)], cwd=tmp_path, env=env,
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "signatures from Sphinx" in result.stdout
+    assert list(scratch.iterdir()) == []
 
 
 def test_a_short_fuzz_run_finds_nothing(tmp_path):
