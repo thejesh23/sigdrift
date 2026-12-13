@@ -1,7 +1,7 @@
 {
- "date": "2026-12-12",
- "cpython": "9aa3da503a7fda4114623afae255ea7776d06211",
- "sigdrift": "18a5960ac4a6248e6cb58c649100e2ddff9f744b",
+ "date": "2026-12-13",
+ "cpython": "d8aadfefd653abfb92c286307080b7502546489e",
+ "sigdrift": "e8108baba4a64b9d349a30a799de764f53d71fbf",
  "findings": [
   {
    "path": "Doc/builtins/exceptions.rst",
@@ -104,7 +104,7 @@
   },
   {
    "path": "Doc/builtins/stdtypes.rst",
-   "line": 5065,
+   "line": 5106,
    "code": "SD002",
    "name": "memoryview.__eq__",
    "param": "exporter",
@@ -5729,7 +5729,7 @@
   },
   {
    "path": "Doc/library/pickletools.rst",
-   "line": 115,
+   "line": 129,
    "code": "SD001",
    "name": "pickletools.optimize",
    "param": "picklestring",
@@ -8168,7 +8168,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1039,
+   "line": 1044,
    "code": "SD002",
    "name": "xml.etree.ElementTree.Element.set",
    "param": "key",
@@ -8177,7 +8177,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1039,
+   "line": 1044,
    "code": "SD002",
    "name": "xml.etree.ElementTree.Element.set",
    "param": "value",
@@ -8186,7 +8186,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1046,
+   "line": 1051,
    "code": "SD002",
    "name": "xml.etree.ElementTree.Element.append",
    "param": "subelement",
@@ -8195,7 +8195,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1053,
+   "line": 1058,
    "code": "SD002",
    "name": "xml.etree.ElementTree.Element.extend",
    "param": "subelements",
@@ -8204,7 +8204,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1061,
+   "line": 1066,
    "code": "SD001",
    "name": "xml.etree.ElementTree.Element.find",
    "param": "match",
@@ -8213,7 +8213,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1070,
+   "line": 1075,
    "code": "SD001",
    "name": "xml.etree.ElementTree.Element.findall",
    "param": "match",
@@ -8222,7 +8222,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1079,
+   "line": 1084,
    "code": "SD001",
    "name": "xml.etree.ElementTree.Element.findtext",
    "param": "match",
@@ -8231,7 +8231,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1090,
+   "line": 1095,
    "code": "SD002",
    "name": "xml.etree.ElementTree.Element.insert",
    "param": "index",
@@ -8240,7 +8240,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1090,
+   "line": 1095,
    "code": "SD002",
    "name": "xml.etree.ElementTree.Element.insert",
    "param": "subelement",
@@ -8249,7 +8249,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1107,
+   "line": 1112,
    "code": "SD001",
    "name": "xml.etree.ElementTree.Element.iterfind",
    "param": "match",
@@ -8258,7 +8258,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1126,
+   "line": 1131,
    "code": "SD002",
    "name": "xml.etree.ElementTree.Element.makeelement",
    "param": "tag",
@@ -8267,7 +8267,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1126,
+   "line": 1131,
    "code": "SD002",
    "name": "xml.etree.ElementTree.Element.makeelement",
    "param": "attrib",
@@ -8276,7 +8276,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1132,
+   "line": 1137,
    "code": "SD002",
    "name": "xml.etree.ElementTree.Element.remove",
    "param": "subelement",
@@ -8285,7 +8285,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1213,
+   "line": 1218,
    "code": "SD001",
    "name": "xml.etree.ElementTree.ElementTree.find",
    "param": "match",
@@ -8294,7 +8294,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1218,
+   "line": 1223,
    "code": "SD001",
    "name": "xml.etree.ElementTree.ElementTree.findall",
    "param": "match",
@@ -8303,7 +8303,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1223,
+   "line": 1228,
    "code": "SD001",
    "name": "xml.etree.ElementTree.ElementTree.findtext",
    "param": "match",
@@ -8312,7 +8312,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1240,
+   "line": 1245,
    "code": "SD001",
    "name": "xml.etree.ElementTree.ElementTree.iterfind",
    "param": "match",
@@ -8321,7 +8321,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1255,
+   "line": 1260,
    "code": "SD001",
    "name": "xml.etree.ElementTree.ElementTree.write",
    "param": "file",
@@ -8330,7 +8330,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1375,
+   "line": 1380,
    "code": "SD002",
    "name": "xml.etree.ElementTree.TreeBuilder.data",
    "param": "data",
@@ -8339,7 +8339,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1380,
+   "line": 1385,
    "code": "SD002",
    "name": "xml.etree.ElementTree.TreeBuilder.end",
    "param": "tag",
@@ -8348,7 +8348,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1386,
+   "line": 1391,
    "code": "SD002",
    "name": "xml.etree.ElementTree.TreeBuilder.start",
    "param": "tag",
@@ -8357,7 +8357,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1386,
+   "line": 1391,
    "code": "SD002",
    "name": "xml.etree.ElementTree.TreeBuilder.start",
    "param": "attrs",
@@ -8366,7 +8366,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1392,
+   "line": 1397,
    "code": "SD002",
    "name": "xml.etree.ElementTree.TreeBuilder.comment",
    "param": "text",
@@ -8375,7 +8375,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1400,
+   "line": 1405,
    "code": "SD002",
    "name": "xml.etree.ElementTree.TreeBuilder.pi",
    "param": "target",
@@ -8384,7 +8384,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1400,
+   "line": 1405,
    "code": "SD002",
    "name": "xml.etree.ElementTree.TreeBuilder.pi",
    "param": "text",
@@ -8393,7 +8393,7 @@
   },
   {
    "path": "Doc/library/xml.etree.elementtree.rst",
-   "line": 1478,
+   "line": 1483,
    "code": "SD002",
    "name": "xml.etree.ElementTree.XMLParser.feed",
    "param": "data",
@@ -8680,7 +8680,7 @@
    "suggestion": null
   }
  ],
- "checked": 3941,
+ "checked": 3942,
  "unresolved": 279,
  "no_signature": 240,
  "new": 0,
