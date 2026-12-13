@@ -11,8 +11,9 @@ the same order, each a port of the function of the same name in
 markdown-it-py 4.3 and mdit-py-plugins 0.7 (which MyST 5 uses), with MyST's
 own rules among them and its ``colon_fence``, ``deflist`` and ``fieldlist``
 extensions switched on. Where the original builds tokens this only moves on,
-and it keeps what sigdrift reads: the fences, and the field lists at the top
-of the page.
+and it keeps what sigdrift reads: the fences, and what decides whose a field
+is and whether MyST shows a footnote (the field lists and the headings at
+the top of the page, the footnote definitions and the targets).
 
 The names of the state and of its fields follow the original (``bMarks`` is
 ``b_marks``), so that the two can be read side by side.
