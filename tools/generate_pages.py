@@ -259,7 +259,7 @@ class Gen:
         rng = self.rng
         kinds = ["function"] * 6 + ["class"] * 3 + ["exception", "py:function", "py:class", "method", "staticmethod"]
         if in_class:
-            kinds = ["method"] * 6 + ["classmethod", "staticmethod", "py:method", "function", "class"]
+            kinds = ["method"] * 6 + ["classmethod", "staticmethod", "py:method", "function", "class", "attribute"]
         kind = rng.choice(kinds)
         base = self.name("C" if kind.removeprefix("py:") in ("class", "exception") else "f")
         if rng.random() < 0.1:
@@ -348,10 +348,11 @@ class Gen:
         if choice == "evalrst":
             fence = rng.choice(["```", "````", "~~~"])
             inner = Gen(self.rng, self.tag + "r", self.quirks)
-            inner.n, inner.in_py = self.n + 1000, self.in_py
+            inner.n, inner.in_py = self.n, self.in_py
             body = []
             for _ in range(rng.randint(1, 2)):
                 body += inner.block("", 1)
+            self.n = inner.n  # two blocks with the same target name stop docutils
             return [f"{fence}{{eval-rst}}", *body, fence, ""]
         if choice == "indented":
             return ["Paragraph.", "", f"    ```{{function}} fake_{self.name('ind')}(a)", "    ```", ""]

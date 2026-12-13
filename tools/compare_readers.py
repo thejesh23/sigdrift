@@ -1,6 +1,6 @@
 """Compare the extension's reader (what Sphinx parsed) with the command line's.
 
-    python tools/compare_readers.py DOCS_DIR [--bare]
+    python tools/compare_readers.py DOCS_DIR [--bare] [--strict]
 
 Builds the docs with Sphinx's "dummy" builder (reading only, nothing
 written) and, for every document, collects the signatures both ways:
@@ -16,6 +16,11 @@ the command line found is usually text Sphinx doesn't treat as a signature.
 so the project's docs dependencies needn't be installed. Directives from
 missing extensions (autodoc's ``automodule``, project-specific ones) then
 don't run, which shows up as differences that a real build wouldn't have.
+
+``--strict`` exits with status 1 if there is any difference. On a real
+project some are expected and explained; on pages written by
+generate_pages.py there should be none, which is what the nightly check
+tests (.github/workflows/nightly-checks.yml).
 
 Run it with a Python that has Sphinx (and myst-parser for .md pages).
 Set SIGDRIFT_SRC=/path/to/sigdrift/src to test an unreleased checkout.
@@ -67,6 +72,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("docs", type=Path)
     ap.add_argument("--bare", action="store_true", help="minimal conf.py instead of the project's")
+    ap.add_argument("--strict", action="store_true", help="exit with status 1 if there is any difference")
     args = ap.parse_args()
 
     root = args.docs.resolve()
@@ -107,6 +113,8 @@ def main() -> None:
         for path, directive, module, qualname, params, fields, ignored in group:
             name = f"{module}.{qualname}" if module else qualname
             print(f"{label} {path} {directive} {name}({params if params is not None else ''})")
+    if args.strict and (only_sphinx or only_source):
+        sys.exit(1)
 
 
 if __name__ == "__main__":
