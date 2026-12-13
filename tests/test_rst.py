@@ -582,7 +582,7 @@ def test_only_line_endings_count_as_lines():
     assert source_lines("") == [] and source_lines("\n") == [""]
     # A form feed, a Unicode line separator and a NEL are not line endings:
     # the directive is on line 7, as an editor and GitHub count it.
-    text = "Title\n=====\n\n\x0c\nA separator here and a NEL\x85there.\n\n.. function:: f(a)\n"
+    text = "Title\n=====\n\n\x0c\nA separator\u2028here and a NEL\x85there.\n\n.. function:: f(a)\n"
     (sig,) = parse_rst(Path("x.rst"), text)
     assert (sig.line, sig.qualname) == (7, "f")
 

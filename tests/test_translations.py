@@ -321,7 +321,7 @@ def test_a_string_may_hold_a_form_feed_or_a_unicode_line_separator(tree, capsys)
         'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n\n'
         '#: a comment with a form feed \x0c in it\n'
         'msgid "Draw *shape*. If *weights* is given, it sets the line weights."\n'
-        'msgstr "Dessine *shape*. Si *poids* est donné\x85 il fixe les traits."\n',
+        'msgstr "Dessine *shape*.\u2028Si *poids* est donné\x85 il fixe les traits."\n',
         encoding="utf-8",
     )
     assert main(["translations", str(tree / "fr"), "--source", str(tree / "Doc")]) == 1

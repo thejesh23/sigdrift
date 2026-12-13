@@ -411,7 +411,7 @@ def test_fields_in_an_eval_rst_block_belong_to_the_directive_around_it():
 
 
 def test_only_line_endings_count_as_lines():
-    text = "# Title\n\x0c\nA separator here.\n\n```{function} f(a)\n```\n"
+    text = "# Title\n\x0c\nA separator\u2028here.\n\n```{function} f(a)\n```\n"
     (sig,) = parse_myst(Path("x.md"), text)
     assert sig.line == 5
 
