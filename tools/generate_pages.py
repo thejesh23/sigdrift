@@ -1,6 +1,6 @@
 """Generate docs pages that put Python directives in every kind of place.
 
-    python tools/generate_pages.py OUT_DIR [--rst 3000] [--md 2000] [--seed 1]
+    python tools/generate_pages.py OUT_DIR [--rst 3000] [--md 2000] [--seed 1] [--no-type]
     python tools/compare_readers.py OUT_DIR
 
 Each page nests ``.. function::``, ``.. class::`` and the other directives in
@@ -9,14 +9,14 @@ doctest blocks and (in MyST) fences of every kind, next to example text that
 only looks like a directive. Building the pages with Sphinx and comparing what
 it read with what sigdrift's parsers read (``compare_readers.py``) shows every
 construct the command line reads differently from Sphinx: the pages are valid,
-so the two should agree on all of them.
+so the two should agree on all of them, and every difference is a parser bug.
 
-``--quirks`` also writes the two constructs where Sphinx's own naming is
-surprising and the parsers deliberately differ (docs/validation.md,
-"Generated pages"); without it, every difference is a parser bug. One of the
-two is a dotted name's prefix, which Sphinx drops once a directive nested
-under it ends: without ``--quirks`` a directive with a dotted name gets one
-nested Python directive at most, the last thing in it.
+Two things are never written, because the parsers don't read them
+(docs/validation.md, "Generated pages"): a directive in a cell of a grid
+table, and a MyST fence in a block quote.
+
+``--no-type`` leaves out ``.. type::``, which Sphinx has only since 7.4: to
+an older one it is an unknown directive, and nothing in it is read.
 
 The same seed always writes the same pages.
 """
@@ -24,6 +24,8 @@ The same seed always writes the same pages.
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import random
 from pathlib import Path
 
@@ -49,27 +51,18 @@ CONTENT = ["note", "warning", "versionadded:: 1.2", "versionchanged:: 2.0", "dep
            "js:function:: f(a)", "rst:directive:: foo"]
 # Top level only (docutils refuses them inside body elements).
 TOP_ONLY = ["topic:: A topic", "sidebar:: Side"]
-# Directives whose content is literal text. (A `csv-table` is the exception:
-# docutils parses each cell. The comma in the example signature written into
-# it splits that across two cells, so Sphinx finds no signature there; a
-# directive the parsers would have to read is never written into one.)
+# Directives whose content is literal text.
 LITERAL = ["productionlist", "math", "raw:: html", "parsed-literal", "code-block:: python", "code:: python",
-           "sourcecode:: python", "line-block", "csv-table:: T"]
+           "sourcecode:: python", "line-block"]
 
 
 class Gen:
     """One page's worth of blocks; ``tag`` keeps its names unique."""
 
-    def __init__(self, rng: random.Random, tag: str, quirks: bool = False):
-        self.rng, self.tag, self.n, self.quirks = rng, tag, 0, quirks
-        #: How many Python directives the block being written is inside.
-        self.in_py = 0
-        #: Above zero while writing what comes before the one Python directive
-        #: nested under a dotted name: no block may hold a Python directive.
-        self.no_py = 0
-        #: The fence character of the MyST directive being filled, if no
-        #: block in it may close it early (see md_directive).
-        self.keep_open: str | None = None
+    def __init__(self, rng: random.Random, tag: str, types: bool = True):
+        self.rng, self.tag, self.n = rng, tag, 0
+        #: Whether to write `.. type::` directives (new in Sphinx 7.4).
+        self.types = types
 
     def name(self, kind: str = "f") -> str:
         self.n += 1
@@ -101,10 +94,8 @@ class Gen:
             return self.sig(name) if self.rng.random() < 0.6 else name
         return name
 
-    def py_directive(self, ind: str, depth: int, in_class: bool = False, cls: str | None = None,
-                     chain: bool = False) -> list[str]:
-        """A Python directive. ``cls`` is the class it is written in, and
-        ``chain`` says it is the one directive nested under a dotted name."""
+    def py_directive(self, ind: str, depth: int, in_class: bool = False, cls: str | None = None) -> list[str]:
+        """A Python directive; ``cls`` is the class it is written in."""
         rng = self.rng
         kinds = ["function"] * 6 + ["class"] * 3 + ["exception", "method", "classmethod", "staticmethod",
                                                     "py:function", "py:class", "py:method", "data", "attribute",
@@ -113,6 +104,8 @@ class Gen:
             kinds = ["method"] * 6 + ["classmethod", "staticmethod", "py:method", "function", "class", "attribute",
                                       "attribute", "property", "decoratormethod", "data", "py:attribute"]
         kind = rng.choice(kinds)
+        if kind == "type" and not self.types:
+            kind = "data"
         bare = kind.removeprefix("py:")
         is_class = bare in ("class", "exception")
         other = bare in OTHER
@@ -162,48 +155,76 @@ class Gen:
                 if rng.random() < 0.5:
                     lines.append(f"{body_ind}:returns: something")
                     lines.append(f"{body_ind}:rtype: int")
-            # Sphinx drops a dotted name's prefix once a directive nested in
-            # a method, a function or an attribute ends (more than one is
-            # only written with --quirks). So under a dotted name comes one
-            # Python directive at most, as the last thing there, and the same
-            # holds for every directive on the way down to it. A class starts
-            # afresh: Sphinx puts its own name back after each directive in it.
-            one = not is_class and not self.quirks and (chain or any("." in name for name in names))
-            if depth > 0 and rng.random() < (0.7 if is_class else 0.5 if one else 0.25):
+            # Under a dotted name too: Sphinx drops its prefix once a
+            # directive nested there ends, and puts a class's name back
+            # after each directive in the class. The parsers do the same.
+            dotted = any("." in name for name in names)
+            if depth > 0 and rng.random() < (0.7 if is_class else 0.5 if dotted else 0.25):
                 lines.append("")
-                self.in_py += 1
-                if one:
-                    self.no_py += 1
-                    for _ in range(rng.randint(0, 2)):
+                for _ in range(rng.randint(1, 3)):
+                    if is_class and rng.random() < 0.7:
+                        lines += self.py_directive(body_ind, depth - 1, in_class=True, cls=names[-1])
+                    else:
                         lines += self.block(body_ind, depth - 1)
-                        lines.append("")
-                    self.no_py -= 1
-                    lines += self.last_py(body_ind, depth - 1)
                     lines.append("")
-                else:
-                    for _ in range(rng.randint(1, 3)):
-                        if is_class and rng.random() < 0.7:
-                            lines += self.py_directive(body_ind, depth - 1, in_class=True, cls=names[-1])
-                        else:
-                            lines += self.block(body_ind, depth - 1)
-                        lines.append("")
-                self.in_py -= 1
         lines.append("")
         return lines
 
-    def last_py(self, ind: str, depth: int) -> list[str]:
-        """The one Python directive under a dotted name, alone or inside
-        something else that has content."""
-        wrap = self.rng.choice(["none"] * 5 + ["note", "bullet", "quote", "deflist"])
-        if wrap == "note":
-            return [f"{ind}.. note::", "", *self.py_directive(ind + "   ", depth, chain=True)]
-        if wrap == "bullet":
-            return [f"{ind}* Item text.", "", *self.py_directive(ind + "  ", depth, chain=True)]
-        if wrap == "quote":
-            return [f"{ind}Paragraph before a block quote.", "", *self.py_directive(ind + "    ", depth, chain=True)]
-        if wrap == "deflist":
-            return [f"{ind}term", f"{ind}   Definition text.", "", *self.py_directive(ind + "   ", depth, chain=True)]
-        return self.py_directive(ind, depth, chain=True)
+    def csv_table(self, ind: str, depth: int) -> list[str]:
+        """A ``csv-table`` with directives in its cells: docutils reads each
+        cell as a small page of its own."""
+        rng = self.rng
+        body_ind = ind + rng.choice(["   ", "   ", "    "])
+        fmt: dict = {"delimiter": ",", "quotechar": '"', "doublequote": True}
+        options = []
+        style = rng.random()
+        if style < 0.12:
+            fmt["delimiter"] = ";"
+            options.append(":delim: ;")
+        elif style < 0.2:
+            fmt["delimiter"] = "|"
+            options.append(rng.choice([":delim: U+007C", ":delim: 0x7c", ":delim: 124"]))  # by its code
+        elif style < 0.3:
+            fmt["quotechar"] = "'"
+            options.append(":quote: '")
+        elif style < 0.4:
+            fmt.update(doublequote=False, escapechar="\\")
+            options.append(":escape: \\")
+        rows = []
+        for _ in range(rng.randint(1, 3)):
+            row = []
+            for _ in range(rng.randint(1, 3)):
+                kind = rng.random()
+                if kind < 0.35:
+                    row.append(rng.choice(["Cell text.", "text", ""]))
+                elif kind < 0.75 or depth <= 0:  # a directive on one line
+                    row.append(f".. {rng.choice(['function', 'method', 'class', 'py:function'])}:: "
+                               f"{self.sig(self.dotted(self.name('f'), None, 0.15))}")
+                else:  # a whole directive, on several lines of a quoted cell
+                    row.append("\n".join(self.py_directive("", depth - 1)).rstrip("\n"))
+            rows.append(row)
+        if rng.random() < 0.25:
+            header = [rng.choice(["Name", f".. function:: {self.sig(self.name('f'))}"]), "Text"]
+            options.append(f":header: {self.csv_text([header], fmt)}")
+        if len(rows) > 1 and rng.random() < 0.2:
+            options.append(":header-rows: 1")
+        if rng.random() < 0.15:
+            options.append(":keepspace:")
+        title = rng.choice([" A table", " A table", ""])
+        lines = [f"{ind}.. csv-table::{title}", *(f"{body_ind}{option}" for option in options), ""]
+        lines += [f"{body_ind}{line}" if line else "" for line in self.csv_text(rows, fmt).split("\n")]
+        return [*lines, ""]
+
+    @staticmethod
+    def csv_text(rows: list[list[str]], fmt: dict) -> str:
+        """``rows`` as CSV, quoted where docutils' reader needs it."""
+        text = io.StringIO()
+        csv.writer(text, lineterminator="\n", **fmt).writerows(rows)
+        written = text.getvalue().rstrip("\n")
+        # What docutils will read must be what was written.
+        read = list(csv.reader(io.StringIO(written + "\n"), skipinitialspace=True, strict=True, **fmt))
+        assert read == rows, (rows, written)
+        return written
 
     def literal_fake(self, ind: str) -> list[str]:
         """Example text that looks like a directive: must never be read."""
@@ -214,19 +235,15 @@ class Gen:
         choice = rng.choices(
             ["py", "para", "literal", "module", "admon", "bullet", "enum", "deflist", "quote", "comment",
              "target", "footnote", "subst", "fieldlist", "lineblock", "listtable", "doctest", "transition",
-             "optionlist", "gridtable", "marker_dir", "quoted_literal", "empty_comment", "arg_dir"],
-            weights=[30, 10, 8, 6, 12, 8, 4, 4, 5, 5, 2, 2, 2, 2, 2, 3, 2, 1, 1, 1, 4, 1, 2, 3],
+             "optionlist", "gridtable", "marker_dir", "quoted_literal", "empty_comment", "arg_dir", "csvtable"],
+            weights=[30, 10, 8, 6, 12, 8, 4, 4, 5, 5, 2, 2, 2, 2, 2, 3, 2, 1, 1, 1, 4, 1, 2, 3, 4],
         )[0]
         if depth <= 0 and choice in ("admon", "bullet", "enum", "deflist", "quote", "listtable", "footnote"):
             choice = "py"
-        if self.no_py and choice in ("py", "marker_dir", "listtable"):
-            choice = "para"
-        if choice == "module" and self.in_py and not self.quirks:
-            # Sphinx undoes a module set inside a directive with a `:module:`
-            # option when that directive ends: only written with --quirks.
-            choice = "para"
         if choice == "py":
             return self.py_directive(ind, depth)
+        if choice == "csvtable":
+            return self.csv_table(ind, depth)
         if choice == "para":
             return [f"{ind}Some *text* with ``code`` and a :func:`ref`.", ""]
         if choice == "literal":
@@ -246,10 +263,6 @@ class Gen:
             literal = rng.random() < 0.15
             pool = LITERAL if literal else (CONTENT + TOP_ONLY * 3 if not ind else CONTENT)
             name = rng.choice(pool)
-            if self.no_py and name.startswith("csv-table"):
-                # Even a directive Sphinx cannot read ends a dotted name's
-                # prefix, and the one in a cell of this table is run.
-                name = "parsed-literal"
             body_ind = ind + rng.choice(["   ", "   ", "    "])
             lines = [f"{ind}.. {name}"] if "::" in name else [f"{ind}.. {name}::"]
             if literal:
@@ -336,8 +349,7 @@ class Gen:
         return "\n".join(lines) + "\n"
 
     # --------------------------------------------------------------- MyST
-    def md_directive(self, depth: int, length: int, in_class: bool = False, cls: str | None = None,
-                     chain: bool = False) -> list[str]:
+    def md_directive(self, depth: int, length: int, in_class: bool = False, cls: str | None = None) -> list[str]:
         rng = self.rng
         kinds = ["function"] * 6 + ["class"] * 3 + ["exception", "py:function", "py:class", "method", "staticmethod",
                                                     "data", "attribute", "decorator", "property", "py:data"]
@@ -352,74 +364,88 @@ class Gen:
         char = rng.choice(["`"] * 3 + [":"] * 2 + ["~"])
         fence = char * length
         lines = [f"{fence}{{{kind}}} {self.other_sig(bare, base) if other else self.sig(base)}"]
-        if rng.random() < 0.2:
-            opt = rng.choice(["module: " + rng.choice(MODULES), "no-index:", "no-index:" if other else "async:",
-                              "module:", "module: None"])
+        yaml_block = False
+        if rng.random() < 0.25:
+            module = rng.choice(MODULES)
+            # MyST reads the values as a restricted YAML: quotes around one
+            # and a comment after it are not part of it.
+            opt = rng.choice(["module: " + module, "no-index:", "no-index:" if other else "async:", "module:",
+                              "module: None", f'module: "{module}"', f"module: '{module}'",
+                              f"module: {module} # why"])
             if rng.random() < 0.3:
+                yaml_block = True
                 key, _, value = opt.partition(":")
                 lines += ["---", f"{key}: {value.strip() or 'true'}" if key != "module" or value.strip() else "module: ''", "---"]
             else:
-                lines.append(f":{opt}" if opt.endswith(":") else ":" + opt.replace(": ", ": ", 1))
+                lines.append(":" + opt)
+        if rng.random() < 0.1:
+            # Right under the fence or a `:key:` option, a line that starts
+            # with a colon is one more option (an unknown one), not a
+            # field. After a `---` block it is a field.
+            lines.append(f":param {rng.choice(['a', 'b', 'key'])}: {'a field' if yaml_block else 'an option'}")
         lines.append(f"Description of {base}.")
         if rng.random() < 0.35:
             lines.append("")
             for p in rng.sample(["a", "b", "key", "other"], rng.randint(1, 2)):
                 lines.append(f":param {p}: text")
-        # As in py_directive: one Python directive at most under a dotted name.
-        one = not is_class and not self.quirks and (chain or "." in base)
-        if depth > 0 and length > 3 and rng.random() < (0.7 if is_class else 0.5 if one else 0.2):
+        if depth > 0 and length > 3 and rng.random() < (0.7 if is_class else 0.5 if "." in base else 0.2):
             lines.append("")
-            self.in_py += 1
-            # Some blocks end with a fence four characters long, which also
-            # closes a directive of that length around them: what follows
-            # then lands outside it. Under a dotted name that would be a
-            # second Python directive, so there this directive stays open.
-            outer_keep_open, self.keep_open = self.keep_open, char if chain and length == 4 else None
-            if one:
-                self.no_py += 1
-                for _ in range(rng.randint(0, 1)):
+            for _ in range(rng.randint(1, 2)):
+                if is_class and rng.random() < 0.7:
+                    lines += self.md_directive(depth - 1, length - 1, in_class=True, cls=base)
+                else:
                     lines += self.md_block(depth - 1, length - 1)
-                self.no_py -= 1
-                lines += self.last_md(depth - 1, length - 1)
-            else:
-                for _ in range(rng.randint(1, 2)):
-                    if is_class and rng.random() < 0.7:
-                        lines += self.md_directive(depth - 1, length - 1, in_class=True, cls=base)
-                    else:
-                        lines += self.md_block(depth - 1, length - 1)
-            self.keep_open = outer_keep_open
-            self.in_py -= 1
         lines += [fence, ""]
         return lines
 
-    def last_md(self, depth: int, length: int) -> list[str]:
-        """The one Python directive under a dotted name: a fence, alone or in
-        an admonition, or an RST directive in an ``{eval-rst}`` block."""
-        wrap = self.rng.choice(["none"] * 4 + ["note", "evalrst", "evalrst"])
-        if wrap == "note" and length > 3:
-            fence = self.rng.choice(["`", ":"]) * length
-            return [f"{fence}{{note}}", "Text.", "", *self.md_directive(depth, length - 1, chain=True), fence, ""]
-        if wrap == "evalrst":
-            inner = Gen(self.rng, self.tag + "r", self.quirks)
-            inner.n, inner.in_py = self.n, self.in_py
-            body = inner.py_directive("", min(depth, 1), chain=True)
-            self.n = inner.n
-            return ["```{eval-rst}", *body, "```", ""]
-        return self.md_directive(depth, length, chain=True)
+    def md_csv_table(self, depth: int, length: int) -> list[str]:
+        """A ``{csv-table}`` with fences in its cells: MyST reads each cell
+        as a small page of its own."""
+        rng = self.rng
+        fence = rng.choice(["`", "`", ":", "~"]) * length
+        fmt: dict = {"delimiter": ",", "quotechar": '"', "doublequote": True}
+        options = []
+        if rng.random() < 0.2:
+            fmt["delimiter"] = ";"
+            options.append(rng.choice(['delim: ";"', "delim: ';'", "delim: ;"]))
+        rows = []
+        for _ in range(rng.randint(1, 3)):
+            row = []
+            for _ in range(rng.randint(1, 3)):
+                kind = rng.random()
+                if kind < 0.35:
+                    row.append(rng.choice(["Cell text.", "text", ".. function:: fake_" + self.name("cell") + "(a)"]))
+                elif kind < 0.75:  # a fence left open: the cell ends it
+                    row.append(f"```{{{rng.choice(['function', 'method', 'class'])}}} "
+                               f"{self.sig(self.dotted(self.name('f'), None, 0.15))}")
+                else:  # a whole directive, on several lines of a quoted cell
+                    row.append("\n".join(self.md_directive(0, 3)).rstrip("\n"))
+            rows.append(row)
+        if rng.random() < 0.25:
+            header = self.csv_text([[rng.choice(["Name", "```{function} " + self.sig(self.name("f"))]), "Text"]], fmt)
+            # The CSV text is one YAML value: in single quotes, with its own doubled.
+            options.append("header: '" + header.replace("'", "''") + "'")
+        lines = [f"{fence}{{csv-table}}{rng.choice([' A table', ''])}"]
+        if options and rng.random() < 0.3:
+            lines += ["---", *options, "---"]
+        else:
+            lines += [":" + option for option in options]
+            if options or rng.random() < 0.5:
+                lines.append("")  # a row that starts with a colon would be an option
+        lines += self.csv_text(rows, fmt).split("\n")
+        return [*lines, fence, ""]
 
     def md_block(self, depth: int, length: int) -> list[str]:
         rng = self.rng
         choice = rng.choices(
             ["py", "para", "code", "module", "admon", "evalrst", "indented", "list", "comment", "target",
-             "html", "quote", "div", "marker_fence", "inline_ticks", "unclosed", "literal_dir"],
-            weights=[30, 10, 8, 6, 8, 8, 3, 5, 3, 2, 2, 2, 4, 4, 3, 3, 3],
+             "html", "quote", "div", "marker_fence", "inline_ticks", "unclosed", "literal_dir", "csvtable"],
+            weights=[30, 10, 8, 6, 8, 8, 3, 5, 3, 2, 2, 2, 4, 4, 3, 3, 3, 4],
         )[0]
         if (depth <= 0 or length <= 3) and choice == "admon":
             choice = "py"
-        if self.no_py and choice in ("py", "div", "marker_fence", "inline_ticks", "unclosed", "literal_dir", "list"):
-            choice = "para"
-        if (self.keep_open == "`" and choice in ("unclosed", "literal_dir")) or (self.keep_open == ":" and choice == "div"):
-            choice = "para"
+        if choice == "csvtable":
+            return self.md_csv_table(depth, max(length, 3))
         if choice == "div":  # a colon fence with no directive: a container, its content is rendered
             fence = ":" * max(length, 4)
             return [fence + rng.choice(["", "box", " box"]), *self.md_directive(0, 3), fence, ""]
@@ -441,8 +467,6 @@ class Gen:
             name = rng.choice(["parsed-literal", "code-block} python", "math", "line-block"])
             head = f"{outer}{{{name}" if "}" in name else f"{outer}{{{name}}}"
             return [head, f"```{{function}} fake_{self.name('pl')}(a)", "```", outer, "", *self.md_directive(0, 3)]
-        if choice == "module" and self.in_py and not self.quirks:
-            choice = "para"
         if choice == "py":
             return self.md_directive(depth, max(length, 3))
         if choice == "para":
@@ -465,10 +489,8 @@ class Gen:
             return [*lines, fence, ""]
         if choice == "evalrst":
             fence = rng.choice(["```", "````", "~~~"])
-            if self.keep_open == "`":
-                fence = "```"
-            inner = Gen(self.rng, self.tag + "r", self.quirks)
-            inner.n, inner.in_py, inner.no_py = self.n, self.in_py, self.no_py
+            inner = Gen(self.rng, self.tag + "r", self.types)
+            inner.n = self.n
             body = []
             for _ in range(rng.randint(1, 2)):
                 body += inner.block("", 1)
@@ -516,7 +538,7 @@ def main() -> None:
     ap.add_argument("--rst", type=int, default=3000, help="RST pages to write (default 3000)")
     ap.add_argument("--md", type=int, default=2000, help="MyST pages to write (default 2000)")
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--quirks", action="store_true", help="also write the constructs Sphinx names surprisingly")
+    ap.add_argument("--no-type", action="store_true", help="leave out `.. type::`, new in Sphinx 7.4")
     args = ap.parse_args()
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -524,11 +546,11 @@ def main() -> None:
     names = []
     for i in range(args.rst):
         tag = f"r{args.seed}x{i}"
-        (args.out / f"{tag}.rst").write_text(Gen(rng, tag, args.quirks).rst_page(), encoding="utf-8")
+        (args.out / f"{tag}.rst").write_text(Gen(rng, tag, not args.no_type).rst_page(), encoding="utf-8")
         names.append(tag)
     for i in range(args.md):
         tag = f"m{args.seed}x{i}"
-        (args.out / f"{tag}.md").write_text(Gen(rng, tag, args.quirks).md_page(), encoding="utf-8")
+        (args.out / f"{tag}.md").write_text(Gen(rng, tag, not args.no_type).md_page(), encoding="utf-8")
         names.append(tag)
     toctree = "".join(f"   {name}\n" for name in names)
     (args.out / "index.rst").write_text(f"Index\n=====\n\n.. toctree::\n\n{toctree}", encoding="utf-8")

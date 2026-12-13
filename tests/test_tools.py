@@ -70,6 +70,20 @@ def test_generated_pages_nest_directives_under_dotted_names(tmp_path):
     assert found >= 3
 
 
+def test_generated_pages_put_directives_in_csv_tables(tmp_path):
+    assert run("generate_pages.py", tmp_path, "--rst", "200", "--md", "200", "--seed", "4", cwd=tmp_path).returncode == 0
+    in_rst = re.compile(r'^ +"?\.\. (?:py:)?(?:function|method|class)::')
+    in_md = re.compile(r'^"?```\{(?:function|method|class)\}')
+    found = {"rst": 0, "md": 0}
+    for page in sorted(tmp_path.glob("[rm]*.*")):
+        lines = page.read_text(encoding="utf-8").splitlines()
+        kind, cell = ("rst", in_rst) if page.suffix == ".rst" else ("md", in_md)
+        for i, line in enumerate(lines):
+            if "csv-table" in line and any(cell.match(below) for below in lines[i + 1 : i + 8]):
+                found[kind] += 1
+    assert found["rst"] >= 3 and found["md"] >= 3, found
+
+
 def test_the_comparison_with_sphinx_leaves_nothing_behind(tmp_path):
     # A build of 5,000 pages writes more than a gigabyte. The tool used to
     # leave it in the temporary folder, and a day of comparisons filled a disk.
