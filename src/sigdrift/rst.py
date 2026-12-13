@@ -31,7 +31,8 @@ CALLABLE_DIRECTIVES = frozenset(
 # Directives that open a scope for nested methods.
 CLASS_DIRECTIVES = frozenset({"class", "exception"})
 # The Python domain's other object directives. They document nothing to
-# call, but their `:module:` option applies to what is nested in them.
+# call, but a dotted name or a `:module:` option on one applies to what is
+# nested in it, as on a function.
 OTHER_OBJECT_DIRECTIVES = frozenset({"attribute", "data", "property", "type", "decorator", "decoratormethod"})
 # autodoc directives that set the module or open a class scope for any
 # hand-written directives nested inside them.
@@ -522,21 +523,17 @@ def parse_rst_fragment(
                 owner, _, cls = target.rpartition(".")
                 scopes.append((indent, cls, owner or None))
             continue
-        if name not in CALLABLE_DIRECTIVES:
-            if name in OTHER_OBJECT_DIRECTIVES:
-                option = _directive_options(lines, idx).get("module")
-                if option is not None:
-                    # As for a callable below: it applies to the content, and
-                    # an empty one means names there have no module.
-                    scopes.append((indent, _class_context(scopes), option if option not in ("", "None") else ""))
+        if name not in CALLABLE_DIRECTIVES and name not in OTHER_OBJECT_DIRECTIVES:
             continue
 
-        class_name = None
         # A scope's module override: None inherits; "" means no module at all.
         sig_module = scopes[-1][2] if scopes and scopes[-1][2] is not None else module
         options = _directive_options(lines, idx)
-        if "decorator" in options:
-            continue  # shown as "@name": it describes a usage, like `.. decorator::`
+        # Only something to call is checked. An attribute, and a decorator
+        # (`.. decorator::`, or the `:decorator:` option of sphinxcontrib-trio:
+        # shown as "@name", a usage), are read only for what their name and
+        # options do to the directives nested in them.
+        checked = name in CALLABLE_DIRECTIVES and "decorator" not in options
         if name == "method" and "staticmethod" in options:
             name = "staticmethod"
         override = None
@@ -544,22 +541,26 @@ def parse_rst_fragment(
             # `:module:` names this object's module; empty means its name is complete.
             override = sig_module = options["module"] if options["module"] not in ("", "None") else ""
         first = len(found)
+        # Sphinx nests the content under the directive's last name: under the
+        # name itself for a class, under its prefix (`IMAP4` of `IMAP4.idle`)
+        # for anything else.
+        class_name: str | None = None
         content_class: str | None = None
         for lineno, sig in _directive_arguments(lines, idx, arg, indent):
             split = _split_signature(sig)
             if split is None:
                 continue
-            qualname, content_class = _sphinx_name(split[0], _class_context(scopes))
-            params = split[1]
-            class_name = qualname  # Sphinx nests content under the last name
-            found.append(
-                DocSignature(path, lineno + line_offset, name, sig_module, qualname, params, ignored)
-            )
-        fields = _directive_fields(lines, idx, indent)
-        if fields and len(found) > first:
-            fields = tuple(replace(f, line=f.line + line_offset) for f in fields)
-            overloads = tuple(s.params for s in found[first:])
-            found[first] = replace(found[first], fields=fields, overloads=overloads)
+            class_name, content_class = _sphinx_name(split[0], _class_context(scopes))
+            if checked:
+                found.append(
+                    DocSignature(path, lineno + line_offset, name, sig_module, class_name, split[1], ignored)
+                )
+        if checked:
+            fields = _directive_fields(lines, idx, indent)
+            if fields and len(found) > first:
+                fields = tuple(replace(f, line=f.line + line_offset) for f in fields)
+                overloads = tuple(s.params for s in found[first:])
+                found[first] = replace(found[first], fields=fields, overloads=overloads)
 
         inherited = scopes[-1][2] if scopes else None
         if name in CLASS_DIRECTIVES and class_name:

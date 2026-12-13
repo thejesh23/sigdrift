@@ -676,5 +676,85 @@ def test_module_option_of_an_attribute_applies_to_its_content():
     found = [(s.module, s.qualname) for s in parse_rst(Path("x.rst"), text)]
     assert found == [
         ("pkg", "Widget"), ("other", "Widget.paint"), ("", "Widget.bare"), ("pkg", "Widget.resize"),
-        ("third", "under_a_property"),
+        ("third", "Widget.under_a_property"),  # under the name's prefix too
     ]
+
+
+def test_dotted_name_of_an_attribute_applies_to_its_content():
+    # Sphinx puts what is nested in `.. attribute:: Widget.colour` under
+    # Widget, as it does in `.. method:: Widget.resize`. Checked against
+    # Sphinx 9.2 and 7.3 (`.. type::` is new in 7.4).
+    text = dedent(
+        """\
+        .. module:: pkg
+
+        .. attribute:: Widget.colour
+
+           .. method:: paint(shade)
+
+        .. class:: Gadget(size)
+
+           .. attribute:: Inner.colour
+
+              .. method:: tint(shade)
+
+           .. attribute:: Gadget.size
+
+              .. method:: grow(by)
+
+           .. method:: resize(w)
+
+        .. data:: Limits.MAX
+
+           .. note::
+
+              * .. function:: in_a_list_in_a_note(z)
+
+        .. decorator:: Registry.register(name)
+
+           .. function:: under_a_decorator(b)
+
+        .. type:: Alias.Name
+
+           .. function:: under_a_type(b)
+
+        .. data:: Outer.CONST
+
+           .. class:: Nested(b)
+
+              .. method:: run(c)
+
+        .. data:: X.LIMIT = 3
+
+           .. function:: under_a_name_that_is_not_one(b)
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == [
+        "Widget.paint",
+        "Gadget", "Inner.tint", "Gadget.grow", "Gadget.resize",
+        "Limits.in_a_list_in_a_note",
+        "Registry.under_a_decorator",
+        "Alias.under_a_type",
+        "Outer.Nested", "Outer.Nested.run",
+        "under_a_name_that_is_not_one",
+    ]
+
+
+def test_decorator_option_still_applies_to_its_content():
+    # Not checked itself, but with sphinxcontrib-trio its name and options
+    # apply to what is nested in it, as those of `.. decorator::` do.
+    text = dedent(
+        """\
+        .. module:: pkg
+
+        .. function:: Registry.deco(arg)
+           :decorator:
+           :module: other
+
+           .. function:: inner(b)
+
+        .. function:: after(x)
+        """
+    )
+    found = [(s.module, s.qualname) for s in parse_rst(Path("x.rst"), text)]
+    assert found == [("other", "Registry.inner"), ("pkg", "after")]

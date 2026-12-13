@@ -483,3 +483,87 @@ def test_module_option_of_an_attribute_applies_to_its_content():
     )
     found = [(s.module, s.qualname) for s in parse_myst(Path("x.md"), text)]
     assert found == [("pkg", "Widget"), ("other", "Widget.paint"), ("", "Widget.bare"), ("pkg", "Widget.resize")]
+
+
+def test_dotted_name_of_an_attribute_applies_to_its_content():
+    # As in RST: what is nested in `{attribute} Widget.colour` is put under
+    # Widget, an `{eval-rst}` block included. Checked against Sphinx.
+    text = dedent(
+        """\
+        ```{py:module} pkg
+        ```
+
+        `````{attribute} Widget.colour
+
+        ````{eval-rst}
+        .. method:: paint(shade)
+        ````
+        `````
+
+        ``````{class} Gadget(size)
+
+        `````{attribute} Inner.colour
+        :module: third
+
+        ````{note}
+        ```{method} tint(shade)
+        ```
+        ````
+        `````
+
+        ````{py:attribute} Gadget.size
+
+        ```{method} grow(by)
+        ```
+        ````
+
+        ```{method} resize(w)
+        ```
+        ``````
+
+        ````{decorator} Registry.register(name)
+
+        ```{function} under_a_decorator(b)
+        ```
+        ````
+        """
+    )
+    found = [(s.module, s.qualname) for s in parse_myst(Path("x.md"), text)]
+    assert found == [
+        ("pkg", "Widget.paint"),
+        ("pkg", "Gadget"), ("third", "Inner.tint"), ("pkg", "Gadget.grow"), ("pkg", "Gadget.resize"),
+        ("pkg", "Registry.under_a_decorator"),
+    ]
+
+
+def test_options_apply_to_the_content_of_a_directive_that_is_not_checked():
+    # A `:module:` option applies to what is nested in the directive even
+    # when its own signature cannot be read, or is a decorator's.
+    text = dedent(
+        """\
+        ```{module} pkg
+        ```
+
+        ````{function} 3bad(x)
+        :module: other
+
+        ```{function} under_an_unreadable_name(x)
+        ```
+        ````
+
+        ````{function} Registry.deco(arg)
+        :decorator:
+        :module: other
+
+        ```{function} under_a_decorator(b)
+        ```
+        ````
+
+        ```{function} after(x)
+        ```
+        """
+    )
+    found = [(s.module, s.qualname) for s in parse_myst(Path("x.md"), text)]
+    assert found == [
+        ("other", "under_an_unreadable_name"), ("other", "Registry.under_a_decorator"), ("pkg", "after"),
+    ]
