@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 (2026-12-12)
 
 Found by a second production-readiness pass over 1.0.0: objects that
 misbehave when looked at, closed pipes, odd files, and 5,000 generated pages

@@ -108,7 +108,7 @@ passes and only new drift fails.
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v1.0.0
+    rev: v1.0.1
     hooks:
       - id: sigdrift
         args: [docs/]
@@ -139,7 +139,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e .
-      - uses: thejesh23/sigdrift@v1.0.0
+      - uses: thejesh23/sigdrift@v1.0.1
         with:
           paths: docs/
 ```
@@ -157,7 +157,7 @@ parameter renamed in code fails even if no docs file changed.
   `python`) and `working-directory`. Leave `paths` and `baseline` empty when
   `[tool.sigdrift]` sets them. `command: translations` and `source` check
   translations instead ([Translations in GitHub Actions](#translations-in-github-actions)).
-- The action installs the sigdrift version of its tag (`@v1.0.0`).
+- The action installs the sigdrift version of its tag (`@v1.0.1`).
 - Platform-specific APIs are only checked where they exist: names missing on
   the runner are unresolved, not checked. Run the job on each platform you
   support to cover them.
@@ -367,7 +367,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - uses: thejesh23/sigdrift@v1.0.0
+      - uses: thejesh23/sigdrift@v1.0.1
         with:
           command: translations
           paths: .               # the .po files (the default)
@@ -471,15 +471,18 @@ these keep working as documented, and a change that breaks one waits for 2.0:
 - the baseline file format: a 1.x baseline keeps working in every later 1.x;
 - the GitHub Action's inputs, and the pre-commit hook's id.
 
-What a minor release (1.1, 1.2, …) may still change:
+What a later 1.x release may still change:
 
 - **Which findings appear.** Better parsing or matching can find drift an
-  earlier version missed, or stop reporting a false finding. Pin the version
-  (as the [pre-commit](#pre-commit) and [GitHub Actions](#github-actions)
-  setups do) to choose when that happens, and run `--update-baseline` to
-  accept new findings you won't fix yet.
-- **New options, settings, codes and JSON fields.** New finding codes start
-  off by default, so they never fail a check that passed before.
+  earlier version missed, or stop reporting a false finding. A patch release
+  (1.0.1) does this only to fix docs or code that were read wrong; a minor
+  release (1.1) may also check more. Pin the version (as the
+  [pre-commit](#pre-commit) and [GitHub Actions](#github-actions) setups do)
+  to choose when that happens, and run `--update-baseline` to accept new
+  findings you won't fix yet.
+- **New options, settings, codes and JSON fields**, in a minor release. New
+  finding codes start off by default, so they never fail a check that passed
+  before.
 - **Python versions.** Each release supports the Python versions that are not
   end-of-life; one is dropped only in a minor release after its end of life.
 
