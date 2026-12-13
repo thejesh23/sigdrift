@@ -10,9 +10,10 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 | [Golden corpus](#golden-corpus) | Any unnoticed change in output: a lost finding, a new false alarm, a name read differently | Every pull request compares sigdrift's full output on 42 pinned projects and CPython 3.15.2 with committed golden files |
 | [CPython nightly](#cpython-nightly) | False alarms and misses on docs as they change | Every night, CPython `main` is built and checked; new findings open an issue, and each is recorded as real drift or a false alarm |
 | [Two readers](#two-readers-sphinx-and-sigdrifts-parsers) | The command line reading docs differently from Sphinx | CPython: 7,958 signatures from Sphinx, 7,956 from the parsers, the 4 differences explained. 37 of the 41 corpus projects with Sphinx docs identical, the other 4 explained. It found five parser bugs, now fixed |
-| [Generated pages](#generated-pages) | The command line reading a construct differently from Sphinx, in places real docs rarely go | Every night, 5,000 pages from a new seed, built with the newest Sphinx: the parsers and Sphinx agree on every signature, about 14,000 a night. It found thirteen parser differences on its own, and now shows the others that were found by hand first; all are fixed |
+| [Generated pages](#generated-pages) | The command line reading a construct differently from Sphinx, in places real docs rarely go | Every night, 5,000 pages from a new seed, built with the newest Sphinx: the parsers and Sphinx agree on every signature, about 17,000 a night. It found fourteen parser differences on its own, and now shows the others that were found by hand first; all are fixed |
+| [Markdown blocks](#markdown-blocks) | The MyST parser finding a fence where MyST has none, or missing one | Every night, 200,000 random pages given to sigdrift's block reader and to markdown-it, the parser MyST uses: the same fences on every page |
 | [Fuzzing](#fuzzing) | A page, however broken, that makes sigdrift crash or take seconds | Every night on Python 3.11 and 3.15. Run on 1.0.0, it finds that release's three bugs of this kind within a minute |
-| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 300 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
+| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 329 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
 | [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,418 of 11,796 names (96.8%) on 42 projects plus CPython; every gap explained |
 | [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 8,445 of 8,445 agree |
 | [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
@@ -219,7 +220,11 @@ same options in all but about 90, each of them a quoted value that goes on
 over several lines.
 
 With Sphinx 7.3 the generator is run with `--no-type`: `.. type::` is new
-in 7.4, and an older Sphinx reads nothing in it.
+in 7.4, and an older Sphinx reads nothing in it. Since the MyST pages below
+it is also run with `--no-breaks`, which leaves out the `---` option blocks
+of MyST directives: where a page keeps such a directive from being one, its
+dashes are a thematic break inside another block, and docutils before 0.22
+stops there with an `AssertionError`.
 
 **After 1.0.3** directives in table cells are read, in grid tables and in
 simple ones. `sigdrift/tables.py` follows docutils' own steps (how it finds
@@ -239,20 +244,95 @@ to docutils 0.21 and older, and a table to 0.22 and later. sigdrift cuts it
 as the newer docutils does.
 
 Looking at what else docutils and MyST parse as blocks showed more of the
-same kind in MyST, **still open**, and never written by the generator:
+same kind in MyST: a fence in a block quote (`` > ```{function} ``), in a
+footnote, in a definition list or in a field's body was not read, and a
+fence inside an HTML block or an HTML comment was read, though MyST does
+not render it. The MyST parser looked at lines one by one, and whether a
+line opens a fence depends on every block around it. It now reads a page
+with the block rules of MyST's own parser
+([Markdown blocks](#markdown-blocks)), and a directive's content as a page
+of its own, as MyST does.
 
-- Not read: a fence in a block quote (`` > ```{function} ``), in a footnote,
-  in a definition list or in a field's body.
-- Read, though MyST does not render it: a fence inside an HTML block or an
-  HTML comment (`<!-- ... -->`).
+The generator writes fences in every one of those blocks, with each block's
+own rule for the lines that belong to it: after `> `, after a list marker
+of any width, under a footnote label, under a term, in a field's body below
+its name and beside it, in HTML that ends at a blank line and in HTML that
+does not, after a line of text, after a table and after a link definition.
+It also writes what the comparison then showed, each first checked by hand:
+text after the name of a directive that takes no argument, which is the
+first line of its content; a second footnote of the same name, of which
+MyST shows nothing; a heading inside an object directive, after which MyST
+puts the rest of the content in a section of the document, so that a
+`:param` field there is no longer the directive's; directive names in
+capitals, in MyST and in RST.
 
-The Sphinx extension reads what Sphinx parsed, so it has none of these.
+Two of the differences this showed are in RST, where no one had looked:
+on a MyST page an `{eval-rst}` block inside an indented fence loses its
+indent, and what was an indented example became a directive at the left
+margin after `::`. docutils takes that for a quoted literal block. And a
+probe of what may stand above a directive showed that right under a line of
+text it is none. The generator now writes both: markup under a line of a
+paragraph, of a list item and of a field, under a number that is then no
+list item, under the markup and the tables after which a block can start,
+and literal blocks quoted with `>` and with a directive's own dots.
+
+On 1,500 of the new pages 1.0.3 differs from Sphinx on 1,875 of 5,443
+signatures. The new parsers matched Sphinx 9.2.0 on eight seeds of 5,000
+pages (135,890 signatures), and on two seeds each with Sphinx 9.0.4 and
+with 7.3.7. Three more seeds had one signature each that only the command
+line read: a signature with text after its closing parenthesis, which
+Sphinx rejects and the command line reads on purpose. The generator had
+written them by accident (a `|` of a signature under a corner of a table's
+border, a table with nothing blank under it, a row of a `csv-table` left as
+text) and no longer does.
+
+What the command line still reads differently is listed in the
+[reference](reference.md#what-the-command-line-reads-differently-from-sphinx):
+some places in RST where a directive shares a line with another marker,
+what Sphinx rejects, and what only a project's settings say. The Sphinx
+extension reads what Sphinx parsed, so it has none of these.
 
 Where Sphinx itself rejects what is written (a signature it can't parse, an
 option a directive doesn't have, a `csv-table` whose `:widths:` don't match
 its columns), it shows an error and no signature. The command line still
 reads the signature, as described under
 [Two readers](#two-readers-sphinx-and-sigdrifts-parsers).
+
+## Markdown blocks
+
+MyST parses a page with markdown-it-py. `sigdrift/mdblocks.py` is that
+parser's block level again: the same rules, in the same order, each a port
+of the function of the same name (markdown-it-py 4.3, mdit-py-plugins 0.7,
+and MyST's own rules), with what they do to a line's indent and markers
+kept step for step. It builds no tokens and keeps what sigdrift reads: the
+fences, the fields and the headings at the top of a page, and the footnote
+definitions.
+
+`tools/compare_blocks.py` gives random pages to both and compares what they
+find: where each fence starts and ends, its text, its content line by line
+and how deep it is nested. The pages are made of everything the rules look
+at (markers of every kind, indents and tabs, HTML, tables, link
+definitions): half of them lines of random pieces, half lines that keep to
+the blocks they open, as real pages do. On two million pages they found
+the same on every one.
+
+The first run of 20,000 pages found one difference, where the original
+counts columns as characters in the body of a field that has a tab before
+it. Pieces added later found one more kind: a link definition whose
+destination is refused only once its entities are read (`&#106;avascript:`).
+The comparison also found what markdown-it itself gets wrong, a few tens
+of pages in a million, which it leaves out and counts: pages it fails on (an
+`IndexError` on a comment line or front matter that ends a page with no
+newline), and pages whose first line is a field with a tab after its name,
+where it takes characters from the end of the page for the start of the
+line. sigdrift reads the first as if the page ended in a newline, and the
+second as they are written.
+
+Two things are not copies of the original. A link definition
+(`[label]: destination "title"`) is read with the original's steps, and its
+destination is checked against the link kinds markdown-it refuses with its
+escapes and entities put back, but without the original's URL normaliser.
+And what a table row holds is counted, not kept.
 
 ## Fuzzing
 
@@ -278,6 +358,14 @@ the same code and found none of them: its edits never wrote two spaces after
 **Every night** ([workflow](../.github/workflows/nightly-checks.yml)) it
 runs for five minutes on each core, on Python 3.11 and 3.15, from new seeds.
 A failing input is saved with its traceback, and `--replay` runs it again.
+
+**What a page can cost.** Random edits don't build the worst pages, so those
+were built by hand: tables made to look like corners everywhere, the marker
+of every kind of block repeated thousands of times, fences never closed.
+Nearly all take under two seconds per megabyte. The costliest
+are MyST directives nested as deep as they are read, 150 levels, each of
+which is a page of its own inside the last: 14 seconds per megabyte, 3
+seconds for a page of 200 KB. Nothing grows faster than the page does.
 
 ## Unit tests
 
@@ -610,6 +698,25 @@ purpose, and fixed with them in 1.0.3:
 - In MyST, `:param x:` lines right under a directive's fence were checked as
   fields. To MyST they are options, unknown ones, and the built page does
   not show them.
+- A directive in a cell of a grid table or of a simple table was not read.
+- In MyST, a fence in a block quote, in a footnote, in a definition or in a
+  field's body was not read, and a fence in an HTML block or an HTML comment
+  was read. The parser looked at lines one by one; it now follows the block
+  rules of MyST's own parser.
+- In MyST, a directive name in capitals (`{Function}`) was not read, and
+  `{function}f(x)`, which MyST takes for code, was. Text after the name of
+  a directive that takes no argument was not read as its first line, and
+  a second footnote of the same name, of which MyST shows nothing, was read.
+- In MyST, a `:param` field after a heading in a directive was checked as
+  the directive's own. MyST starts a section of the document at the heading
+  and shows the field there. The generated pages found this one.
+- In RST, a directive right under a line of text, with no blank line, was
+  read. To docutils it is more of the paragraph. So is a directive after
+  `::` and a blank line when it is not indented: a quoted literal block.
+- In RST, a directive name in capitals (`.. Function::`) was not read.
+- The Sphinx extension looked for the ignore comment above a MyST directive
+  at the wrong line on a page with a form feed or a Unicode line separator:
+  it counted lines as docutils does, and MyST counts line endings only.
 
 Found by a review of 0.9.1 by three AI reviewers (two Fable, one Opus),
 each finding reproduced before it was fixed; the full list is in the
@@ -655,6 +762,7 @@ repeats a run; the nightly log names the seed it used):
 ```console
 $ python tools/generate_pages.py pages --seed 1
 $ python tools/compare_readers.py pages --strict    # exit 1 on any difference
+$ python tools/compare_blocks.py --count 200000     # exit 1 if markdown-it finds other fences
 $ python tools/fuzz.py --seconds 60 --jobs 4        # exit 1 on a crash or a slow input
 $ python tools/fuzz.py --replay fuzz-failures/rst-IndexError-1a2b3c4d/input.rst
 ```

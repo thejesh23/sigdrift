@@ -227,8 +227,8 @@ Sphinx about what the docs say. Only the parameter text is parsed by sigdrift,
 from the exact signature Sphinx was given, so the rules and findings are the
 command line's. Compared with the command line, it also checks:
 
-- directives inside the cells of a grid table, and MyST fences inside a
-  block quote (the command line does read list items and `list-table` cells);
+- the few places where the command line does not read a directive, listed
+  under [Limits](#what-the-command-line-reads-differently-from-sphinx);
 - directives from other extensions, as long as they create Python objects;
 - files pulled in with `.. include::`, with the including page's module and
   class (findings point at the included file);
@@ -237,7 +237,9 @@ command line's. Compared with the command line, it also checks:
 It skips what Sphinx couldn't parse either (a signature such as
 `f(x):` with a stray colon) and signatures autodoc wrote from the code.
 `.. sigdrift: ignore` comments work as on the command line, including inside
-MyST `{eval-rst}` blocks.
+MyST `{eval-rst}` blocks. The extension takes a comment in any of its three
+forms in any file; the command line takes only the RST form in an `.rst`
+file.
 
 Set `sigdrift_reader = "source"` to use the command line's RST and MyST
 parsers instead.
@@ -448,13 +450,71 @@ lines that list base classes.
 - Before renaming docs to match the code, check type stubs and other platforms'
   implementations: the code can be the side that's wrong.
 - The command line reads pages with its own RST and MyST parsers, not with
-  Sphinx. On generated pages that nest directives in every kind of block they
-  read every signature as Sphinx does
-  ([validation](validation.md#generated-pages)). The known exceptions are
-  all in MyST. A fence in a block quote, in a footnote, in a definition list
-  or in a field's body is not read. A fence inside an HTML block or an HTML
-  comment is read, though MyST does not render it. The Sphinx extension has
-  none of these.
+  Sphinx. The next section lists every place known where they read a page
+  differently.
+
+### What the command line reads differently from Sphinx
+
+On generated pages that nest directives in every kind of block, the parsers
+read every signature as Sphinx does
+([validation](validation.md#generated-pages)). The MyST parser finds fences
+with the block rules of MyST's own parser, and is compared with that parser
+directly ([validation](validation.md#markdown-blocks)). What is left, each
+checked against Sphinx 9.2 and 7.3:
+
+**Not read by the command line, read by Sphinx**
+
+- In RST, a directive written on the same line as one of these, right after
+  it: an enumerator in letters or roman numerals, or one in parentheses
+  (`a.`, `iv)`, `(1)`); a bullet other than `*`, `+` and `-`; a field name
+  (`:name: .. function:: f()`); an option of an option list; the label of
+  a footnote or a citation (`.. [1] .. function:: f()`); the name of a
+  directive that takes no argument (`.. note:: .. function:: f()`). On the
+  next line, or after `*`, `+`, `-`, `1.`, `1)` or `#.`, it is read.
+- Rows that a `csv-table` takes from a file (`:file:`, `:url:`).
+- A name that starts with a digit (`.. function:: 9lives()`).
+- A `:param` field whose name is written with markup (`:param *x*:`). Sphinx
+  reads the name `x`; the command line does not check the field.
+- In MyST, the options of a directive when one of their values is in quotes
+  and goes on over several lines.
+- In MyST, a fence in a definition of a `{glossary}` that is indented four
+  columns or more. Sphinx takes the indent off each definition before it
+  parses it.
+- MyST directives nested more than 150 deep, and RST tables in table cells
+  more than 20 deep. (Sphinx reads some 120 nested MyST directives and stops
+  with a `RecursionError` before 150.)
+
+**Read by the command line, not by Sphinx**
+
+- What Sphinx rejects. It shows an error, and nothing of: a signature it
+  cannot parse, a directive with an option it does not have, a directive
+  with no name, the content of a directive that takes none (an `image`, a
+  `rubric`, a `currentmodule`), a directive it does not know, a `csv-table`
+  whose `:widths:` don't match its columns.
+  The command line cannot know every directive of every extension. It
+  reads such a directive as if Sphinx had taken it: its signature, what is
+  nested in it, and the module a `currentmodule` names.
+- MyST pages are read as MyST reads them with its `colon_fence`,
+  `fieldlist` and `deflist` extensions on and its other extensions off,
+  whatever `conf.py` says. A page that uses the syntax of one of the three
+  without the extension shows it as text.
+
+**Versions**
+
+The parsers follow the newest of what they stand for: docutils 0.22 and
+later, MyST 5 with markdown-it-py 4. Two differences from older ones are
+known:
+
+- An HTML comment (or `<pre>`, `<script>`, `<style>`) in a list item, a
+  footnote or a definition: markdown-it-py 3 ends it at a blank line, and
+  MyST 4 then reads a fence after that line. markdown-it-py 4 goes on to
+  the end of the comment, and so does sigdrift.
+- A grid table with a combining character in a cell (an `e` followed by
+  U+0301) is malformed to docutils 0.21 and older, and a table since 0.22
+  and to sigdrift.
+
+The Sphinx extension has none of these differences: it reads what Sphinx
+parsed.
 
 ## Compatibility
 

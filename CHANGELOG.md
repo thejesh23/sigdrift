@@ -14,10 +14,55 @@
 - `tools/generate_pages.py` writes both kinds of table with directives in
   their cells. On 1,200 of the new pages 1.0.3 differs from Sphinx on 739
   of 3,960 signatures.
+- **MyST pages are read block by block, as MyST's own parser reads them.**
+  Whether a line opens a fence depends on the blocks around it, and the
+  command line looked at lines one by one. `sigdrift/mdblocks.py` is a port
+  of the block rules of markdown-it-py, the parser MyST uses, with MyST's
+  own rules and its `colon_fence`, `fieldlist` and `deflist` extensions. A
+  fence is now one exactly where MyST has one:
+  - in a block quote, a footnote, a definition and the body of a field,
+    where it was not read;
+  - not in an HTML block or an HTML comment, where it was read;
+  - in a list item by the item's own indent, and after a line of text by
+    what may interrupt a paragraph.
 
-Still open, all in MyST: a fence in a block quote, a footnote, a definition
-list or a field's body is not read, and a fence inside an HTML block or an
-HTML comment is read though MyST does not render it.
+  A directive's content is then read as a page of its own, as MyST reads
+  it, down to 150 directives inside one another (Sphinx itself stops
+  between 120 and 150). On Plover's docs (137 MyST pages) the same 492
+  signatures are read, in 29 ms where 1.0.3 took 19.
+- More that checking each step against Sphinx showed:
+  - a directive name in capitals is read (`{Function}`, and `.. Function::`
+    in RST);
+  - `{function}f(x)`, with no space after the name, is code and no directive;
+  - text after the name of a directive that takes no argument
+    (`{note} text`) is the first line of its content;
+  - MyST shows the first footnote of a name only: nothing is read in a
+    second one;
+  - a `:param` field is a directive's own only at the top of its content,
+    and not after a heading there;
+  - an option block that is indented as a whole is read, and text after its
+    closing dashes is content;
+  - a `sigdrift: ignore` comment is the line above the directive as the
+    file has it, as in the Sphinx extension. The extension itself counted
+    the lines of a MyST page as docutils does, and looked at the wrong line
+    on a page with a form feed or a Unicode line separator in it.
+- **In RST, markup right under a line of text is text.** A directive, a
+  comment or a list needs a blank line before it, or a line above that ends
+  with itself (another directive, a title's underline, a field, a table).
+  Right under a line of a paragraph docutils takes it for more of the
+  paragraph, and the command line read the directive. Likewise after `::`
+  and a blank line: lines that are not indented and all start with the same
+  punctuation are a quoted literal block, and a directive is such a line,
+  quoted with its own dots. In the docs of the 43 corpus projects 16
+  directives stand right under a line of text, none of them one that is
+  checked, so no golden file changes.
+- `tools/compare_blocks.py` compares the block reader with markdown-it
+  itself on random pages, and the nightly checks run it.
+  `tools/generate_pages.py` writes MyST fences in every kind of block, and
+  in RST markup under text and quoted literal blocks.
+- [docs/reference.md](docs/reference.md#what-the-command-line-reads-differently-from-sphinx)
+  lists every place known where the command line still reads a page
+  differently from Sphinx.
 
 ## 1.0.3 (2026-12-13)
 
