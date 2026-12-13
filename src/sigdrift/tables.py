@@ -13,10 +13,14 @@ follow docutils step by step (``Body.isolate_grid_table``,
 ``Body.isolate_simple_table`` and ``tableparser``, as of docutils 0.23), so
 that a table docutils rejects has no cells here either, and one it accepts
 is cut into the same cells.
+
+Only cells that could hold a directive are returned: those with ``..`` in
+them. Most tables have none, and are not cut into cells at all.
 """
 
 from __future__ import annotations
 
+import heapq
 import re
 import unicodedata
 
@@ -41,6 +45,11 @@ class _Malformed(Exception):
 
 def _indent(line: str) -> int:
     return len(line) - len(line.lstrip())
+
+
+def _may_hold_directive(cell: list[str]) -> bool:
+    """Every directive starts with two dots, a nested table's cells included."""
+    return any(".." in line for line in cell)
 
 
 def _pad_wide(line: str) -> str:
@@ -91,6 +100,8 @@ def grid_table(lines: list[str], start: int, indent: int) -> tuple[int, Cells]:
         if not line.strip() or _indent(line) != indent:
             break
         end += 1
+    if not any(".." in lines[i] for i in range(start + 1, end)):
+        return end, []  # nothing in the block could be a directive
     block = [_pad_wide(lines[i].expandtabs()[indent:].strip()) for i in range(start, end)]
     for i, line in enumerate(block):
         if line[0] not in "+|":  # the table ends where its left edge does
@@ -113,7 +124,7 @@ def grid_table(lines: list[str], start: int, indent: int) -> tuple[int, Cells]:
         cells = _grid_cells(block)
     except _Malformed:
         return after, []
-    return after, [(start + top + 1, "\n".join(text)) for top, _, text in sorted(cells) if any(text)]
+    return after, [(start + top + 1, "\n".join(text)) for top, _, text in sorted(cells) if _may_hold_directive(text)]
 
 
 def _grid_cells(block: list[str]) -> list[tuple[int, int, list[str]]]:
@@ -131,15 +142,22 @@ def _grid_cells(block: list[str]) -> list[tuple[int, int, list[str]]]:
         raise _Malformed("the head/body separator is the first or the last line")
     grid = [_without_combining(line) for line in block]
     bottom, right = len(block) - 1, len(block[0]) - 1
+    # Tracing a cell looks at its border, and a little further at each
+    # corner on it: a few looks for every character of a real table. On
+    # text made to look like corners everywhere it would look at every
+    # character again and again, so past that many looks it is no table.
+    budget = [20 * len(block) * len(block[0]) + 10_000]
     # How far down each column of text has been given to a cell.
     done = [-1] * len(block[0])
     cells = []
+    # The corners where a cell may start, taken from the top down and from
+    # the left (docutils sorts a list; a heap gives the same order).
     corners = [(0, 0)]
     while corners:
-        top, left = corners.pop(0)
+        top, left = heapq.heappop(corners)
         if top == bottom or left == right or top <= done[left]:
             continue
-        found = _scan_cell(grid, top, left, bottom, right)
+        found = _scan_cell(grid, top, left, bottom, right, budget)
         if found is None:
             continue
         cell_bottom, cell_right = found
@@ -148,47 +166,55 @@ def _grid_cells(block: list[str]) -> list[tuple[int, int, list[str]]]:
                 raise _Malformed("cells overlap")
             done[column] = cell_bottom - 1
         cells.append((top, left, _cell_lines(block[top + 1 : cell_bottom], left + 1, cell_right)))
-        corners.extend([(top, cell_right), (cell_bottom, left)])
-        corners.sort()
+        heapq.heappush(corners, (top, cell_right))
+        heapq.heappush(corners, (cell_bottom, left))
     if any(done[column] != bottom - 1 for column in range(right)):
         raise _Malformed("not every part of the table is in a cell")
     return cells
 
 
-def _scan_cell(grid: list[str], top: int, left: int, bottom: int, right: int) -> tuple[int, int] | None:
+def _scan_cell(
+    grid: list[str], top: int, left: int, bottom: int, right: int, budget: list[int]
+) -> tuple[int, int] | None:
     """From the corner at ``(top, left)``, trace the border of the cell that
     starts there: right, down, left and back up. Returns the row of its
-    bottom border and the column of its right border, or None."""
+    bottom border and the column of its right border, or None. Every
+    character looked at is taken off ``budget``."""
     line = grid[top]
-    for column in range(left + 1, right + 1):
-        if line[column] == "+":
-            row = _scan_down(grid, top, left, column, bottom)
-            if row is not None:
-                return row, column
-        elif line[column] != "-":
-            return None
-    return None
-
-
-def _scan_down(grid: list[str], top: int, left: int, right: int, bottom: int) -> int | None:
-    for row in range(top + 1, bottom + 1):
-        if grid[row][right] == "+":
-            if _closes_cell(grid, top, left, row, right):
-                return row
-        elif grid[row][right] != "|":
-            return None
-    return None
-
-
-def _closes_cell(grid: list[str], top: int, left: int, bottom: int, right: int) -> bool:
-    """Whether the bottom border runs back to the left edge, and that edge
-    back up to the corner."""
-    line = grid[bottom]
-    if any(line[column] not in "+-" for column in range(right - 1, left, -1)):
-        return False
-    if line[left] != "+":
-        return False
-    return all(grid[row][left] in "+|" for row in range(bottom - 1, top, -1))
+    looks = 0
+    try:
+        for column in range(left + 1, right + 1):
+            looks += 1
+            if line[column] == "+":
+                # Down the right edge, to a corner from which the bottom
+                # border runs back to the left edge, and that edge back up.
+                for row in range(top + 1, bottom + 1):
+                    looks += 1
+                    edge = grid[row][column]
+                    if edge == "+":
+                        below = grid[row]
+                        if below[left] != "+":
+                            continue
+                        for i in range(column - 1, left, -1):
+                            looks += 1
+                            if below[i] not in "+-":
+                                break
+                        else:
+                            for i in range(row - 1, top, -1):
+                                looks += 1
+                                if grid[i][left] not in "+|":
+                                    break
+                            else:
+                                return row, column
+                    elif edge != "|":
+                        break
+                if looks > budget[0]:
+                    raise _Malformed("too much to trace")
+            elif line[column] != "-":
+                return None
+        return None
+    finally:
+        budget[0] -= looks
 
 
 # ----------------------------------------------------------- simple tables
@@ -196,36 +222,44 @@ def simple_table(lines: list[str], start: int, indent: int) -> tuple[int, Cells]
     """As :func:`grid_table`, for the simple table whose top border is in
     ``lines[start]``. A table with no bottom border takes the rest of the
     block it is in with it, as it does in docutils."""
-    # What docutils looks at: the rest of the block the table is in, without
-    # the block's indent.
-    block = [lines[start].expandtabs()[indent:].rstrip()]
-    for i in range(start + 1, len(lines)):
+    def in_block(i: int) -> str | None:
+        # A line of the block the table is in, without the block's indent:
+        # None once a line starts left of the table, or the page ends.
+        if i >= len(lines):
+            return None
         line = lines[i].expandtabs()
         if line.strip() and _indent(line) < indent:
-            break
-        block.append(line[indent:].rstrip())
-    top_length = len(block[0].strip())
+            return None
+        return line[indent:].rstrip()
+
+    block = [lines[start].expandtabs()[indent:].rstrip()]
+    top_length = len(block[0])
     borders = 0
     last_border = None
-    for i in range(1, len(block)):
-        line = block[i]
+    while True:
+        line = in_block(start + len(block))
+        if line is None:
+            # No bottom border. What was a table so far is shown as text; with
+            # no border at all, that is the rest of the block.
+            return start + (last_border + 1 if borders else len(block)), []
+        block.append(line)
         if not _SIMPLE_BORDER.match(line):
             continue
-        if len(line.strip()) != top_length:
-            return start + i + 1, []  # a border that does not match the top one
+        if len(line) != top_length:
+            return start + len(block), []  # a border that does not match the top one
         borders += 1
-        last_border = i
+        last_border = len(block) - 1
         # The second border ends the table, and so does one before a blank line.
-        if borders == 2 or i == len(block) - 1 or not block[i + 1].strip():
+        if borders == 2 or not (in_block(start + len(block)) or "").strip():
             break
-    else:
-        return start + (last_border + 1 if borders else len(block)), []
     after = start + last_border + 1
+    if not any(".." in line for line in block):
+        return after, []
     try:
-        cells = _simple_cells([_pad_wide(line) for line in block[: last_border + 1]])
+        cells = _simple_cells([_pad_wide(line) for line in block])
     except _Malformed:
         return after, []
-    return after, [(start + row, "\n".join(text)) for row, text in cells if any(text)]
+    return after, [(start + row, "\n".join(text)) for row, text in cells if _may_hold_directive(text)]
 
 
 def _simple_cells(block: list[str]) -> list[tuple[int, list[str]]]:

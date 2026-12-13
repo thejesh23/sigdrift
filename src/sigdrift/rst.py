@@ -645,16 +645,17 @@ def parse_rst_fragment(
         if idx < arguments_end or idx < table_end:
             continue
         expanded = line.expandtabs()
-        line_indent = len(expanded) - len(expanded.lstrip())
+        text = expanded.lstrip()  # empty for a blank line
+        line_indent = len(expanded) - len(text)
         if literal_indent is not None:
-            if not line.strip() or line_indent > literal_indent:
+            if not text or line_indent > literal_indent:
                 continue
             literal_indent = None
         if doctest_indent is not None:
-            if line.strip() and line_indent >= doctest_indent:
+            if text and line_indent >= doctest_indent:
                 continue
             doctest_indent = None
-        if line.strip():
+        if text:
             # Text at or left of a directive's ".." ends its content. Where
             # the line starts decides: `* .. function::` at column 0 is
             # outside a class at column 0, though its ".." is further right.
@@ -662,11 +663,16 @@ def parse_rst_fragment(
                 ctx.leave(*opened.pop()[1:])
             # A table, where a block can start: on a line of its own, or
             # right after a list marker (`* +---+`, in a `list-table` say).
-            column = line_indent
-            if expanded[column] in "*+-#0123456789" and ("+-" in expanded or "==" in expanded):
-                column = len(_LIST_PREFIX.match(expanded).group())
-            if expanded[column : column + 1] in ("+", "=") and depth < MAX_NESTING and _table_top(expanded, column):
-                if column > line_indent or _starts_table(lines, idx, column):
+            # Its top border starts with "+" or "=", a marker with one of
+            # these; nearly every line starts with a letter and stops here.
+            first = text[0]
+            if first in "+=" or (first in "*-#0123456789" and ("+-" in text or "= " in text)):
+                column = line_indent if first in "+=" else len(_LIST_PREFIX.match(expanded).group())
+                if (
+                    depth < MAX_NESTING
+                    and _table_top(expanded, column)
+                    and (column > line_indent or _starts_table(lines, idx, column))
+                ):
                     reader = grid_table if expanded[column] == "+" else simple_table
                     table_end, cells = reader(lines, idx, column)
                     read_cells(cells)
@@ -679,7 +685,7 @@ def parse_rst_fragment(
         if ".." not in line:
             # Fast path for plain text (most lines): no directive, comment or
             # ignore marker can start here, so skip the regular expressions.
-            if line.strip():
+            if text:
                 pending_ignore = frozenset()
                 if line.rstrip().endswith("::"):
                     literal_indent = len(_LIST_PREFIX.match(expanded).group())
