@@ -221,10 +221,32 @@ over several lines.
 With Sphinx 7.3 the generator is run with `--no-type`: `.. type::` is new
 in 7.4, and an older Sphinx reads nothing in it.
 
-**Not read by the parsers**, and never written by the generator: a
-directive in a cell of a grid table, and a MyST fence in a block quote
-(`` > ```{function} ``). The Sphinx extension reads what Sphinx parsed, so
-it reads these too.
+**After 1.0.3** directives in table cells are read, in grid tables and in
+simple ones. `sigdrift/tables.py` follows docutils' own steps (how it finds
+where a table ends, traces the cells of a grid table, and cuts a simple
+table into rows and columns), so that a table docutils rejects has no cells
+and one it accepts is cut into the same cells. The generator writes both
+kinds, with directives on one line and on several, header rows, a spanning
+row, and tables that start a list item. On 1,200 of the new pages 1.0.3
+differs from Sphinx on 739 of 3,960 signatures. The new parser matched
+Sphinx 9.2.0 on eight seeds of 5,000 pages (137,867 signatures), and on two
+seeds each with Sphinx 9.0.4 and with 7.3.7. The corpus docs hold 437
+tables, none with an object directive in a cell, so no golden file changed.
+
+One difference between docutils versions shows here. A grid table with a
+combining character in a cell (an `e` followed by U+0301, say) is malformed
+to docutils 0.21 and older, and a table to 0.22 and later. sigdrift cuts it
+as the newer docutils does.
+
+Looking at what else docutils and MyST parse as blocks showed more of the
+same kind in MyST, **still open**, and never written by the generator:
+
+- Not read: a fence in a block quote (`` > ```{function} ``), in a footnote,
+  in a definition list or in a field's body.
+- Read, though MyST does not render it: a fence inside an HTML block or an
+  HTML comment (`<!-- ... -->`).
+
+The Sphinx extension reads what Sphinx parsed, so it has none of these.
 
 Where Sphinx itself rejects what is written (a signature it can't parse, an
 option a directive doesn't have, a `csv-table` whose `:widths:` don't match

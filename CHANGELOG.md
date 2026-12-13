@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- **Directives in table cells are read**, in grid tables (`+---+---+`) and
+  in simple tables (`=====  =====`). docutils parses every cell as a small
+  page of its own, and the command line now cuts a table into the same
+  cells: cells that span columns or rows, header rows, a table in a list
+  item, in a directive, in a block quote or in another table's cell. A
+  table docutils calls malformed has no cells here either, and a simple
+  table with no bottom border takes the rest of its block with it, as it
+  does there. The docs of the 43 corpus projects hold 437 tables, none with
+  an object directive in a cell, so no golden file changes.
+- `tools/generate_pages.py` writes both kinds of table with directives in
+  their cells. On 1,200 of the new pages 1.0.3 differs from Sphinx on 739
+  of 3,960 signatures.
+
+Still open, all in MyST: a fence in a block quote, a footnote, a definition
+list or a field's body is not read, and a fence inside an HTML block or an
+HTML comment is read though MyST does not render it.
+
 ## 1.0.3 (2026-12-13)
 
 The command line now reads pages as Sphinx does in the cases 1.0.2 still

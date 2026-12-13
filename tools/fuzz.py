@@ -95,6 +95,9 @@ TOKENS = [
     # CSV tables, whose cells are read as pages of their own, and their options.
     ".. csv-table::", "```{csv-table}", ":delim: ;", ":delim: tab", ":delim: 0x3b", ":delim: ab", ":quote: '",
     ":escape: \\", ":keepspace:", ':header: "a", "b"', ":file: x.csv", '""', '", "', '"\n', "\n\n",
+    # Tables, whose cells are read as pages of their own: borders, edges, corners.
+    "+---+---+", "+===+===+", "+-", "-+", "| ", " |", "+", "|", "=====  =====", "-----  -----", "=====", "-----",
+    "+" + "-+" * 40, "| .. function:: f(a) |", "* +---+", ".. table::", ".. list-table::",
     # MyST options: a `---` block, quoted values, a comment, no space after the colon.
     "---", ':module: "x" y', ":module: 'x'", ":module:x", ":module: x # y", "module: |",
     # .po headers.

@@ -450,9 +450,11 @@ lines that list base classes.
 - The command line reads pages with its own RST and MyST parsers, not with
   Sphinx. On generated pages that nest directives in every kind of block they
   read every signature as Sphinx does
-  ([validation](validation.md#generated-pages)), with two known
-  exceptions, which they don't read at all: a directive in a cell of a grid
-  table, and a MyST fence in a block quote. The Sphinx extension reads both.
+  ([validation](validation.md#generated-pages)). The known exceptions are
+  all in MyST. A fence in a block quote, in a footnote, in a definition list
+  or in a field's body is not read. A fence inside an HTML block or an HTML
+  comment is read, though MyST does not render it. The Sphinx extension has
+  none of these.
 
 ## Compatibility
 

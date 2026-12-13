@@ -84,6 +84,22 @@ def test_generated_pages_put_directives_in_csv_tables(tmp_path):
     assert found["rst"] >= 3 and found["md"] >= 3, found
 
 
+def test_generated_pages_put_directives_in_tables(tmp_path):
+    assert run("generate_pages.py", tmp_path, "--rst", "300", "--md", "0", "--seed", "4", cwd=tmp_path).returncode == 0
+    in_grid = re.compile(r"^ *\|.*\.\. (?:py:)?(?:function|method|class)::")
+    simple_top = re.compile(r"^ *=+( +=+)+$")
+    in_simple = re.compile(r"^ *(?:\S.*)?\.\. (?:py:)?(?:function|method|class)::")
+    found = {"grid": 0, "simple": 0}
+    for page in sorted(tmp_path.glob("r*.rst")):
+        lines = page.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            if in_grid.match(line):
+                found["grid"] += 1
+            elif simple_top.match(line) and i + 1 < len(lines) and in_simple.match(lines[i + 1]):
+                found["simple"] += 1
+    assert found["grid"] >= 10 and found["simple"] >= 5, found
+
+
 def test_the_comparison_with_sphinx_leaves_nothing_behind(tmp_path):
     # A build of 5,000 pages writes more than a gigabyte. The tool used to
     # leave it in the temporary folder, and a day of comparisons filled a disk.
