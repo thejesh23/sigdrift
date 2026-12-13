@@ -92,6 +92,11 @@ TOKENS = [
     "- ```", "1. ```", "10. ```{function} f(a)", "```x```", "    ```", "> ```", "> ",
     # Blocks whose content is text, and markup with a body.
     ">>> ", ".. [1] ", ".. [#f] ", ".. line-block::", ".. note:: Write::", ".. _target:", ".. |sub| replace:: x",
+    # CSV tables, whose cells are read as pages of their own, and their options.
+    ".. csv-table::", "```{csv-table}", ":delim: ;", ":delim: tab", ":delim: 0x3b", ":delim: ab", ":quote: '",
+    ":escape: \\", ":keepspace:", ':header: "a", "b"', ":file: x.csv", '""', '", "', '"\n', "\n\n",
+    # MyST options: a `---` block, quoted values, a comment, no space after the colon.
+    "---", ':module: "x" y', ":module: 'x'", ":module:x", ":module: x # y", "module: |",
     # .po headers.
     "charset=undefined", "charset=idna", "charset=utf-16", "charset=latin-1", "charset=CHARSET",
     # Deep nesting and unbalanced text.
@@ -146,8 +151,8 @@ def po_page(rng: random.Random) -> str:
 
 def seed_pages(rng: random.Random, corpus: list[Path]) -> list[tuple[str, str]]:
     """``(kind, text)`` for every page to start from; kind is rst, md or po."""
-    pages = [("rst", Gen(rng, f"r{i}", quirks=True).rst_page()) for i in range(150)]
-    pages += [("md", Gen(rng, f"m{i}", quirks=True).md_page()) for i in range(100)]
+    pages = [("rst", Gen(rng, f"r{i}").rst_page()) for i in range(150)]
+    pages += [("md", Gen(rng, f"m{i}").md_page()) for i in range(100)]
     pages += [("po", po_page(rng)) for _ in range(40)]
     kinds = {".rst": "rst", ".txt": "rst", ".md": "md", ".po": "po"}
     for folder in corpus:

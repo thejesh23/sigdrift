@@ -1,5 +1,46 @@
 # Changelog
 
+## Unreleased
+
+The command line now reads pages as Sphinx does in the cases 1.0.2 still
+listed as known differences, and in two it had not listed. Each was checked
+by hand against Sphinx 9.2 and 7.3, then on generated pages. On the 43
+corpus projects no finding changes. One name in cryptography does, and its
+docs are now read exactly as Sphinx reads them.
+
+- **Names follow Sphinx's own steps.** Two differences that were left on
+  purpose are gone:
+  - The prefix of a dotted name (`.. method:: Outer.run`,
+    `.. attribute:: Widget.colour`) applies to what is nested there only
+    until the first nested directive ends. The parsers kept it for the
+    whole body.
+  - A module set inside a directive that has a `:module:` option is undone
+    when that directive ends. The parsers kept it for the rest of the page.
+- **Directives in `csv-table` cells are read**, in RST and in MyST: every
+  cell, those of the `:header:` option included, with the table's `:delim:`,
+  `:quote:`, `:escape:` and `:keepspace:` options. Each signature is reported
+  on the line it is written on. A table whose rows come from `:file:` or
+  `:url:` is not read.
+- **MyST options are read as MyST reads them**, as a restricted YAML. Quotes
+  around a value (`:module: "pkg"`) and a `# comment` after it are not part
+  of it. If one option can't be read (`:module:pkg`, text after a closing
+  quote), MyST takes none of the directive's options, and so does sigdrift.
+- **MyST: a `:param x:` line right under the fence is an option**, not a
+  field: an unknown option, which MyST warns about and drops. It is no
+  longer checked (SD004). After a `---` block, a blank line or text it is a
+  field, as before.
+- `tools/generate_pages.py` nests directives under dotted names without
+  limit, sets modules inside directives, and writes `csv-table`s with
+  directives in their cells. Its `--quirks` option is gone: nothing is left
+  for it to write. `--no-type` leaves out `.. type::`, for a comparison
+  with a Sphinx older than 7.4. On 1,000 of the new pages 1.0.2 differs
+  from Sphinx on 849 of 2,815 signatures.
+- Fix: `tools/compare_readers.py` left each Sphinx build in the temporary
+  folder, more than a gigabyte for 5,000 pages. It now removes it.
+
+Still not read by the command line: a directive in a grid-table cell, and a
+MyST fence in a block quote. The Sphinx extension reads both.
+
 ## 1.0.2 (2026-12-13)
 
 How the command line names a directive that is nested in another one, where

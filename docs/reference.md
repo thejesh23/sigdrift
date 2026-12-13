@@ -450,11 +450,9 @@ lines that list base classes.
 - The command line reads pages with its own RST and MyST parsers, not with
   Sphinx. On generated pages that nest directives in every kind of block they
   read every signature as Sphinx does
-  ([validation](validation.md#generated-pages)), with three known
-  exceptions: a directive in a cell of a grid table or a `csv-table`, a MyST
-  fence in a block quote, and the names of directives nested inside a
-  method, function or attribute whose own name is dotted, after the first
-  of them. The Sphinx extension reads all three as Sphinx does.
+  ([validation](validation.md#generated-pages)), with two known
+  exceptions, which they don't read at all: a directive in a cell of a grid
+  table, and a MyST fence in a block quote. The Sphinx extension reads both.
 
 ## Compatibility
 

@@ -76,13 +76,6 @@ def main() -> None:
     args = ap.parse_args()
 
     root = args.docs.resolve()
-    work = Path(tempfile.mkdtemp())
-    confdir = root
-    if args.bare:
-        confdir = work / "conf"
-        confdir.mkdir()
-        (confdir / "conf.py").write_text(BARE_CONF)
-
     from_sphinx: Counter = Counter()
     from_source: Counter = Counter()
 
@@ -95,11 +88,20 @@ def main() -> None:
             for sig in parse_doc(path, path.read_text(encoding="utf-8"), filetype):
                 from_source[key(sig, root)] += 1
 
-    app = Sphinx(root, confdir, work / "out", work / "doctrees", "dummy",
-                 status=io.StringIO(), warning=io.StringIO(), freshenv=True)
-    app.connect("object-description-transform", capture)
-    app.connect("doctree-read", on_read)
-    app.build()
+    # What the build writes (more than a gigabyte for 5,000 pages) is only
+    # needed while it runs: left behind, a day of comparisons fills a disk.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        work = Path(tmp)
+        confdir = root
+        if args.bare:
+            confdir = work / "conf"
+            confdir.mkdir()
+            (confdir / "conf.py").write_text(BARE_CONF)
+        app = Sphinx(root, confdir, work / "out", work / "doctrees", "dummy",
+                     status=io.StringIO(), warning=io.StringIO(), freshenv=True)
+        app.connect("object-description-transform", capture)
+        app.connect("doctree-read", on_read)
+        app.build()
 
     def order(key: tuple) -> tuple:
         # A module can be None (none declared): sort it as text.

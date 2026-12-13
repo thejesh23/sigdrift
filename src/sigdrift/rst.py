@@ -8,6 +8,7 @@ so each signature comes back with the dotted name needed to import it.
 
 from __future__ import annotations
 
+import csv
 import re
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -42,7 +43,7 @@ LITERAL_DIRECTIVES = frozenset(
     {
         "code-block", "code", "sourcecode", "parsed-literal", "doctest", "testcode",
         "testoutput", "testsetup", "testcleanup", "ipython", "jupyter-execute",
-        "productionlist", "math", "raw", "csv-table", "graphviz", "mermaid", "prompt",
+        "productionlist", "math", "raw", "graphviz", "mermaid", "prompt",
         "line-block",
     }
 )
@@ -344,19 +345,186 @@ def _directive_fields(lines: list[str], start: int, indent: int) -> tuple[DocFie
     return tuple(fields)
 
 
+# A character given by its code, as docutils accepts it in an option: 0x3b,
+# x3b, \\x3b, U+003B, \\u003b or &#x3b;
+_CHARACTER_CODE = re.compile(r"(?:0x|x|\\x|U\+?|\\u)([0-9a-f]+)$|&#x([0-9a-f]+);$", re.IGNORECASE)
+# An option line of a directive: the colon after the name is followed by a
+# space or the end of the line.
+_FIELD_MARKER = re.compile(r"^:(?P<key>[\w-]+):(?:\s+(?P<value>.*))?$")
+
+
+def _option_character(text: str, *, named: bool = False) -> str:
+    """The one character a ``csv-table`` option names, as docutils reads it:
+    the character itself, its code (``59``, ``0x3b``, ``U+003B``) or, for the
+    delimiter (``named``), ``tab`` or ``space``. ValueError if it is not one."""
+    if named and text in ("tab", "space"):
+        return "\t" if text == "tab" else " "
+    code = _CHARACTER_CODE.match(text)
+    try:
+        char = chr(int(text)) if text.isdigit() else chr(int(code[1] or code[2], 16)) if code else text
+    except (OverflowError, ValueError) as exc:
+        raise ValueError(text) from exc
+    if len(char) != 1:
+        raise ValueError(text)
+    return char
+
+
+def csv_format(options: dict[str, str]) -> dict[str, object] | None:
+    """How a ``csv-table`` with these options writes its rows, as arguments
+    for ``csv.reader`` (docutils' ``CSVTable.DocutilsDialect``). None if an
+    option is not a single character: docutils then reports an error and
+    shows no table."""
+    fmt: dict[str, object] = {
+        "delimiter": ",", "quotechar": '"', "doublequote": True, "skipinitialspace": True, "strict": True,
+    }
+    try:
+        if "delim" in options:
+            fmt["delimiter"] = _option_character(options["delim"], named=True)
+        if "quote" in options:
+            fmt["quotechar"] = _option_character(options["quote"])
+        if "escape" in options:
+            fmt["doublequote"] = False
+            fmt["escapechar"] = _option_character(options["escape"])
+    except ValueError:
+        return None
+    if "keepspace" in options:
+        fmt["skipinitialspace"] = False
+    return fmt
+
+
+def csv_cells(rows: list[tuple[int, str]], fmt: dict[str, object]) -> list[tuple[int, str]]:
+    """The cells of the CSV text in ``rows``, lines given as ``(line index,
+    text)``. Each cell that holds text comes with the index of the line it
+    starts on. Raises ``csv.Error`` if the lines are not CSV."""
+    cells: list[tuple[int, str]] = []
+    try:
+        reader = csv.reader((text + "\n" for _, text in rows), **fmt)
+    except (TypeError, ValueError) as exc:  # the delimiter is the quote character, say
+        raise csv.Error(str(exc)) from exc
+    while True:
+        start = reader.line_num  # the lines read before this row
+        row = next(reader, None)
+        if row is None:
+            return cells
+        for cell in row:
+            if cell.strip():
+                cells.append((rows[min(start, len(rows) - 1)][0], cell))
+            # A cell with a line break in it (a quoted one) ends on a later
+            # line, where the next cell starts.
+            start += cell.count("\n")
+
+
+def _csv_table_cells(lines: list[str], start: int, indent: int, first: str) -> list[tuple[int, str]]:
+    """The cells of the ``csv-table`` directive at ``lines[start]`` that hold
+    text, each with the index of the line it starts on, in the order docutils
+    reads them: those of the ``:header:`` option, then those of the rows.
+
+    Nothing if the table has no rows of its own (none, or they come from a
+    file or a URL), or if they are not CSV: Sphinx then shows no table.
+    """
+    # The directive's block, as docutils cuts it out: the rest of the first
+    # line, then every line indented past the "..", without their margin.
+    block: list[tuple[int, str]] = []
+    for i in range(start + 1, len(lines)):
+        line = lines[i].expandtabs()  # as docutils does, before anything else
+        if line.strip() and len(line) - len(line.lstrip()) <= indent:
+            break
+        block.append((i, line))
+    margin = min((len(text) - len(text.lstrip()) for _, text in block if text.strip()), default=0)
+    block = [(i, text[margin:]) for i, text in block]
+    if first.strip():
+        block.insert(0, (start, first.strip()))
+    # Up to the first blank line: the title, then the options. After it: the rows.
+    blank = next((n for n, (_, text) in enumerate(block) if not text.strip()), len(block))
+    options: dict[str, str] = {}
+    header_line = start
+    key = None
+    for i, text in block[:blank]:
+        option = _FIELD_MARKER.match(text)
+        if option:
+            key = option["key"]
+            options[key] = (option["value"] or "").strip()
+            if key == "header":
+                header_line = i
+        elif key is not None:
+            options[key] += "\n" + text.strip()  # a value that goes on
+    rows = block[blank + 1 :]
+    fmt = csv_format(options)
+    if fmt is None or "file" in options or "url" in options or not any(text.strip() for _, text in rows):
+        return []
+    header = [(header_line + n, text) for n, text in enumerate(options.get("header", "").split("\n"))]
+    try:
+        return csv_cells(header, fmt) + csv_cells(rows, fmt)
+    except csv.Error:
+        return []
+
+
 def parse_rst(
     path: Path, text: str | None = None, *, module: str | None = None, line_offset: int = 0
 ) -> list[DocSignature]:
     """Return every callable signature documented in one ``.rst`` file.
 
-    ``module`` and ``line_offset`` let a caller parse an RST fragment embedded
-    in another file (a MyST ``{eval-rst}`` block) with that file's context.
+    ``module`` is the module the page starts in, and ``line_offset`` is added
+    to every line number.
     """
-    return parse_rst_fragment(path, text, module=module, line_offset=line_offset)[0]
+    return parse_rst_fragment(path, text, context=Context(module), line_offset=line_offset)
 
 
-def _class_context(scopes: list[tuple[int, str, str | None]]) -> str | None:
-    return scopes[-1][1] if scopes else None
+class Context:
+    """Where the next name on a page goes: what Sphinx's Python domain keeps
+    while it reads one (``py:module``, ``py:class`` and the stacks behind
+    them).
+
+    Sphinx sets these before a directive's content and resets them after it,
+    and the result is not plain nesting. The prefix of a dotted name
+    (``IMAP4`` of ``.. method:: IMAP4.idle``) lasts only until the first
+    directive nested under it ends, and a module set inside a directive that
+    has a ``:module:`` option is undone when that directive ends. Taking the
+    same steps gives the same names.
+    """
+
+    def __init__(self, module: str | None = None) -> None:
+        #: The module of the next name: None if none is set, "" after an
+        #: empty ``:module:`` option (the names under it are complete).
+        self.module = module
+        #: What the next name is put under: a class, or a dotted name's prefix.
+        self.klass: str | None = None
+        self._classes: list[str] = []  # the classes now open, the innermost last
+        self._modules: list[str | None] = []  # what `:module:` options replaced
+
+    def enter(self, name: tuple[str, str | None] | None, nesting: bool, module: str | None) -> None:
+        """Before a directive's content (``PyObject.before_content``).
+
+        ``name`` is the last of the directive's names with the prefix it was
+        written with, as :func:`_sphinx_name` gives them, or None if it has
+        none. ``nesting`` says it is a class. ``module`` is its ``:module:``
+        option, None if it has none.
+        """
+        if name is not None:
+            fullname, prefix = name
+            if nesting:
+                self.klass = fullname
+                self._classes.append(fullname)
+            elif prefix:
+                self.klass = prefix
+        if module is not None:
+            self._modules.append(self.module)
+            self.module = module
+
+    def leave(self, nesting: bool, module: bool) -> None:
+        """After a directive's content (``PyObject.after_content``): for a
+        directive that is a class (``nesting``) and one that has a
+        ``:module:`` option (``module``).
+
+        As in Sphinx, a class is taken off even if the directive put none
+        there (its name could not be read), and whatever was nested, the
+        class goes back to the innermost one still open.
+        """
+        if nesting and self._classes:
+            self._classes.pop()
+        self.klass = self._classes[-1] if self._classes else None
+        if module:
+            self.module = self._modules.pop() if self._modules else None
 
 
 def _module_argument(directive: str, arg: str) -> str | None:
@@ -387,27 +555,24 @@ def _sphinx_name(qualname: str, classname: str | None) -> tuple[str, str | None]
 
 
 def parse_rst_fragment(
-    path: Path,
-    text: str | None = None,
-    *,
-    module: str | None = None,
-    line_offset: int = 0,
-    classname: str | None = None,
-    scope_module: str | None = None,
-) -> tuple[list[DocSignature], str | None]:
-    """:func:`parse_rst`, for a fragment inside another file: starts inside
-    class ``classname`` if given, and under the ``:module:`` option of the
-    directive around it (``scope_module``; "" for an empty one). Also returns
-    the module current at its end (a ``.. currentmodule::`` in a MyST
-    ``{eval-rst}`` block applies to the rest of the page)."""
+    path: Path, text: str | None = None, *, context: Context | None = None, line_offset: int = 0
+) -> list[DocSignature]:
+    """:func:`parse_rst`, for a fragment of a page: a MyST ``{eval-rst}``
+    block, or a cell of a ``csv-table``.
+
+    ``context`` is the page's, where the fragment starts; it is changed as
+    the fragment is read, so the page goes on from where the fragment ends
+    (a ``.. currentmodule::`` in an ``{eval-rst}`` block applies to the rest
+    of the page).
+    """
     if text is None:
         text = path.read_text(encoding="utf-8-sig")
     text = text.removeprefix("\ufeff")  # a byte-order mark, as Sphinx drops it
     lines = source_lines(text)
-    # Stack of (indent, class qualname or None, module override) for nested directives.
-    scopes: list[tuple[int, str | None, str | None]] = (
-        [(-1, classname, scope_module)] if classname or scope_module is not None else []
-    )
+    ctx = context if context is not None else Context()
+    # The Python directives whose content is being read, the innermost last:
+    # (indent, is a class, has a `:module:` option).
+    opened: list[tuple[int, bool, bool]] = []
     found: list[DocSignature] = []
     # Set by a `.. sigdrift: ignore` comment; applies to the next directive only.
     pending_ignore: frozenset[str] = frozenset()
@@ -436,9 +601,11 @@ def parse_rst_fragment(
                 continue
             doctest_indent = None
         if line.strip():
-            # Text at or left of a class directive's ".." ends the class body.
-            while scopes and scopes[-1][0] >= line_indent:
-                scopes.pop()
+            # Text at or left of a directive's ".." ends its content. Where
+            # the line starts decides: `* .. function::` at column 0 is
+            # outside a class at column 0, though its ".." is further right.
+            while opened and opened[-1][0] >= line_indent:
+                ctx.leave(*opened.pop()[1:])
         if ">>>" in line and _DOCTEST.match(line) and _starts_block(lines, idx, line_indent):
             doctest_indent = line_indent
             pending_ignore = frozenset()
@@ -494,7 +661,7 @@ def parse_rst_fragment(
             # is not a directive. (`.. code-block::` alone is handled below.)
             if (has_argument or arguments_end > idx + 1) and lines[arguments_end - 1].rstrip().endswith("::"):
                 known = _DIRECTIVE.match(line)
-                if not known or known["name"] not in CALLABLE_DIRECTIVES:
+                if not known or (known["name"] not in CALLABLE_DIRECTIVES and known["name"] != "csv-table"):
                     literal_indent, arguments_end = _first_line_literal(lines, arguments_end, column)
                     pending_ignore = frozenset()
                     continue
@@ -511,15 +678,16 @@ def parse_rst_fragment(
         # The column of "..": the directive's own body is indented past it.
         indent = len(match["indent"].expandtabs())
         name, arg = match["name"], match["arg"]
-        # Whether it sits inside an enclosing class depends on where its line
-        # starts: `* .. function::` at column 0 is outside a class at column 0,
-        # even though its ".." is further right.
-        while scopes and scopes[-1][0] >= line_indent:
-            scopes.pop()
 
         if name in ("module", "currentmodule", "automodule"):
-            module = _module_argument(name, arg)
+            ctx.module = _module_argument(name, arg)
             # Sphinx changes only the module: an enclosing class stays open.
+            continue
+        if name == "csv-table":
+            # docutils parses each cell as a small page of its own.
+            for cell_line, cell in _csv_table_cells(lines, idx, indent, arg):
+                found.extend(parse_rst_fragment(path, cell, context=ctx, line_offset=line_offset + cell_line))
+            literal_indent = indent
             continue
         if name in LITERAL_DIRECTIVES:
             literal_indent = indent
@@ -527,17 +695,15 @@ def parse_rst_fragment(
         if name in AUTO_CLASS_DIRECTIVES:
             split = _split_signature(arg)
             if split is not None:
-                target = split[0]
                 # A dotted target (scrapy.Request) is fully qualified: its own
                 # module, then the class.
-                owner, _, cls = target.rpartition(".")
-                scopes.append((indent, cls, owner or None))
+                owner, _, cls = split[0].rpartition(".")
+                ctx.enter((cls, None), True, owner or None)
+                opened.append((indent, True, bool(owner)))
             continue
         if name not in CALLABLE_DIRECTIVES and name not in OTHER_OBJECT_DIRECTIVES:
             continue
 
-        # A scope's module override: None inherits; "" means no module at all.
-        sig_module = scopes[-1][2] if scopes and scopes[-1][2] is not None else module
         options = _directive_options(lines, idx)
         # Only something to call is checked. An attribute, and a decorator
         # (`.. decorator::`, or the `:decorator:` option of sphinxcontrib-trio:
@@ -546,10 +712,8 @@ def parse_rst_fragment(
         checked = name in CALLABLE_DIRECTIVES and "decorator" not in options
         if name == "method" and "staticmethod" in options:
             name = "staticmethod"
-        override = None
-        if "module" in options:
-            # `:module:` names this object's module; empty means its name is complete.
-            override = sig_module = options["module"]
+        # `:module:` names this object's module; empty means its name is complete.
+        sig_module = options.get("module", ctx.module)
         first = len(found)
         # The names of the directive's signatures, each once, as Sphinx keeps them.
         names: list[tuple[str, str | None]] = []
@@ -557,7 +721,7 @@ def parse_rst_fragment(
             split = _split_signature(sig)
             if split is None:
                 continue
-            named = _sphinx_name(split[0], _class_context(scopes))
+            named = _sphinx_name(split[0], ctx.klass)
             if named not in names:
                 names.append(named)
             if checked:
@@ -571,21 +735,17 @@ def parse_rst_fragment(
                 overloads = tuple(s.params for s in found[first:])
                 found[first] = replace(found[first], fields=fields, overloads=overloads)
 
-        # Sphinx nests the content under the last of those names: under the
-        # name itself for a class, under its prefix (`IMAP4` of `IMAP4.idle`)
-        # for anything else.
-        class_name, content_class = names[-1] if names else (None, None)
-        inherited = scopes[-1][2] if scopes else None
-        if name in CLASS_DIRECTIVES and class_name:
-            scopes.append((indent, class_name, override if override is not None else inherited))
-        elif content_class:
-            # Sphinx: inside `.. method:: IMAP4.idle`, names are put under IMAP4.
-            scopes.append((indent, content_class, override if override is not None else inherited))
-        elif override is not None:
-            # `:module:` applies to the directive's content (Sphinx pushes it
-            # in before_content), even of a function: the class stays.
-            scopes.append((indent, _class_context(scopes), override))
-    return found, module
+        # The content goes under the last of those names: under the name
+        # itself for a class, under its prefix (`IMAP4` of `IMAP4.idle`) for
+        # anything else. A `:module:` option applies to the content too.
+        nesting = name in CLASS_DIRECTIVES
+        ctx.enter(names[-1] if names else None, nesting, options.get("module"))
+        opened.append((indent, nesting, "module" in options))
+    # The end of the text ends every directive in it: a page goes on after
+    # an `{eval-rst}` block or a table cell.
+    while opened:
+        ctx.leave(*opened.pop()[1:])
+    return found
 
 
 def iter_rst_files(paths: list[Path]) -> list[Path]:

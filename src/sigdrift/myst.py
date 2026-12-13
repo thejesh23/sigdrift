@@ -17,6 +17,7 @@ Plain code fences are skipped, so examples inside them are never read.
 
 from __future__ import annotations
 
+import csv
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -26,11 +27,14 @@ from .rst import (
     CALLABLE_DIRECTIVES,
     CLASS_DIRECTIVES,
     OTHER_OBJECT_DIRECTIVES,
+    Context,
     DocField,
     DocSignature,
     _module_argument,
     _sphinx_name,
     _split_signature,
+    csv_cells,
+    csv_format,
     ignored_names,
     parse_field,
     parse_rst_fragment,
@@ -58,13 +62,17 @@ LITERAL_DIRECTIVES = rst.LITERAL_DIRECTIVES | {"code-cell", "literalinclude"}
 class _Fence:
     char: str
     length: int
-    kind: str  # "markdown" (directive body), "literal" (code), "eval-rst"
-    class_name: str | None = None
-    #: A ``:module:`` option on this directive: None inherits, "" means none.
-    module: str | None = None
+    kind: str  # "markdown" (directive body), "literal" (code), "eval-rst", "csv" (a csv-table)
     start: int = 0  # index of the opening line
     indent: int = 0  # column of the opening fence
+    #: The lines of an eval-rst block or a csv-table.
     content: list[str] = field(default_factory=list)
+    #: The first line after the directive's options: a `:param x:` line
+    #: before it is an option to MyST (an unknown one), not a field.
+    body: int = 0
+    #: For a Python directive, what Context.leave() needs when its content
+    #: ends: whether it is a class, and whether it has a ``:module:`` option.
+    leave: tuple[bool, bool] | None = None
     #: Index in ``found`` of the signature this directive documents.
     sig_index: int | None = None
     #: Parameter fields (``:param x:``) in this directive's own body.
@@ -76,29 +84,126 @@ def _closes(line: str, fence: _Fence) -> bool:
     return bool(match and match["fence"][0] == fence.char and len(match["fence"]) >= fence.length)
 
 
-_OPTION = re.compile(r"^:(?P<key>[\w-]+):\s*(?P<value>.*)$")
-_YAML_OPTION = re.compile(r"^(?P<key>[\w-]+):\s*(?P<value>.*)$")
+# One option, as MyST's restricted YAML reads it: a key, which ends at the
+# first colon that a space or the end of the line follows, and a value.
+# `module:pkg` is not one.
+_OPTION = re.compile(r"^(?P<key>[^\s#\"'][^\t]*?) *:(?: +(?P<value>.*))?$")
+# A value that is a block of text on the lines below: `|` or `>`, how to
+# trim and indent it, and nothing after that but a comment.
+_BLOCK_VALUE = re.compile(r"^[|>](?:[+-][1-9]?|[1-9][+-]?)?(?: +#.*| *)$")
+# What a backslash stands for in a double-quoted value.
+_ESCAPES = {"\\": "\\", '"': '"', "/": "/", " ": " ", "t": "\t", "n": "\n", "r": "\r", "0": "\0"}
+_HEX_ESCAPES = {"x": 2, "u": 4, "U": 8}
 
 
-def _fence_options(lines: list[str], start: int) -> dict[str, str]:
-    """Options right after a directive's opening fence: ``:key: value`` lines
-    or a ``---`` YAML block."""
-    options: dict[str, str] = {}
-    if start + 1 < len(lines) and lines[start + 1].strip() == "---":
-        for i in range(start + 2, len(lines)):
-            line = lines[i]
-            if line.strip() == "---":
+def _option_value(text: str) -> str | None:
+    """The value of an option written as ``text``, or None if MyST cannot
+    read it: plain text up to a ``#`` comment, or a quoted string with
+    nothing but a comment after it. (A quoted string that goes on over
+    several lines is not read either, though MyST does read it.)"""
+    text = text.strip(" ")
+    if text[:1] not in ("'", '"'):
+        if text[:1] in ("|", ">"):
+            # A block of text on the lines below; nothing but a comment may follow the sign.
+            return "" if _BLOCK_VALUE.match(text) else None
+        if text.startswith("#"):
+            return ""
+        comment = text.find(" #")
+        if comment >= 0:
+            text = text[:comment].rstrip(" ")
+        return None if "\t" in text else text  # YAML takes no tab outside quotes and comments
+    quote, chars, i = text[0], [], 1
+    while i < len(text):
+        char = text[i]
+        if char == quote:
+            if quote == "'" and text[i + 1 : i + 2] == "'":
+                chars.append("'")  # '' in a single-quoted value is one quote
+                i += 2
+                continue
+            rest = text[i + 1 :].strip(" ")
+            return "".join(chars) if not rest or rest.startswith("#") else None
+        if quote == '"' and char == "\\":
+            code = text[i + 1 : i + 2]
+            digits = _HEX_ESCAPES.get(code)
+            if digits is not None:
+                number = text[i + 2 : i + 2 + digits]
+                if len(number) != digits or not all(c in "0123456789abcdefABCDEF" for c in number):
+                    return None
+                try:
+                    chars.append(chr(int(number, 16)))
+                except (OverflowError, ValueError):
+                    return None
+                i += 2 + digits
+                continue
+            if code not in _ESCAPES:
+                return None
+            chars.append(_ESCAPES[code])
+            i += 2
+            continue
+        chars.append(char)
+        i += 1
+    return None  # the quote is never closed
+
+
+def _content_options(lines: list[str], start: int, indent: int = 0) -> tuple[dict[str, str], int]:
+    """The options at the top of a directive's content, which starts at
+    ``lines[start]``, and the index of the first line after them. ``indent``
+    is the column of the directive's fence: its content starts there too.
+
+    They are a ``---`` block, or the lines that start with a colon
+    (``:key: value``; a colon fence is not one). MyST reads both as a
+    restricted YAML, and takes none of the options if one cannot be read.
+    """
+    block: list[str] = []
+    end = start
+    if start < len(lines) and _without_indent(lines[start], indent).startswith("---"):
+        end = len(lines)
+        for i in range(start + 1, len(lines)):
+            line = _without_indent(lines[i], indent)
+            if line.startswith("---"):
+                end = i + 1
                 break
-            option = _YAML_OPTION.match(line.strip())
-            if option:
-                options[option["key"]] = option["value"].strip().strip("'\"")
-        return options
-    for i in range(start + 1, len(lines)):
-        option = _OPTION.match(lines[i].strip())
-        if not option:
-            break
-        options[option["key"]] = option["value"].strip()
-    return options
+            block.append(line)
+    else:
+        while end < len(lines):
+            stripped = lines[end].lstrip()
+            if not stripped.startswith(":") or stripped.startswith(":::"):
+                break
+            block.append(stripped[1:])
+            end += 1
+    options: dict[str, str] = {}
+    key = None
+    for line in block:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if line[:1].isspace():
+            if key is None:
+                return {}, end
+            options[key] = f"{options[key]} {line.strip()}".strip()  # a value that goes on
+            continue
+        option = _OPTION.match(line.rstrip(" "))
+        value = _option_value(option["value"] or "") if option and " #" not in option["key"] else None
+        if value is None:
+            return {}, end
+        key = option["key"]
+        options[key] = value
+    return options, end
+
+
+def _fence_options(lines: list[str], start: int, indent: int) -> tuple[dict[str, str], int]:
+    """The options right after a directive's opening fence at
+    ``lines[start]``, in column ``indent``, and the index of the first line
+    of its body."""
+    return _content_options(lines, start + 1, indent)
+
+
+def _without_indent(text: str, indent: int) -> str:
+    """``text`` without the first ``indent`` columns, if they are spaces: a
+    line of a fenced block, as CommonMark takes the fence's indent off it."""
+    n = 0
+    while n < indent and n < len(text) and text[n] == " ":
+        n += 1
+    return text[n:]
 
 
 def _indented_code(lines: list[str], idx: int, indent: int) -> bool:
@@ -126,24 +231,29 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
     if text is None:
         text = path.read_text(encoding="utf-8-sig")
     text = text.removeprefix("\ufeff")  # a byte-order mark, as Sphinx drops it
-    lines = source_lines(text)
-    module: str | None = None
-    stack: list[_Fence] = []
     found: list[DocSignature] = []
+    _parse_lines(path, source_lines(text), Context(), 0, found)
+    return found
+
+
+def _parse_lines(
+    path: Path, lines: list[str], ctx: Context, line_offset: int, found: list[DocSignature]
+) -> None:
+    """Add the signatures in ``lines`` to ``found``: a page, or a part of
+    one that MyST reads as a page of its own (a cell of a ``csv-table``).
+    ``ctx`` is the page's and is changed as the lines are read;
+    ``line_offset`` is added to every line number."""
+    stack: list[_Fence] = []
     pending_ignore: frozenset[str] = frozenset()
 
     def flush_eval_rst(fence: _Fence) -> None:
-        # The block starts in the enclosing MyST class, and a module it sets
-        # (`.. currentmodule::`) applies to the rest of the page.
-        nonlocal module
-        outer = next((f.class_name for f in reversed(stack) if f.class_name), None)
-        # A `:module:` option on a directive around the block applies to it too.
-        override = next((f.module for f in reversed(stack) if f.module is not None), None)
-        sigs, module = parse_rst_fragment(
-            path, "\n".join(fence.content), module=module, line_offset=fence.start + 1,
-            classname=outer, scope_module=override,
+        # The block starts where the page is (in a class, under a `:module:`
+        # option), and what it sets (`.. currentmodule::`) applies after it.
+        found.extend(
+            parse_rst_fragment(
+                path, "\n".join(fence.content), context=ctx, line_offset=line_offset + fence.start + 1
+            )
         )
-        found.extend(sigs)
         # A field list at the top of the block lands in the body of the
         # directive around it (a common way to write `:param:` fields in
         # MyST without its fieldlist extension): they are that directive's.
@@ -153,14 +263,36 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
                 if text[fence.indent : fence.indent + 1] == ":":
                     parsed = parse_field(text)
                     if parsed:
-                        directive.fields.append(DocField(fence.start + 2 + offset, *parsed))
+                        directive.fields.append(DocField(line_offset + fence.start + 2 + offset, *parsed))
+
+    def flush_csv(fence: _Fence) -> None:
+        # MyST reads each cell as a small page of its own: the cells of the
+        # `header` option first, then those of the rows.
+        options, body = _content_options(fence.content, 0, fence.indent)
+        fmt = csv_format(options)
+        rows = [
+            (fence.start + 1 + n, _without_indent(text, fence.indent)) for n, text in enumerate(fence.content)
+        ][body:]
+        if fmt is None or "file" in options or "url" in options or not any(text.strip() for _, text in rows):
+            return  # no table: an option is wrong, or the rows are elsewhere
+        header = [(fence.start, text) for text in options.get("header", "").split("\n")]
+        try:
+            cells = csv_cells(header, fmt) + csv_cells(rows, fmt)
+        except csv.Error:
+            return
+        for cell_line, cell in cells:
+            _parse_lines(path, cell.split("\n"), ctx, line_offset + cell_line, found)
 
     def close(fence: _Fence) -> None:
         if fence.kind == "eval-rst":
             flush_eval_rst(fence)
+        elif fence.kind == "csv":
+            flush_csv(fence)
         elif fence.sig_index is not None and fence.fields:
             sig = found[fence.sig_index]
             found[fence.sig_index] = replace(sig, fields=tuple(fence.fields), overloads=(sig.params,))
+        if fence.leave is not None:
+            ctx.leave(*fence.leave)
 
     for idx, line in enumerate(lines):
         # CommonMark reads a fenced block as raw text up to the first line
@@ -168,14 +300,13 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
         # the outermost block it matches, and every block inside with it.
         closing = next((i for i, open_fence in enumerate(stack) if _closes(line, open_fence)), None)
         if closing is not None:
-            for inner in reversed(stack[closing:]):
-                stack.pop()
-                close(inner)
+            while len(stack) > closing:
+                close(stack.pop())
             pending_ignore = frozenset()
             continue
         top = stack[-1] if stack else None
         if top is not None and top.kind != "markdown":
-            if top.kind == "eval-rst":
+            if top.kind in ("eval-rst", "csv"):
                 top.content.append(line)
             continue
 
@@ -192,10 +323,15 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
                 pending_ignore = frozenset()
                 # A field list item directly in a directive's body (MyST's
                 # fieldlist syntax), not in a nested fence.
-                if top is not None and top.sig_index is not None and line[top.indent : top.indent + 1] == ":":
+                if (
+                    top is not None
+                    and top.sig_index is not None
+                    and idx >= top.body
+                    and line[top.indent : top.indent + 1] == ":"
+                ):
                     parsed = parse_field(line)
                     if parsed:
-                        top.fields.append(DocField(idx + 1, *parsed))
+                        top.fields.append(DocField(line_offset + idx + 1, *parsed))
             continue
 
         char, length = fence["fence"][0], len(fence["fence"])
@@ -217,19 +353,22 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
             kind = "literal" if char == ":" else "eval-rst"
             stack.append(_Fence(char, length, kind, start=idx, indent=indent))
             continue
+        if name == "csv-table":
+            stack.append(_Fence(char, length, "csv", start=idx, indent=indent))
+            continue
         if name in LITERAL_DIRECTIVES:
             stack.append(_Fence(char, length, "literal", indent=indent))
             continue
         if name in ("module", "currentmodule", "automodule"):
-            module = _module_argument(name, arg)
+            ctx.module = _module_argument(name, arg)
             stack.append(_Fence(char, length, "markdown", indent=indent))
             continue
 
-        class_name = None
-        override = None
+        leave = None
         sig_index = None
+        body = 0
         if name in CALLABLE_DIRECTIVES or name in OTHER_OBJECT_DIRECTIVES:
-            options = _fence_options(lines, idx)
+            options, body = _fence_options(lines, idx, indent)
             # Only something to call is checked. An attribute, and a decorator
             # (`{decorator}`, or the `:decorator:` option of sphinxcontrib-trio:
             # shown as "@name", a usage), are read only for what their name
@@ -237,29 +376,30 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
             checked = name in CALLABLE_DIRECTIVES and "decorator" not in options
             if name == "method" and "staticmethod" in options:
                 name = "staticmethod"
-            # `:module:` names this object's module and the module of what is
-            # nested in it; empty means the names are complete.
-            override = options.get("module")
+            named = None
             split = _split_signature(arg)
             if split is not None:
-                outer = next((f.class_name for f in reversed(stack) if f.class_name), None)
                 # Sphinx's naming, as in the RST reader: `Inner.go` inside
-                # `Widget` is `Widget.Inner.go`; inside `{method} C.cm` or
-                # `{attribute} C.size`, names are put under C.
-                qualname, content_class = _sphinx_name(split[0], outer)
-                class_name = qualname if name in CLASS_DIRECTIVES else content_class or None
+                # `Widget` is `Widget.Inner.go`.
+                named = _sphinx_name(split[0], ctx.klass)
                 if checked:
-                    sig_module = override
-                    if sig_module is None:
-                        sig_module = next((f.module for f in reversed(stack) if f.module is not None), module)
                     sig_index = len(found)
-                    found.append(DocSignature(path, idx + 1, name, sig_module, qualname, split[1], ignored))
+                    # `:module:` names this object's module; empty means its name is complete.
+                    sig_module = options.get("module", ctx.module)
+                    found.append(
+                        DocSignature(path, line_offset + idx + 1, name, sig_module, named[0], split[1], ignored)
+                    )
+            # The content goes under the name, as in the RST reader: under
+            # a class, or under the prefix of a dotted name (`{method} C.cm`,
+            # `{attribute} C.size`), and under a `:module:` option.
+            nesting = name in CLASS_DIRECTIVES
+            ctx.enter(named, nesting, options.get("module"))
+            leave = (nesting, "module" in options)
         stack.append(
-            _Fence(char, length, "markdown", class_name=class_name, module=override,
-                   sig_index=sig_index, indent=indent)
+            _Fence(char, length, "markdown", sig_index=sig_index, indent=indent, body=body, leave=leave)
         )
 
     # CommonMark closes unterminated fences at the end of the document.
-    for fence in reversed(stack):
-        close(fence)
-    return found
+    while stack:
+        close(stack.pop())
+

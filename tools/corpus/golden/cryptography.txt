@@ -567,7 +567,7 @@ S docs/hazmat/primitives/twofactor.rst:204 cryptography.hazmat.primitives.twofac
 S docs/hazmat/primitives/twofactor.rst:209 cryptography.hazmat.primitives.twofactor.totp.TOTP.verify - fields=totp,time
 S docs/hazmat/primitives/twofactor.rst:216 cryptography.hazmat.primitives.twofactor.totp.TOTP.get_provisioning_uri - fields=account_name,account_name,issuer,issuer
 S docs/openssl.rst:18 cryptography.hazmat.backends.openssl.openssl_version_text -
-S docs/openssl.rst:23 cryptography.hazmat.backends.openssl.openssl_version_number -
+S docs/openssl.rst:23 openssl_version_number -
 S docs/x509/certificate-transparency.rst:12 cryptography.x509.certificate_transparency.SignedCertificateTimestamp -
 S docs/x509/certificate-transparency.rst:88 cryptography.x509.certificate_transparency.Version -
 S docs/x509/certificate-transparency.rst:98 cryptography.x509.certificate_transparency.LogEntryType -
