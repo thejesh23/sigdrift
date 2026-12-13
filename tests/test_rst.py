@@ -1093,3 +1093,233 @@ def test_a_csv_table_sphinx_cannot_show_has_no_cells():
         """
     )
     assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["real"]
+
+
+def test_directives_in_grid_table_cells_are_read():
+    # docutils parses every cell of a grid table as a small page of its
+    # own: a class in a cell holds its methods, a cell may span columns or
+    # rows, and a header row is a row like any other. Checked against
+    # Sphinx 9.2 and 7.3.
+    text = dedent(
+        """\
+        .. module:: pkg
+
+        +------------------------------+---------------------+
+        | .. function:: in_a_cell(a)   | text                |
+        +------------------------------+---------------------+
+        | text                         | .. class:: InCell(b)|
+        |                              |                     |
+        |                              |    .. method:: m(c) |
+        +------------------------------+---------------------+
+
+        +---------------------------+----------------------------+
+        | Header                    | .. function:: in_head(a)   |
+        +===========================+============================+
+        | .. function:: spans(a, b)                              |
+        +---------------------------+----------------------------+
+        | .. function:: tall(a)     | .. function:: right_top(b) |
+        |                           +----------------------------+
+        |    Body of tall.          | .. function:: right_low(c) |
+        +---------------------------+----------------------------+
+
+        .. function:: after_the_tables(x)
+        """
+    )
+    found = [(s.line, s.fullname, s.params) for s in parse_rst(Path("x.rst"), text)]
+    assert found == [
+        (4, "pkg.in_a_cell", "a"),
+        (6, "pkg.InCell", "b"),
+        (8, "pkg.InCell.m", "c"),
+        (12, "pkg.in_head", "a"),
+        (14, "pkg.spans", "a, b"),
+        (16, "pkg.tall", "a"),
+        (16, "pkg.right_top", "b"),
+        (18, "pkg.right_low", "c"),
+        (21, "pkg.after_the_tables", "x"),
+    ]
+
+
+def test_directives_in_simple_table_cells_are_read():
+    # In a simple table a row starts where the first column has text, so a
+    # directive in the first column cannot have a body: the line under it
+    # is the next row. Text may run past the end of the last column, and a
+    # line of dashes makes the row above it span columns.
+    text = dedent(
+        """\
+        .. module:: pkg
+
+        ==============================  =============================
+        Header                          .. function:: in_the_head(a)
+        ==============================  =============================
+        .. function:: first_column(a)   .. class:: SimpleCls(b)
+
+           A new row, not a body.          .. method:: not_in_the_class(c)
+        text                            .. function:: past_the_end_of_the_last_column(d)
+
+                                        .. function:: same_row_after_a_blank_line(e)
+        ------------------------------  -----------------------------
+        .. function:: spans_both_columns(a, b)
+        -------------------------------------------------------------
+        .. function:: last_row(f)       text
+        ==============================  =============================
+
+        .. function:: after_the_table(x)
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == [
+        "in_the_head",
+        "first_column", "SimpleCls", "not_in_the_class",
+        "past_the_end_of_the_last_column", "same_row_after_a_blank_line",
+        "spans_both_columns",
+        "last_row",
+        "after_the_table",
+    ]
+
+
+def test_a_table_is_read_where_the_page_is():
+    # In a class, a cell's names are the class's. A table can sit in a list
+    # item, in a directive, in a block quote and in another table's cell,
+    # and it can start a list item, as in a `list-table`.
+    text = dedent(
+        """\
+        .. class:: Holder(a)
+
+           +-------------------------------+--------+
+           | .. method:: in_a_cell(a)      | text   |
+           +-------------------------------+--------+
+
+           ==============================  =====
+           .. method:: in_a_simple_one(a)  text
+           ==============================  =====
+
+           .. method:: after_the_tables(b)
+
+        .. function:: Outer.dotted(a)
+
+           +------------------------------+-------------------------------+
+           | .. function:: first_cell(a)  | .. function:: second_cell(b)  |
+           +------------------------------+-------------------------------+
+
+        * Item:
+
+          +------------------------------+
+          | .. function:: in_a_list(a)   |
+          +------------------------------+
+
+        .. table:: A title
+           :widths: auto
+
+           +---------------------------------------+
+           | .. function:: in_a_table_directive(a) |
+           +---------------------------------------+
+
+        .. note::
+           +-------------------------------------+
+           | +---------------------------------+ |
+           | | .. function:: in_a_nested_one(a)| |
+           | +---------------------------------+ |
+           +-------------------------------------+
+
+            +-----------------------------------+
+            | .. function:: in_a_block_quote(a) |
+            +-----------------------------------+
+
+        .. list-table::
+
+           * - +---------------------------------------+
+               | .. function:: starts_a_list_item(a)   |
+               +---------------------------------------+
+             - =====  ==================================
+               text   .. function:: simple_in_a_list(b)
+               =====  ==================================
+
+        +----------------------------------------+
+        | * .. function:: after_a_marker(a)      |
+        +----------------------------------------+
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == [
+        "Holder", "Holder.in_a_cell", "Holder.in_a_simple_one", "Holder.after_the_tables",
+        "Outer.dotted", "Outer.first_cell", "second_cell",
+        "in_a_list",
+        "in_a_table_directive",
+        "in_a_nested_one",
+        "in_a_block_quote",
+        "starts_a_list_item", "simple_in_a_list",
+        "after_a_marker",
+    ]
+
+
+def test_a_table_docutils_rejects_has_no_cells():
+    # A border that goes on a paragraph is text. A grid table with a ragged
+    # right edge or no bottom border is shown as text. A simple table with
+    # no bottom border takes the rest of the block it is in with it.
+    text = dedent(
+        """\
+        Paragraph right above, with no blank line.
+        +----------------------------+
+        | .. function:: no_blank(a)  |
+        +----------------------------+
+
+        +----------------------------+
+        | .. function:: ragged(a)  |
+        +----------------------------+
+
+        +-----------------------------+
+        | .. function:: no_bottom(a)  |
+
+        +--------------------------------+
+        | .. function:: text_below(a)    |
+        +--------------------------------+
+        Text right below is fine.
+
+        .. note::
+
+           =====  =====
+           never closed
+
+           .. function:: gone_with_the_table(a)
+
+        .. function:: after_the_note(b)
+
+        =====  =====================================
+        a      b
+        =====  ==============
+        .. function:: after_a_border_of_another_length(c)
+
+        =====  =====================================
+        x    y .. function:: text_between_columns(d)
+        =====  =====================================
+
+        =====  =====
+        never closed, at the top level
+
+        .. function:: gone_to_the_end_of_the_page(a)
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == [
+        "text_below", "after_the_note", "after_a_border_of_another_length",
+    ]
+
+
+def test_wide_and_combining_characters_in_a_table():
+    # A table is cut by columns. A wide character (here three of them)
+    # takes two, and a combining one (the accent on the e) takes none.
+    wide = chr(0x65E5) + chr(0x672C) + chr(0x8A9E)
+    accented = "e" + chr(0x301) + "a"
+    text = (
+        "+------------+----------------------------------+\n"
+        f"| {wide}     | .. function:: after_wide(a)      |\n"
+        "+------------+----------------------------------+\n"
+        f"| {accented}         | .. function:: after_combining(b) |\n"
+        "+------------+----------------------------------+\n"
+        "\n"
+        "==========  ================================\n"
+        f"{wide}      .. function:: simple_after_wide(c)\n"
+        f"{accented}          .. function:: simple_after_combining(d)\n"
+        "==========  ================================\n"
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == [
+        "after_wide", "after_combining", "simple_after_wide", "simple_after_combining",
+    ]
+
