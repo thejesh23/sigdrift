@@ -17,6 +17,7 @@ Plain code fences are skipped, so examples inside them are never read.
 
 from __future__ import annotations
 
+import csv
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -32,6 +33,8 @@ from .rst import (
     _module_argument,
     _sphinx_name,
     _split_signature,
+    csv_cells,
+    csv_format,
     ignored_names,
     parse_field,
     parse_rst_fragment,
@@ -59,10 +62,10 @@ LITERAL_DIRECTIVES = rst.LITERAL_DIRECTIVES | {"code-cell", "literalinclude"}
 class _Fence:
     char: str
     length: int
-    kind: str  # "markdown" (directive body), "literal" (code), "eval-rst"
+    kind: str  # "markdown" (directive body), "literal" (code), "eval-rst", "csv" (a csv-table)
     start: int = 0  # index of the opening line
     indent: int = 0  # column of the opening fence
-    #: The lines of an eval-rst block.
+    #: The lines of an eval-rst block or a csv-table.
     content: list[str] = field(default_factory=list)
     #: The first line after the directive's options: a `:param x:` line
     #: before it is an option to MyST (an unknown one), not a field.
@@ -236,9 +239,10 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
 def _parse_lines(
     path: Path, lines: list[str], ctx: Context, line_offset: int, found: list[DocSignature]
 ) -> None:
-    """Add the signatures in ``lines`` to ``found``. ``ctx`` is the page's
-    and is changed as the lines are read; ``line_offset`` is added to every
-    line number."""
+    """Add the signatures in ``lines`` to ``found``: a page, or a part of
+    one that MyST reads as a page of its own (a cell of a ``csv-table``).
+    ``ctx`` is the page's and is changed as the lines are read;
+    ``line_offset`` is added to every line number."""
     stack: list[_Fence] = []
     pending_ignore: frozenset[str] = frozenset()
 
@@ -261,9 +265,29 @@ def _parse_lines(
                     if parsed:
                         directive.fields.append(DocField(line_offset + fence.start + 2 + offset, *parsed))
 
+    def flush_csv(fence: _Fence) -> None:
+        # MyST reads each cell as a small page of its own: the cells of the
+        # `header` option first, then those of the rows.
+        options, body = _content_options(fence.content, 0, fence.indent)
+        fmt = csv_format(options)
+        rows = [
+            (fence.start + 1 + n, _without_indent(text, fence.indent)) for n, text in enumerate(fence.content)
+        ][body:]
+        if fmt is None or "file" in options or "url" in options or not any(text.strip() for _, text in rows):
+            return  # no table: an option is wrong, or the rows are elsewhere
+        header = [(fence.start, text) for text in options.get("header", "").split("\n")]
+        try:
+            cells = csv_cells(header, fmt) + csv_cells(rows, fmt)
+        except csv.Error:
+            return
+        for cell_line, cell in cells:
+            _parse_lines(path, cell.split("\n"), ctx, line_offset + cell_line, found)
+
     def close(fence: _Fence) -> None:
         if fence.kind == "eval-rst":
             flush_eval_rst(fence)
+        elif fence.kind == "csv":
+            flush_csv(fence)
         elif fence.sig_index is not None and fence.fields:
             sig = found[fence.sig_index]
             found[fence.sig_index] = replace(sig, fields=tuple(fence.fields), overloads=(sig.params,))
@@ -282,7 +306,7 @@ def _parse_lines(
             continue
         top = stack[-1] if stack else None
         if top is not None and top.kind != "markdown":
-            if top.kind == "eval-rst":
+            if top.kind in ("eval-rst", "csv"):
                 top.content.append(line)
             continue
 
@@ -328,6 +352,9 @@ def _parse_lines(
             # fence it is an unknown directive, and nothing in it is rendered.
             kind = "literal" if char == ":" else "eval-rst"
             stack.append(_Fence(char, length, kind, start=idx, indent=indent))
+            continue
+        if name == "csv-table":
+            stack.append(_Fence(char, length, "csv", start=idx, indent=indent))
             continue
         if name in LITERAL_DIRECTIVES:
             stack.append(_Fence(char, length, "literal", indent=indent))

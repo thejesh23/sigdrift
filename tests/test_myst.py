@@ -754,6 +754,84 @@ def test_names_follow_sphinx_after_a_nested_directive_and_a_module_option():
     ]
 
 
+def test_fences_in_csv_table_cells_are_read():
+    # MyST reads every cell of a `{csv-table}` as a small page of its own,
+    # in Markdown: a fence in a cell is a directive (the cell's end closes
+    # it), RST text is not. Checked against Sphinx.
+    text = dedent(
+        """\
+        ```{py:module} pkg
+        ```
+
+        ````{csv-table} Plain
+        ```{function} first_row(a)
+        "```{function} quoted(a, b)", text
+        ````
+
+        ````{csv-table} On several lines
+        :header: '"```{function} in_the_header(a, b)", Text'
+
+        "```{function} several_lines(a, b)
+        Body.
+        ```", other
+        ````
+
+        ````{csv-table} RST in a MyST cell
+        .. function:: not_a_directive_here(a)
+        ````
+
+        `````{class} Holder(a)
+
+        ````{csv-table} In a class
+        ```{method} in_a_cell(a)
+        ````
+
+        ```{method} after_the_table(b)
+        ```
+        `````
+
+        ````{eval-rst}
+        .. csv-table:: In eval-rst
+
+           .. function:: rst_cell(a), text
+        ````
+
+        ````{csv-table} Its own delimiter
+        ---
+        delim: ";"
+        ---
+        ```{function} semicolons(a, b); text
+        ````
+
+        - Item:
+
+          ````{csv-table} In a list item
+          ---
+          delim: ";"
+          ---
+          ```{function} in_a_list_item(a, b); text
+          ````
+
+        ```{function} after_the_tables(x)
+        ```
+        """
+    )
+    found = [(s.line, s.qualname, s.params) for s in parse_myst(Path("x.md"), text)]
+    assert found == [
+        (5, "first_row", "a"),
+        (6, "quoted", "a, b"),
+        (9, "in_the_header", "a, b"),
+        (12, "several_lines", "a, b"),
+        (21, "Holder", "a"),
+        (24, "Holder.in_a_cell", "a"),
+        (27, "Holder.after_the_table", "b"),
+        (34, "rst_cell", "a"),
+        (41, "semicolons", "a, b"),
+        (50, "in_a_list_item", "a, b"),
+        (53, "after_the_tables", "x"),
+    ]
+
+
 def test_options_follow_the_rules_of_mysts_restricted_yaml():
     # Each line checked against myst-parser's own tokenizer (5.2 and 4.0):
     # what it reads as options, and what makes it give up on all of them.
@@ -782,3 +860,4 @@ def test_options_follow_the_rules_of_mysts_restricted_yaml():
     assert options("k:: v") == {"k:": "v"}
     assert options("k: v: w") == {"k": "v: w"}
     assert options("module: pkg\nbad:x") == {}  # one line MyST cannot read costs them all
+

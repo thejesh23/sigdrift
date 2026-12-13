@@ -969,3 +969,127 @@ def test_a_module_set_under_a_module_option_is_undone_when_the_directive_ends():
         ("", "empty_option"), ("", "under_empty"), ("set_inside", "after_set_inside"), ("kept", "at_the_end"),
         ("tmp", "no_module"), ("tmp", "under_tmp"), (None, "none_again"),
     ]
+
+
+def test_directives_in_csv_table_cells_are_read():
+    # docutils parses every cell of a `csv-table` as a small page of its
+    # own: the `:header:` option's first, then the rows'. Each signature is
+    # reported on the line it is written on. Checked against Sphinx.
+    text = dedent(
+        """\
+        .. module:: pkg
+
+        .. csv-table:: Plain
+
+           .. function:: plain_cell(a), text
+
+        .. csv-table:: Quoted
+           :header: ".. function:: in_the_header(a)", "Text"
+
+           ".. function:: quoted_cell(a, b)", "text"
+           plain, ".. class:: InSecondCell(x)"
+
+        .. csv-table:: On several lines
+
+           ".. function:: several_lines(a, b)
+
+              Body of the cell.
+
+              .. function:: nested_in_the_cell(c)", "other", ".. function:: after_it(d)"
+
+        .. csv-table:: Its own delimiter and quote
+           :delim: ;
+           :quote: '
+
+           '.. function:: semicolons(a; b)'; .. function:: second(a, b)
+
+        .. csv-table:: Escapes
+           :escape: \\
+
+           ".. function:: escaped(a, b=\\"x\\")", text
+
+        .. csv-table:: Doubled quotes, and spaces kept
+           :keepspace:
+
+           ".. function:: doubled(a, b=""x"")",   .. function:: after_spaces(a)
+
+        .. function:: after_the_tables(x)
+        """
+    )
+    found = [(s.line, s.fullname, s.params) for s in parse_rst(Path("x.rst"), text)]
+    assert found == [
+        (5, "pkg.plain_cell", "a"),
+        (8, "pkg.in_the_header", "a"),
+        (10, "pkg.quoted_cell", "a, b"),
+        (11, "pkg.InSecondCell", "x"),
+        (15, "pkg.several_lines", "a, b"),
+        (19, "pkg.nested_in_the_cell", "c"),
+        (19, "pkg.after_it", "d"),
+        (25, "pkg.semicolons", "a; b"),
+        (25, "pkg.second", "a, b"),
+        (30, "pkg.escaped", 'a, b="x"'),
+        (35, "pkg.doubled", 'a, b="x"'),
+        (35, "pkg.after_spaces", "a"),
+        (37, "pkg.after_the_tables", "x"),
+    ]
+
+
+def test_a_csv_table_cell_is_read_where_the_page_is():
+    # In a class, a cell's names are the class's; and what a cell opens, a
+    # class or a dotted name's prefix, ends with the cell.
+    text = dedent(
+        """\
+        .. class:: Holder(a)
+
+           .. csv-table:: In a class
+
+              .. method:: in_a_cell(a), text
+
+           .. method:: after_the_table(b)
+
+        .. function:: Outer.dotted(a)
+
+           .. csv-table:: Under a dotted name
+
+              .. function:: first_cell(a), .. function:: second_cell(b)
+
+        .. csv-table:: A class in a cell
+
+           ".. class:: InCell(a)
+
+              .. method:: of_it(b)", ".. method:: next_cell(c)"
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == [
+        "Holder", "Holder.in_a_cell", "Holder.after_the_table",
+        "Outer.dotted", "Outer.first_cell", "second_cell",
+        "InCell", "InCell.of_it", "next_cell",
+    ]
+
+
+def test_a_csv_table_sphinx_cannot_show_has_no_cells():
+    # No rows of its own (no blank line before them, or they come from a
+    # file), or rows that are not CSV: Sphinx shows no table.
+    text = dedent(
+        """\
+        .. csv-table:: No blank line
+           .. function:: no_blank_line(a)
+
+        .. csv-table:: Not CSV
+
+           ".. function:: unterminated(a), text
+
+        .. csv-table:: From a file
+           :file: rows.csv
+
+           .. function:: with_a_file(a)
+
+        .. csv-table:: Two characters
+           :delim: ab
+
+           .. function:: bad_delimiter(a)
+
+        .. function:: real(x)
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["real"]

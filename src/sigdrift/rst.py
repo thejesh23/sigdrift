@@ -8,6 +8,7 @@ so each signature comes back with the dotted name needed to import it.
 
 from __future__ import annotations
 
+import csv
 import re
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -42,7 +43,7 @@ LITERAL_DIRECTIVES = frozenset(
     {
         "code-block", "code", "sourcecode", "parsed-literal", "doctest", "testcode",
         "testoutput", "testsetup", "testcleanup", "ipython", "jupyter-execute",
-        "productionlist", "math", "raw", "csv-table", "graphviz", "mermaid", "prompt",
+        "productionlist", "math", "raw", "graphviz", "mermaid", "prompt",
         "line-block",
     }
 )
@@ -344,6 +345,120 @@ def _directive_fields(lines: list[str], start: int, indent: int) -> tuple[DocFie
     return tuple(fields)
 
 
+# A character given by its code, as docutils accepts it in an option: 0x3b,
+# x3b, \\x3b, U+003B, \\u003b or &#x3b;
+_CHARACTER_CODE = re.compile(r"(?:0x|x|\\x|U\+?|\\u)([0-9a-f]+)$|&#x([0-9a-f]+);$", re.IGNORECASE)
+# An option line of a directive: the colon after the name is followed by a
+# space or the end of the line.
+_FIELD_MARKER = re.compile(r"^:(?P<key>[\w-]+):(?:\s+(?P<value>.*))?$")
+
+
+def _option_character(text: str, *, named: bool = False) -> str:
+    """The one character a ``csv-table`` option names, as docutils reads it:
+    the character itself, its code (``59``, ``0x3b``, ``U+003B``) or, for the
+    delimiter (``named``), ``tab`` or ``space``. ValueError if it is not one."""
+    if named and text in ("tab", "space"):
+        return "\t" if text == "tab" else " "
+    code = _CHARACTER_CODE.match(text)
+    try:
+        char = chr(int(text)) if text.isdigit() else chr(int(code[1] or code[2], 16)) if code else text
+    except (OverflowError, ValueError) as exc:
+        raise ValueError(text) from exc
+    if len(char) != 1:
+        raise ValueError(text)
+    return char
+
+
+def csv_format(options: dict[str, str]) -> dict[str, object] | None:
+    """How a ``csv-table`` with these options writes its rows, as arguments
+    for ``csv.reader`` (docutils' ``CSVTable.DocutilsDialect``). None if an
+    option is not a single character: docutils then reports an error and
+    shows no table."""
+    fmt: dict[str, object] = {
+        "delimiter": ",", "quotechar": '"', "doublequote": True, "skipinitialspace": True, "strict": True,
+    }
+    try:
+        if "delim" in options:
+            fmt["delimiter"] = _option_character(options["delim"], named=True)
+        if "quote" in options:
+            fmt["quotechar"] = _option_character(options["quote"])
+        if "escape" in options:
+            fmt["doublequote"] = False
+            fmt["escapechar"] = _option_character(options["escape"])
+    except ValueError:
+        return None
+    if "keepspace" in options:
+        fmt["skipinitialspace"] = False
+    return fmt
+
+
+def csv_cells(rows: list[tuple[int, str]], fmt: dict[str, object]) -> list[tuple[int, str]]:
+    """The cells of the CSV text in ``rows``, lines given as ``(line index,
+    text)``. Each cell that holds text comes with the index of the line it
+    starts on. Raises ``csv.Error`` if the lines are not CSV."""
+    cells: list[tuple[int, str]] = []
+    try:
+        reader = csv.reader((text + "\n" for _, text in rows), **fmt)
+    except (TypeError, ValueError) as exc:  # the delimiter is the quote character, say
+        raise csv.Error(str(exc)) from exc
+    while True:
+        start = reader.line_num  # the lines read before this row
+        row = next(reader, None)
+        if row is None:
+            return cells
+        for cell in row:
+            if cell.strip():
+                cells.append((rows[min(start, len(rows) - 1)][0], cell))
+            # A cell with a line break in it (a quoted one) ends on a later
+            # line, where the next cell starts.
+            start += cell.count("\n")
+
+
+def _csv_table_cells(lines: list[str], start: int, indent: int, first: str) -> list[tuple[int, str]]:
+    """The cells of the ``csv-table`` directive at ``lines[start]`` that hold
+    text, each with the index of the line it starts on, in the order docutils
+    reads them: those of the ``:header:`` option, then those of the rows.
+
+    Nothing if the table has no rows of its own (none, or they come from a
+    file or a URL), or if they are not CSV: Sphinx then shows no table.
+    """
+    # The directive's block, as docutils cuts it out: the rest of the first
+    # line, then every line indented past the "..", without their margin.
+    block: list[tuple[int, str]] = []
+    for i in range(start + 1, len(lines)):
+        line = lines[i].expandtabs()  # as docutils does, before anything else
+        if line.strip() and len(line) - len(line.lstrip()) <= indent:
+            break
+        block.append((i, line))
+    margin = min((len(text) - len(text.lstrip()) for _, text in block if text.strip()), default=0)
+    block = [(i, text[margin:]) for i, text in block]
+    if first.strip():
+        block.insert(0, (start, first.strip()))
+    # Up to the first blank line: the title, then the options. After it: the rows.
+    blank = next((n for n, (_, text) in enumerate(block) if not text.strip()), len(block))
+    options: dict[str, str] = {}
+    header_line = start
+    key = None
+    for i, text in block[:blank]:
+        option = _FIELD_MARKER.match(text)
+        if option:
+            key = option["key"]
+            options[key] = (option["value"] or "").strip()
+            if key == "header":
+                header_line = i
+        elif key is not None:
+            options[key] += "\n" + text.strip()  # a value that goes on
+    rows = block[blank + 1 :]
+    fmt = csv_format(options)
+    if fmt is None or "file" in options or "url" in options or not any(text.strip() for _, text in rows):
+        return []
+    header = [(header_line + n, text) for n, text in enumerate(options.get("header", "").split("\n"))]
+    try:
+        return csv_cells(header, fmt) + csv_cells(rows, fmt)
+    except csv.Error:
+        return []
+
+
 def parse_rst(
     path: Path, text: str | None = None, *, module: str | None = None, line_offset: int = 0
 ) -> list[DocSignature]:
@@ -443,7 +558,7 @@ def parse_rst_fragment(
     path: Path, text: str | None = None, *, context: Context | None = None, line_offset: int = 0
 ) -> list[DocSignature]:
     """:func:`parse_rst`, for a fragment of a page: a MyST ``{eval-rst}``
-    block.
+    block, or a cell of a ``csv-table``.
 
     ``context`` is the page's, where the fragment starts; it is changed as
     the fragment is read, so the page goes on from where the fragment ends
@@ -546,7 +661,7 @@ def parse_rst_fragment(
             # is not a directive. (`.. code-block::` alone is handled below.)
             if (has_argument or arguments_end > idx + 1) and lines[arguments_end - 1].rstrip().endswith("::"):
                 known = _DIRECTIVE.match(line)
-                if not known or known["name"] not in CALLABLE_DIRECTIVES:
+                if not known or (known["name"] not in CALLABLE_DIRECTIVES and known["name"] != "csv-table"):
                     literal_indent, arguments_end = _first_line_literal(lines, arguments_end, column)
                     pending_ignore = frozenset()
                     continue
@@ -567,6 +682,12 @@ def parse_rst_fragment(
         if name in ("module", "currentmodule", "automodule"):
             ctx.module = _module_argument(name, arg)
             # Sphinx changes only the module: an enclosing class stays open.
+            continue
+        if name == "csv-table":
+            # docutils parses each cell as a small page of its own.
+            for cell_line, cell in _csv_table_cells(lines, idx, indent, arg):
+                found.extend(parse_rst_fragment(path, cell, context=ctx, line_offset=line_offset + cell_line))
+            literal_indent = indent
             continue
         if name in LITERAL_DIRECTIVES:
             literal_indent = indent
@@ -621,7 +742,7 @@ def parse_rst_fragment(
         ctx.enter(names[-1] if names else None, nesting, options.get("module"))
         opened.append((indent, nesting, "module" in options))
     # The end of the text ends every directive in it: a page goes on after
-    # an `{eval-rst}` block.
+    # an `{eval-rst}` block or a table cell.
     while opened:
         ctx.leave(*opened.pop()[1:])
     return found
