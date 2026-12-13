@@ -446,9 +446,11 @@ class Gen:
                 above = rng.choice([f".. function:: {name}(a)", ".. a comment", f".. _{self.name('target')}:",
                                     ":field: text", "| a line", "* item"])
                 return [f"{ind}{above}", f"{ind}.. function:: {sig}", ""]
-            if form == 8:  # under a table, with no blank line
-                table = (self.grid_table if rng.random() < 0.5 else self.simple_table)(ind, 0)
-                return [*table[:-1], f"{ind}.. function:: {sig}", ""]
+            if form == 8:
+                # Under a table, with no blank line. A grid table: a simple
+                # one with no blank line under it goes on to the next line
+                # of "=" on the page, whatever stands between.
+                return [*self.grid_table(ind, 0)[:-1], f"{ind}.. function:: {sig}", ""]
             return [f"{ind}Text that ends in colons::", f"{ind}.. function:: {name}(a)::", "",
                     *self.literal_fake(ind + "   "), f"{ind}.. function:: {sig}", ""]
         if choice == "arg_dir":  # a directive name used as another directive's argument
@@ -577,6 +579,11 @@ class Gen:
             inner = self.md_directive(min(depth, 1), max(length, 4))
         else:
             inner = self.md_block(0, 3)
+            if any("{csv-table}" in line for line in inner):
+                # Not a table: where the block keeps its fence from being
+                # one, a row is text, and `{method} f(a);Cell text.` in it
+                # is a signature that Sphinx rejects and sigdrift reads.
+                inner = self.md_directive(0, max(length, 4))
         while inner and not inner[-1]:
             inner.pop()
         kinds = ["quote"] * 4 + ["item"] * 4 + ["item_text"] * 2 + ["footnote"] * 3 + ["definition"] * 3 + [
