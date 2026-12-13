@@ -92,7 +92,7 @@ extensions = [..., "sigdrift.sphinxext"]
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v1.0.0
+    rev: v1.0.1
     hooks:
       - id: sigdrift
         args: [docs/]
@@ -102,7 +102,7 @@ repos:
 the pull request:
 
 ```yaml
-      - uses: thejesh23/sigdrift@v1.0.0
+      - uses: thejesh23/sigdrift@v1.0.1
         with:
           paths: docs/
           baseline: sigdrift-baseline.json  # optional: fail only on new drift
@@ -140,7 +140,7 @@ In CI, the GitHub Action runs it with `command: translations` and `source:`
 | psutil 7.2.2 | 26 | 2 | already fixed on psutil's `master` |
 
 CPython: its 3.15.2 docs checked with Python 3.15.2, with
-`--alias asyncio.loop=asyncio.SelectorEventLoop`, with sigdrift 1.0.0. For the
+`--alias asyncio.loop=asyncio.SelectorEventLoop`, with sigdrift 1.0.1. For the
 other projects, "reported" counts the findings filed upstream when they were
 found; later sigdrift versions find a few more (SD004, and names that only
 bind through `**kwargs`), listed in
@@ -163,9 +163,10 @@ settings, baselines, ignore comments, how matching works and its limits.
 How sigdrift is [validated](https://github.com/thejesh23/sigdrift/blob/main/docs/validation.md):
 unit tests on Linux, macOS and Windows with Python 3.11 to 3.15; on 42
 projects plus CPython, every keyword decision it could cross-check (8,445)
-matched an independent check of the code; and it caught 62 of 76 real parameter-name
-fixes made to CPython's docs in the past year. The page also says what these
-checks don't show.
+matched an independent check of the code; on 5,000 generated pages its
+parsers read every signature exactly as Sphinx does; and it caught 62 of 76
+real parameter-name fixes made to CPython's docs in the past year. The page
+also says what these checks don't show.
 
 Within 1.x, options, settings, codes, exit statuses, output formats and
 baselines stay compatible; see [Compatibility](https://github.com/thejesh23/sigdrift/blob/main/docs/reference.md#compatibility).
