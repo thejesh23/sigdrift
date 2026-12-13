@@ -595,3 +595,67 @@ def test_options_apply_to_the_content_of_a_directive_that_is_not_checked():
     assert found == [
         ("other", "under_an_unreadable_name"), ("other", "Registry.under_a_decorator"), ("pkg", "after"),
     ]
+
+def test_names_follow_sphinx_after_a_nested_directive_and_a_module_option():
+    # As in RST: a dotted name's prefix lasts until the first directive
+    # nested under it ends, in an `{eval-rst}` block too, and a module set
+    # under a `:module:` option is undone when that directive ends.
+    text = dedent(
+        """\
+        ```{py:module} pkg
+        ```
+
+        `````{method} Pre.fix(a)
+
+        ```{function} first(b)
+        ```
+
+        ```{function} second(c)
+        ```
+        `````
+
+        `````{method} Pre.two(a)
+
+        ````{eval-rst}
+        .. function:: rst_first(b)
+
+        .. function:: rst_second(c)
+        ````
+
+        ```{function} after_the_block(d)
+        ```
+        `````
+
+        ``````{class} K(a)
+        :module: kmod
+
+        ```{method} m1(b)
+        ```
+
+        ```{py:currentmodule} inside_k
+        ```
+
+        ```{method} m2(c)
+        ```
+
+        ````{eval-rst}
+        .. currentmodule:: from_rst
+
+        .. method:: m3(d)
+        ````
+
+        ```{method} m4(e)
+        ```
+        ``````
+
+        ```{function} after_k(f)
+        ```
+        """
+    )
+    found = [(s.module, s.qualname) for s in parse_myst(Path("x.md"), text)]
+    assert found == [
+        ("pkg", "Pre.fix"), ("pkg", "Pre.first"), ("pkg", "second"),
+        ("pkg", "Pre.two"), ("pkg", "Pre.rst_first"), ("pkg", "rst_second"), ("pkg", "after_the_block"),
+        ("kmod", "K"), ("kmod", "K.m1"), ("inside_k", "K.m2"), ("from_rst", "K.m3"), ("from_rst", "K.m4"),
+        ("pkg", "after_k"),
+    ]

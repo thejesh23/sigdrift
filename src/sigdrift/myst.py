@@ -26,6 +26,7 @@ from .rst import (
     CALLABLE_DIRECTIVES,
     CLASS_DIRECTIVES,
     OTHER_OBJECT_DIRECTIVES,
+    Context,
     DocField,
     DocSignature,
     _module_argument,
@@ -59,12 +60,13 @@ class _Fence:
     char: str
     length: int
     kind: str  # "markdown" (directive body), "literal" (code), "eval-rst"
-    class_name: str | None = None
-    #: A ``:module:`` option on this directive: None inherits, "" means none.
-    module: str | None = None
     start: int = 0  # index of the opening line
     indent: int = 0  # column of the opening fence
+    #: The lines of an eval-rst block.
     content: list[str] = field(default_factory=list)
+    #: For a Python directive, what Context.leave() needs when its content
+    #: ends: whether it is a class, and whether it has a ``:module:`` option.
+    leave: tuple[bool, bool] | None = None
     #: Index in ``found`` of the signature this directive documents.
     sig_index: int | None = None
     #: Parameter fields (``:param x:``) in this directive's own body.
@@ -126,24 +128,28 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
     if text is None:
         text = path.read_text(encoding="utf-8-sig")
     text = text.removeprefix("\ufeff")  # a byte-order mark, as Sphinx drops it
-    lines = source_lines(text)
-    module: str | None = None
-    stack: list[_Fence] = []
     found: list[DocSignature] = []
+    _parse_lines(path, source_lines(text), Context(), 0, found)
+    return found
+
+
+def _parse_lines(
+    path: Path, lines: list[str], ctx: Context, line_offset: int, found: list[DocSignature]
+) -> None:
+    """Add the signatures in ``lines`` to ``found``. ``ctx`` is the page's
+    and is changed as the lines are read; ``line_offset`` is added to every
+    line number."""
+    stack: list[_Fence] = []
     pending_ignore: frozenset[str] = frozenset()
 
     def flush_eval_rst(fence: _Fence) -> None:
-        # The block starts in the enclosing MyST class, and a module it sets
-        # (`.. currentmodule::`) applies to the rest of the page.
-        nonlocal module
-        outer = next((f.class_name for f in reversed(stack) if f.class_name), None)
-        # A `:module:` option on a directive around the block applies to it too.
-        override = next((f.module for f in reversed(stack) if f.module is not None), None)
-        sigs, module = parse_rst_fragment(
-            path, "\n".join(fence.content), module=module, line_offset=fence.start + 1,
-            classname=outer, scope_module=override,
+        # The block starts where the page is (in a class, under a `:module:`
+        # option), and what it sets (`.. currentmodule::`) applies after it.
+        found.extend(
+            parse_rst_fragment(
+                path, "\n".join(fence.content), context=ctx, line_offset=line_offset + fence.start + 1
+            )
         )
-        found.extend(sigs)
         # A field list at the top of the block lands in the body of the
         # directive around it (a common way to write `:param:` fields in
         # MyST without its fieldlist extension): they are that directive's.
@@ -153,7 +159,7 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
                 if text[fence.indent : fence.indent + 1] == ":":
                     parsed = parse_field(text)
                     if parsed:
-                        directive.fields.append(DocField(fence.start + 2 + offset, *parsed))
+                        directive.fields.append(DocField(line_offset + fence.start + 2 + offset, *parsed))
 
     def close(fence: _Fence) -> None:
         if fence.kind == "eval-rst":
@@ -161,6 +167,8 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
         elif fence.sig_index is not None and fence.fields:
             sig = found[fence.sig_index]
             found[fence.sig_index] = replace(sig, fields=tuple(fence.fields), overloads=(sig.params,))
+        if fence.leave is not None:
+            ctx.leave(*fence.leave)
 
     for idx, line in enumerate(lines):
         # CommonMark reads a fenced block as raw text up to the first line
@@ -168,9 +176,8 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
         # the outermost block it matches, and every block inside with it.
         closing = next((i for i, open_fence in enumerate(stack) if _closes(line, open_fence)), None)
         if closing is not None:
-            for inner in reversed(stack[closing:]):
-                stack.pop()
-                close(inner)
+            while len(stack) > closing:
+                close(stack.pop())
             pending_ignore = frozenset()
             continue
         top = stack[-1] if stack else None
@@ -195,7 +202,7 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
                 if top is not None and top.sig_index is not None and line[top.indent : top.indent + 1] == ":":
                     parsed = parse_field(line)
                     if parsed:
-                        top.fields.append(DocField(idx + 1, *parsed))
+                        top.fields.append(DocField(line_offset + idx + 1, *parsed))
             continue
 
         char, length = fence["fence"][0], len(fence["fence"])
@@ -221,12 +228,11 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
             stack.append(_Fence(char, length, "literal", indent=indent))
             continue
         if name in ("module", "currentmodule", "automodule"):
-            module = _module_argument(name, arg)
+            ctx.module = _module_argument(name, arg)
             stack.append(_Fence(char, length, "markdown", indent=indent))
             continue
 
-        class_name = None
-        override = None
+        leave = None
         sig_index = None
         if name in CALLABLE_DIRECTIVES or name in OTHER_OBJECT_DIRECTIVES:
             options = _fence_options(lines, idx)
@@ -237,29 +243,28 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
             checked = name in CALLABLE_DIRECTIVES and "decorator" not in options
             if name == "method" and "staticmethod" in options:
                 name = "staticmethod"
-            # `:module:` names this object's module and the module of what is
-            # nested in it; empty means the names are complete.
-            override = options.get("module")
+            named = None
             split = _split_signature(arg)
             if split is not None:
-                outer = next((f.class_name for f in reversed(stack) if f.class_name), None)
                 # Sphinx's naming, as in the RST reader: `Inner.go` inside
-                # `Widget` is `Widget.Inner.go`; inside `{method} C.cm` or
-                # `{attribute} C.size`, names are put under C.
-                qualname, content_class = _sphinx_name(split[0], outer)
-                class_name = qualname if name in CLASS_DIRECTIVES else content_class or None
+                # `Widget` is `Widget.Inner.go`.
+                named = _sphinx_name(split[0], ctx.klass)
                 if checked:
-                    sig_module = override
-                    if sig_module is None:
-                        sig_module = next((f.module for f in reversed(stack) if f.module is not None), module)
                     sig_index = len(found)
-                    found.append(DocSignature(path, idx + 1, name, sig_module, qualname, split[1], ignored))
-        stack.append(
-            _Fence(char, length, "markdown", class_name=class_name, module=override,
-                   sig_index=sig_index, indent=indent)
-        )
+                    # `:module:` names this object's module; empty means its name is complete.
+                    sig_module = options.get("module", ctx.module)
+                    found.append(
+                        DocSignature(path, line_offset + idx + 1, name, sig_module, named[0], split[1], ignored)
+                    )
+            # The content goes under the name, as in the RST reader: under
+            # a class, or under the prefix of a dotted name (`{method} C.cm`,
+            # `{attribute} C.size`), and under a `:module:` option.
+            nesting = name in CLASS_DIRECTIVES
+            ctx.enter(named, nesting, options.get("module"))
+            leave = (nesting, "module" in options)
+        stack.append(_Fence(char, length, "markdown", sig_index=sig_index, indent=indent, leave=leave))
 
     # CommonMark closes unterminated fences at the end of the document.
-    for fence in reversed(stack):
-        close(fence)
-    return found
+    while stack:
+        close(stack.pop())
+
