@@ -294,3 +294,58 @@ def test_the_parsers_read_tricky_pages_as_sphinx_does(tmp_path):
     from_rst = parse_rst(Path("index.rst"), TRICKY)
     assert sorted(map(key, from_sphinx)) == sorted(map(key, from_rst))
     assert ("staticmethod", "pkg", "C.build", "spec") in map(key, from_sphinx)
+
+
+def test_the_parsers_read_markup_under_text_as_sphinx_does(tmp_path):
+    # The pages of tests/test_rst.py that say where markup is text, built
+    # by the Sphinx installed here.
+    from collections import Counter
+
+    import test_rst as pages
+
+    files = {"under_text.rst": pages.UNDER_TEXT, "quoted.rst": pages.QUOTED_LITERAL_BLOCKS}
+    seen = read(tmp_path, {**files, "index.rst": "Index\n=====\n\n.. toctree::\n   :glob:\n\n   *\n"})
+
+    def key(sig):
+        return (sig.directive, sig.module, sig.qualname, sig.params, sig.ignored)
+
+    for name, text in files.items():
+        from_rst = parse_rst(Path(name), text)
+        assert from_rst, name
+        assert Counter(map(key, seen[name[:-4]])) == Counter(map(key, from_rst)), name
+
+
+def test_the_parsers_read_myst_blocks_as_sphinx_does(tmp_path):
+    # The pages of tests/test_myst.py that say where a fence is one, built
+    # by the Sphinx and the MyST installed here.
+    pytest.importorskip("myst_parser")
+    from collections import Counter
+
+    import test_myst as pages
+    from sigdrift.myst import parse_myst
+
+    names = ("BLOCK_QUOTES", "HTML_BLOCKS", "LIST_ITEMS", "FOOTNOTES_AND_FIELDS", "AFTER_TEXT", "FIRST_LINES",
+             "FOOTNOTE_NAMES", "IGNORE_COMMENTS", "LINE_ENDS", "NAMES", "FIELDS", "HEADINGS")
+    files = {f"{name.lower()}.md": getattr(pages, name) for name in names}
+    files["index.rst"] = "Index\n=====\n\n.. toctree::\n   :glob:\n\n   *\n"
+    conf = 'extensions = ["myst_parser"]\nmyst_enable_extensions = ["colon_fence", "fieldlist", "deflist"]\n'
+    seen = read(tmp_path, files, conf)
+
+    def key(sig):
+        return (sig.directive, sig.module, sig.qualname, sig.params, tuple(f.name for f in sig.fields), sig.ignored)
+
+    for name, text in files.items():
+        if name.endswith(".md"):
+            from_myst = parse_myst(Path(name), text)
+            assert from_myst, name
+            assert Counter(map(key, seen[name[:-3]])) == Counter(map(key, from_myst)), name
+
+
+def test_the_extension_counts_the_lines_of_a_myst_page_as_myst_does(tmp_path):
+    # A line separator is the end of a line to docutils, and text to MyST,
+    # whose line numbers the extension is given: it finds the comment above
+    # a directive only if it counts the lines of the file the same way.
+    pytest.importorskip("myst_parser")
+    page = "# Sample\n\nA separator\u2028here and a NEL\x85there.\n\n% sigdrift: ignore\n```{function} f(a)\n```\n"
+    (sig,) = read(tmp_path, {"index.md": page}, 'extensions = ["myst_parser"]\n')["index"]
+    assert (sig.line, sig.ignored) == (6, frozenset({IGNORE_ALL}))

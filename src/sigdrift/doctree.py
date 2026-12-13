@@ -32,7 +32,15 @@ from pathlib import Path
 from docutils import nodes
 from sphinx import addnodes
 
-from .rst import CALLABLE_DIRECTIVES, DocField, DocSignature, _split_signature, ignored_names, parse_field
+from .rst import (
+    CALLABLE_DIRECTIVES,
+    DocField,
+    DocSignature,
+    _split_signature,
+    ignored_names,
+    parse_field,
+    source_lines,
+)
 
 #: Key, in Sphinx's storage for the document being read, of the signatures
 #: captured while reading it.
@@ -57,32 +65,34 @@ class _SourceLines:
     (``sphinx-autobuild`` rereads edited files in the same process)."""
 
     def __init__(self) -> None:
-        self._cache: dict[str, tuple[float, list[str]]] = {}
+        self._cache: dict[tuple[str, bool], tuple[float, list[str]]] = {}
 
-    def __call__(self, path: str) -> list[str]:
+    def __call__(self, path: str, markdown: bool = False) -> list[str]:
         try:
             mtime = Path(path).stat().st_mtime
         except OSError:
             return []
-        cached = self._cache.get(path)
+        cached = self._cache.get((path, markdown))
         if cached is None or cached[0] != mtime:
             try:
                 text = Path(path).read_text(encoding="utf-8-sig")
-                # Sphinx's line numbers count lines as docutils splits them.
-                lines = _VERTICAL_SPACE.sub(" ", text).splitlines()
+                # Sphinx's line numbers count lines as the parser splits
+                # them: MyST at line endings only, docutils at more.
+                lines = source_lines(text) if markdown else _VERTICAL_SPACE.sub(" ", text).splitlines()
             except (OSError, UnicodeDecodeError):
                 lines = []
-            self._cache[path] = cached = (mtime, lines)
+            self._cache[(path, markdown)] = cached = (mtime, lines)
         return cached[1]
 
 
 _lines = _SourceLines()
 
 
-def _ignored(source: str, line: int) -> frozenset[str]:
+def _ignored(source: str, line: int, markdown: bool = False) -> frozenset[str]:
     """Names silenced by a ``sigdrift: ignore`` comment on the nearest non-blank
-    line above the directive, as the command line reads it."""
-    lines = _lines(source)
+    line above the directive, as the command line reads it. ``markdown``:
+    the file is one MyST parses."""
+    lines = _lines(source, markdown)
     for index in range(min(line - 2, len(lines) - 1), -1, -1):
         text = lines[index]
         if not text.strip():
@@ -148,7 +158,8 @@ def capture(app, domain: str, objtype: str, content: addnodes.desc_content) -> N
     source, line = signodes[0].source or "", signodes[0].line or 0
     if _is_autodoc(source):
         return
-    ignored = _ignored(source, line)
+    suffixes = getattr(app.config, "source_suffix", None) or {}
+    ignored = _ignored(source, line, dict(suffixes).get(Path(source).suffix) == "markdown")
     if objtype == "method" and _is_static(signodes[0]):
         objtype = "staticmethod"
     sigs = []
