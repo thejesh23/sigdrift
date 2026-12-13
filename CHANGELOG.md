@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.2 (2026-12-13)
 
 How the command line names a directive that is nested in another one, where
 it differed from Sphinx. The first was found by the first seeds of the
