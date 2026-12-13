@@ -1,21 +1,23 @@
 """Generate docs pages that put Python directives in every kind of place.
 
-    python tools/generate_pages.py OUT_DIR [--rst 3000] [--md 2000] [--seed 1] [--no-type]
+    python tools/generate_pages.py OUT_DIR [--rst 3000] [--md 2000] [--seed 1] [--no-type] [--no-breaks]
     python tools/compare_readers.py OUT_DIR
 
 Each page nests ``.. function::``, ``.. class::`` and the other directives in
 lists, tables, admonitions, block quotes, footnotes, comments, literal blocks,
-doctest blocks and (in MyST) fences of every kind, next to example text that
-only looks like a directive. Building the pages with Sphinx and comparing what
-it read with what sigdrift's parsers read (``compare_readers.py``) shows every
-construct the command line reads differently from Sphinx: the pages are valid,
-so the two should agree on all of them, and every difference is a parser bug.
-
-One thing is never written, because the parsers don't read it
-(docs/validation.md, "Generated pages"): a MyST fence in a block quote.
+doctest blocks and (in MyST) fences of every kind, in every kind of Markdown
+block, next to example text that only looks like a directive. Building the
+pages with Sphinx and comparing what it read with what sigdrift's parsers
+read (``compare_readers.py``) shows every construct the command line reads
+differently from Sphinx: the pages are valid, so the two should agree on all
+of them, and every difference is a parser bug.
 
 ``--no-type`` leaves out ``.. type::``, which Sphinx has only since 7.4: to
 an older one it is an unknown directive, and nothing in it is read.
+``--no-breaks`` leaves out the ``---`` option blocks of MyST directives.
+Where a page keeps such a directive from being one (in indented code, say),
+its dashes are a thematic break inside another block, and docutils before
+0.22 stops at one with an AssertionError. Both are for Sphinx 7.3.
 
 The same seed always writes the same pages.
 """
@@ -58,10 +60,11 @@ LITERAL = ["productionlist", "math", "raw:: html", "parsed-literal", "code-block
 class Gen:
     """One page's worth of blocks; ``tag`` keeps its names unique."""
 
-    def __init__(self, rng: random.Random, tag: str, types: bool = True):
+    def __init__(self, rng: random.Random, tag: str, types: bool = True, breaks: bool = True):
         self.rng, self.tag, self.n = rng, tag, 0
         #: Whether to write `.. type::` directives (new in Sphinx 7.4).
         self.types = types
+        self.breaks = breaks
 
     def name(self, kind: str = "f") -> str:
         self.n += 1
@@ -114,7 +117,9 @@ class Gen:
         colons = rng.choice(["::"] * 12 + [" ::"])
         gap = rng.choice([" "] * 10 + ["  ", "\t"])
         first = self.other_sig(bare, base) if other else self.sig(base)
-        lines = [f"{ind}..{gap}{kind}{colons} {first}"]
+        # docutils looks a directive up by its name in lower case.
+        written = kind if rng.random() > 0.03 else rng.choice([kind.capitalize(), kind.upper()])
+        lines = [f"{ind}..{gap}{written}{colons} {first}"]
         body_ind = ind + rng.choice(["   "] * 8 + ["    ", "  ", "        ", " "])
         if rng.random() < 0.15:  # more signatures
             sigs = [first]
@@ -248,9 +253,13 @@ class Gen:
             out.append(border.replace("-", "=") if header and number == 0 else border)
         if columns > 1 and rng.random() < 0.3:  # a last row that is one cell, as wide as the table
             inside = len(border) - 2
+            edges = [i for i, char in enumerate(border) if char == "+"][1:-1]
             for text in self.cell(0):
-                if len(text) < inside:
-                    out += [f"| {text.ljust(inside - 1)}|", border]
+                line = f"| {text.ljust(inside - 1)}|"
+                # A "|" of the text (`str | None`) under a corner of the
+                # border would be the edge of a cell, and cut the signature.
+                if len(text) < inside and all(line[i] not in "|+" for i in edges):
+                    out += [line, border]
         return [f"{ind}{line}" for line in out] + [""]
 
     def simple_table(self, ind: str, depth: int) -> list[str]:
@@ -298,8 +307,8 @@ class Gen:
             ["py", "para", "literal", "module", "admon", "bullet", "enum", "deflist", "quote", "comment",
              "target", "footnote", "subst", "fieldlist", "lineblock", "listtable", "doctest", "transition",
              "optionlist", "gridtable", "marker_dir", "quoted_literal", "empty_comment", "arg_dir", "csvtable",
-             "simpletable", "marker_table"],
-            weights=[30, 10, 8, 6, 12, 8, 4, 4, 5, 5, 2, 2, 2, 2, 2, 3, 2, 1, 1, 4, 4, 1, 2, 3, 4, 3, 1],
+             "simpletable", "marker_table", "under_text"],
+            weights=[30, 10, 8, 6, 12, 8, 4, 4, 5, 5, 2, 2, 2, 2, 2, 3, 2, 1, 1, 4, 4, 2, 2, 3, 4, 3, 1, 6],
         )[0]
         if depth <= 0 and choice in ("admon", "bullet", "enum", "deflist", "quote", "listtable", "footnote"):
             choice = "py"
@@ -400,8 +409,48 @@ class Gen:
             pad = " " * len(marker)
             return [f"{ind}{marker}{table[0]}", *(f"{ind}{pad}{line}" if line else "" for line in table[1:])]
         if choice == "quoted_literal":
-            return [f"{ind}Quoted::", "", f"{ind}> .. function:: fake_{self.name('q')}(a)", f"{ind}> more", "",
-                    f"{ind}After.", ""]
+            # After "::" and a blank line, lines that start with the same
+            # punctuation are literal text though they are not indented:
+            # a directive is such a line, quoted with its own dots.
+            if rng.random() < 0.5:
+                return [f"{ind}Quoted::", "", f"{ind}> .. function:: fake_{self.name('q')}(a)", f"{ind}> more", "",
+                        f"{ind}After.", ""]
+            intro = rng.choice(["Quoted::", "::", "- item::"])
+            pad = ind + ("  " if intro[0] == "-" else "")
+            lines = [f"{ind}{intro}", "", f"{pad}.. function:: fake_{self.name('q')}(a)"]
+            if rng.random() < 0.5:
+                lines.append(f"{pad}.. function:: fake_{self.name('q')}(b)")
+            return [*lines, "", f"{pad}.. function:: {self.sig(self.name('f'))}", "", f"{ind}After.", ""]
+        if choice == "under_text":
+            # In RST a directive, a comment and a list need a blank line
+            # before them: right under a line of text they are more text.
+            name, sig = self.name("f"), self.sig(self.name("f"))
+            form = rng.randrange(10)
+            if form == 0:
+                return [f"{ind}Text right above.", f"{ind}.. function:: {sig}", ""]
+            if form == 1:  # and so is the line under that one
+                return [f"{ind}Text right above.", f"{ind}.. function:: {sig}", f"{ind}.. function:: {name}(a)", ""]
+            if form == 2:
+                return [f"{ind}Text right above.", f"{ind}{rng.choice(['* ', '1. ', '#. '])}.. function:: {sig}", ""]
+            if form == 3:  # what is indented under such text is a block quote, and real
+                return [f"{ind}Text right above.", f"{ind}.. not a comment here", f"{ind}   .. function:: {sig}", ""]
+            if form == 4:  # the text of a list item
+                marker = rng.choice(["* ", "- ", "1. ", "#. ", "a. ", "(i) "])
+                return [f"{ind}{marker}Item text.", f"{ind}{' ' * len(marker)}.. function:: {sig}", ""]
+            if form == 5:  # a number with nothing of a list after it is text
+                return [f"{ind}{rng.choice(['1. ', 'A. ', '(1) '])}Not an item.", f"{ind}.. function:: {sig}", ""]
+            if form == 6:  # the text of a field, and of a line of a line block
+                first = rng.choice([":field: text", "| a line", ":field:"])
+                return [f"{ind}{first}", f"{ind}   .. function:: {sig}", ""]
+            if form == 7:  # markup ends with its line: a block can start under it
+                above = rng.choice([f".. function:: {name}(a)", ".. a comment", f".. _{self.name('target')}:",
+                                    ":field: text", "| a line", "* item"])
+                return [f"{ind}{above}", f"{ind}.. function:: {sig}", ""]
+            if form == 8:  # under a table, with no blank line
+                table = (self.grid_table if rng.random() < 0.5 else self.simple_table)(ind, 0)
+                return [*table[:-1], f"{ind}.. function:: {sig}", ""]
+            return [f"{ind}Text that ends in colons::", f"{ind}.. function:: {name}(a)::", "",
+                    *self.literal_fake(ind + "   "), f"{ind}.. function:: {sig}", ""]
         if choice == "arg_dir":  # a directive name used as another directive's argument
             return [f"{ind}.. rst:directive:: .. py:function:: fake_{self.name('arg')}(a)", "",
                     f"{ind}   Describes the directive.", ""]
@@ -433,7 +482,9 @@ class Gen:
         base = self.dotted(self.name("C" if is_class else "f"), cls, 0.3 if other else 0.12)
         char = rng.choice(["`"] * 3 + [":"] * 2 + ["~"])
         fence = char * length
-        lines = [f"{fence}{{{kind}}} {self.other_sig(bare, base) if other else self.sig(base)}"]
+        written = kind if rng.random() > 0.03 else rng.choice([kind.capitalize(), kind.upper()])
+        gap = rng.choice([" "] * 12 + ["  ", "\t"])
+        lines = [f"{fence}{{{written}}}{gap}{self.other_sig(bare, base) if other else self.sig(base)}"]
         yaml_block = False
         if rng.random() < 0.25:
             module = rng.choice(MODULES)
@@ -442,7 +493,7 @@ class Gen:
             opt = rng.choice(["module: " + module, "no-index:", "no-index:" if other else "async:", "module:",
                               "module: None", f'module: "{module}"', f"module: '{module}'",
                               f"module: {module} # why"])
-            if rng.random() < 0.3:
+            if rng.random() < 0.3 and self.breaks:
                 yaml_block = True
                 key, _, value = opt.partition(":")
                 lines += ["---", f"{key}: {value.strip() or 'true'}" if key != "module" or value.strip() else "module: ''", "---"]
@@ -454,6 +505,12 @@ class Gen:
             # field. After a `---` block it is a field.
             lines.append(f":param {rng.choice(['a', 'b', 'key'])}: {'a field' if yaml_block else 'an option'}")
         lines.append(f"Description of {base}.")
+        if rng.random() < 0.06:
+            # A heading in an object directive: MyST starts a section of the
+            # document there, and shows the rest of the content in it. The
+            # fields under it are then not the directive's.
+            title = f"Heading {self.name('h')}"
+            lines += ["", *rng.choice([[f"## {title}"], [f"# {title}"], [title, "---"], [title, "==="]]), ""]
         if rng.random() < 0.35:
             lines.append("")
             for p in rng.sample(["a", "b", "key", "other"], rng.randint(1, 2)):
@@ -496,7 +553,7 @@ class Gen:
             # The CSV text is one YAML value: in single quotes, with its own doubled.
             options.append("header: '" + header.replace("'", "''") + "'")
         lines = [f"{fence}{{csv-table}}{rng.choice([' A table', ''])}"]
-        if options and rng.random() < 0.3:
+        if options and rng.random() < 0.3 and self.breaks:
             lines += ["---", *options, "---"]
         else:
             lines += [":" + option for option in options]
@@ -505,15 +562,102 @@ class Gen:
         lines += self.csv_text(rows, fmt).split("\n")
         return [*lines, fence, ""]
 
+    def md_wrapped(self, depth: int, length: int, top: bool = True) -> list[str]:
+        """A block inside a block of Markdown. MyST reads a fence in a block
+        quote, in a list item, in a footnote, in a definition and in the
+        body of a field, each of which has its own rule for which lines
+        belong to it; it reads nothing in an HTML block or in indented code.
+        Some of what is written here is a fence only if the lines before it
+        allow one, which is what the readers have to agree on."""
+        rng = self.rng
+        roll = rng.random()
+        if roll < 0.2 and depth > 0:
+            inner = self.md_wrapped(depth - 1, length, top=False)
+        elif roll < 0.85:
+            inner = self.md_directive(min(depth, 1), max(length, 4))
+        else:
+            inner = self.md_block(0, 3)
+        while inner and not inner[-1]:
+            inner.pop()
+        kinds = ["quote"] * 4 + ["item"] * 4 + ["item_text"] * 2 + ["footnote"] * 3 + ["definition"] * 3 + [
+            "field"] * 3 + ["indent"] * 2 + ["after_text", "numbered_after_text", "after_quote", "after_table",
+                            "after_link", "five_spaces", "tab"]
+        if top:  # an older markdown-it ends these at a blank line when they are in a list item
+            kinds += ["comment"] * 3 + ["html"] * 3
+        kind = rng.choice(kinds)
+
+        def indented(pad: str, lines: list[str]) -> list[str]:
+            return [pad + line if line else "" for line in lines]
+
+        if kind == "quote":
+            mark = rng.choice(["> ", "> ", "> ", ">", ">  ", " > "])
+            lines = [(mark + line).rstrip(" ") if line else mark.strip() for line in inner]
+        elif kind in ("item", "item_text"):
+            marker = rng.choice(["- ", "* ", "+ ", "1. ", "7) ", "10. ", "-   ", "2.  "])
+            pad = " " * len(marker)
+            if kind == "item":
+                lines = [marker + inner[0], *indented(pad, inner[1:])]
+            else:
+                lines = [marker + "Item text.", "", *indented(pad, inner)]
+        elif kind == "footnote":
+            # MyST shows the first footnote of a name: nothing of a second one.
+            label = rng.choice([self.name("fn")] * 4 + ["twice", "again"])
+            lines = [f"[^{label}]: " + inner[0], *indented("    ", inner[1:])]
+            if rng.random() < 0.3:
+                lines = [f"[^{label}]: Footnote text.", "", *indented("    ", inner)]
+        elif kind == "definition":
+            marker = rng.choice([": ", ":   ", "~ "])
+            lines = [f"Term {self.name('t')}", *([""] if rng.random() < 0.3 else []),
+                     marker + inner[0], *indented(" " * len(marker), inner[1:])]
+        elif kind == "field":
+            name = rng.choice(["note", "meta data", "x"])
+            if rng.random() < 0.5:  # the body is under the marker
+                lines = [f":{name}:", *indented(" " * rng.choice([1, 2, 3]), inner)]
+            else:
+                # The body starts on the marker's line. If its other lines
+                # start further left, the first line is not what it looks like.
+                marker = f":{name}: "
+                lines = [marker + inner[0], *indented(" " * rng.choice([len(marker), len(marker), 2]), inner[1:])]
+        elif kind == "indent":  # four columns in, it is code
+            lines = ["Text.", "", *indented(" " * rng.choice([1, 2, 3, 4, 4]), inner)]
+        elif kind == "tab":
+            lines = ["Text.", "", *indented("\t", inner)]
+        elif kind == "five_spaces":  # the item's text starts one column after the marker: this is code in it
+            lines = ["-     " + inner[0], *indented("  ", inner[1:])]
+        elif kind == "after_text":  # a fence can interrupt a paragraph
+            lines = ["Text right before.", *inner]
+        elif kind == "numbered_after_text":  # a numbered list can, if it starts at 1
+            marker = rng.choice(["1. ", "2. ", "7. ", "1) "])
+            lines = ["Text right before.", marker + inner[0], *indented(" " * len(marker), inner[1:])]
+        elif kind == "after_quote":  # and a fence ends a block quote
+            lines = ["> Quoted text.", *inner]
+        elif kind == "after_table":
+            lines = ["| a | b |", "|---|---|", "| 1 | 2 |", *inner]
+        elif kind == "after_link":  # after a link definition, a list can start at any number
+            marker = rng.choice(["2. ", "7. "])
+            lines = [rng.choice(["[link]: https://example.org", "[not a link", "[link]: <https://example.org> 'Title'"]),
+                     marker + inner[0], *indented(" " * len(marker), inner[1:])]
+        elif kind == "comment":  # an HTML comment ends where it says, blank lines or not
+            lines = ["<!--", *inner, "-->"]
+            if rng.random() < 0.3:
+                lines = ["<!-- " + inner[0], *inner[1:], "-->"]
+        else:  # an HTML block: up to a blank line for most tags, to the closing tag for some
+            tag = rng.choice(["div", "div", "details", "span", "pre", "script", "table", "p"])
+            lines = [f"<{tag}>", *inner, f"</{tag}>"]
+        return [*lines, ""]
+
     def md_block(self, depth: int, length: int) -> list[str]:
         rng = self.rng
         choice = rng.choices(
             ["py", "para", "code", "module", "admon", "evalrst", "indented", "list", "comment", "target",
-             "html", "quote", "div", "marker_fence", "inline_ticks", "unclosed", "literal_dir", "csvtable"],
-            weights=[30, 10, 8, 6, 8, 8, 3, 5, 3, 2, 2, 2, 4, 4, 3, 3, 3, 4],
+             "html", "quote", "div", "marker_fence", "inline_ticks", "unclosed", "literal_dir", "csvtable",
+             "wrapped"],
+            weights=[30, 10, 8, 6, 8, 8, 3, 5, 3, 2, 2, 2, 4, 4, 3, 3, 3, 4, 18],
         )[0]
         if (depth <= 0 or length <= 3) and choice == "admon":
             choice = "py"
+        if choice == "wrapped":
+            return self.md_wrapped(depth, length)
         if choice == "csvtable":
             return self.md_csv_table(depth, max(length, 3))
         if choice == "div":  # a colon fence with no directive: a container, its content is rendered
@@ -553,13 +697,19 @@ class Gen:
             fence = rng.choice(["`", ":"]) * length
             name = rng.choice(["note", "warning", "versionadded} 1.2", "admonition} Title", "seealso", "tip"])
             head = f"{fence}{{{name}" if "}" in name else f"{fence}{{{name}}}"
+            if "}" not in name and rng.random() < 0.3:
+                # A directive that takes no argument: text after its name
+                # is the first line of its content, whatever it is.
+                head += " First line."
+                if fence[0] == ":" and rng.random() < 0.3:
+                    head = f"{fence}{{{name}}} ```{{function}} {self.name('f')}(a, b)"
             lines = [head, "Text.", ""]
             for _ in range(rng.randint(1, 2)):
                 lines += self.md_block(depth - 1, length - 1)
             return [*lines, fence, ""]
         if choice == "evalrst":
             fence = rng.choice(["```", "````", "~~~"])
-            inner = Gen(self.rng, self.tag + "r", self.types)
+            inner = Gen(self.rng, self.tag + "r", self.types, self.breaks)
             inner.n = self.n
             body = []
             for _ in range(rng.randint(1, 2)):
@@ -596,7 +746,7 @@ class Gen:
 
 CONF = (
     "extensions = ['myst_parser']\n"
-    "myst_enable_extensions = ['fieldlist', 'colon_fence']\n"
+    "myst_enable_extensions = ['fieldlist', 'colon_fence', 'deflist']\n"
     "source_suffix = {'.rst': 'restructuredtext', '.md': 'markdown'}\n"
     "exclude_patterns = ['_build']\n"
 )
@@ -609,6 +759,9 @@ def main() -> None:
     ap.add_argument("--md", type=int, default=2000, help="MyST pages to write (default 2000)")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--no-type", action="store_true", help="leave out `.. type::`, new in Sphinx 7.4")
+    ap.add_argument("--no-breaks", action="store_true",
+                    help="leave out `---` option blocks, which can end up as a thematic break in a block: "
+                         "docutils before 0.22 stops there")
     args = ap.parse_args()
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -616,11 +769,15 @@ def main() -> None:
     names = []
     for i in range(args.rst):
         tag = f"r{args.seed}x{i}"
-        (args.out / f"{tag}.rst").write_text(Gen(rng, tag, not args.no_type).rst_page(), encoding="utf-8")
+        (args.out / f"{tag}.rst").write_text(
+            Gen(rng, tag, not args.no_type, not args.no_breaks).rst_page(), encoding="utf-8"
+        )
         names.append(tag)
     for i in range(args.md):
         tag = f"m{args.seed}x{i}"
-        (args.out / f"{tag}.md").write_text(Gen(rng, tag, not args.no_type).md_page(), encoding="utf-8")
+        (args.out / f"{tag}.md").write_text(
+            Gen(rng, tag, not args.no_type, not args.no_breaks).md_page(), encoding="utf-8"
+        )
         names.append(tag)
     toctree = "".join(f"   {name}\n" for name in names)
     (args.out / "index.rst").write_text(f"Index\n=====\n\n.. toctree::\n\n{toctree}", encoding="utf-8")

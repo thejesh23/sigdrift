@@ -100,13 +100,46 @@ def test_generated_pages_put_directives_in_tables(tmp_path):
     assert found["grid"] >= 10 and found["simple"] >= 5, found
 
 
+def test_generated_pages_put_fences_in_every_block_of_markdown(tmp_path):
+    assert run("generate_pages.py", tmp_path, "--rst", "0", "--md", "400", "--seed", "4", cwd=tmp_path).returncode == 0
+    fence = r"(?:`{3,}|~{3,}|:{3,})\{"
+    kinds = {
+        "a block quote": re.compile(rf"^ ?> ?{fence}"),
+        "a list item": re.compile(rf"^(?:[-*+]|\d+[.)]) +{fence}"),
+        "a footnote": re.compile(rf"^\[\^\w+\]: {fence}"),
+        "a definition": re.compile(rf"^[:~] +{fence}"),
+        "a field": re.compile(rf"^:[\w ]+: {fence}"),
+        "an html comment": re.compile(r"^<!--"),
+        "text after a directive's name": re.compile(rf"^{fence}\w+\}} First line"),
+    }
+    found = dict.fromkeys(kinds, 0)
+    for page in sorted(tmp_path.glob("m*.md")):
+        for line in page.read_text(encoding="utf-8").splitlines():
+            for kind, pattern in kinds.items():
+                found[kind] += bool(pattern.match(line))
+    assert all(count >= 5 for count in found.values()), found
+
+
+def test_the_block_reader_agrees_with_markdown_it(tmp_path):
+    markdown_it = pytest.importorskip("markdown_it")
+    pytest.importorskip("myst_parser")
+    if int(markdown_it.__version__.split(".")[0]) < 4:
+        pytest.skip("the block reader follows markdown-it-py 4")
+    result = run("compare_blocks.py", "--count", "3000", "--seed", "7", cwd=tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "3000 pages: 0 read differently, 0 that sigdrift fails on" in result.stdout
+
+
 def test_the_comparison_with_sphinx_leaves_nothing_behind(tmp_path):
     # A build of 5,000 pages writes more than a gigabyte. The tool used to
     # leave it in the temporary folder, and a day of comparisons filled a disk.
     pytest.importorskip("myst_parser")
     pages, scratch = tmp_path / "pages", tmp_path / "scratch"
     scratch.mkdir()
-    assert run("generate_pages.py", pages, "--rst", "6", "--md", "4", "--seed", "2", cwd=tmp_path).returncode == 0
+    # With the switches for the oldest Sphinx, so that any Sphinx can build the pages.
+    made = run("generate_pages.py", pages, "--rst", "6", "--md", "4", "--seed", "2", "--no-type", "--no-breaks",
+               cwd=tmp_path)
+    assert made.returncode == 0, made.stderr
     env = {**os.environ, "TMPDIR": str(scratch), "TEMP": str(scratch), "TMP": str(scratch)}
     result = subprocess.run(
         [sys.executable, str(TOOLS / "compare_readers.py"), str(pages)], cwd=tmp_path, env=env,

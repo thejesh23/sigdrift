@@ -1,13 +1,16 @@
 name: Nightly checks
 
-# Every night, two checks that are too slow or too random for every pull
+# Every night, the checks that are too slow or too random for every pull
 # request. A failure opens an issue here, or adds to the one already open.
 #
 # - pages: tools/generate_pages.py writes 5,000 docs pages from a new seed,
 #   Sphinx builds them, and tools/compare_readers.py fails if the command
-#   line's parsers read any signature differently. It runs with the newest
-#   Sphinx and myst-parser, so a release of either that reads pages
-#   differently shows up here first.
+#   line's parsers read any signature differently. Then
+#   tools/compare_blocks.py gives 200,000 random Markdown pages to
+#   sigdrift's block reader and to markdown-it, and fails if they find
+#   different fences. Both run with the newest Sphinx, myst-parser and
+#   markdown-it-py, so a release of one that reads pages differently shows
+#   up here first.
 # - fuzz: tools/fuzz.py feeds the parsers and the checker damaged pages, on
 #   the oldest and the newest supported Python, and fails on a crash or on an
 #   input that takes too long.
@@ -64,11 +67,23 @@ jobs:
             python tools/generate_pages.py pages --seed "$SEED"
             python tools/compare_readers.py pages --strict
           } 2>&1 | tee pages.log
+      - name: Compare the Markdown block reader with markdown-it on random pages
+        # Also when the step above failed: the two checks are independent.
+        if: always()
+        timeout-minutes: 10
+        run: |
+          {
+            python -c 'import markdown_it, mdit_py_plugins, myst_parser; print(f"markdown-it-py {markdown_it.__version__}, mdit-py-plugins {mdit_py_plugins.__version__}, myst-parser {myst_parser.__version__}")'
+            echo "python tools/compare_blocks.py --count 200000 --seed $SEED"
+            python tools/compare_blocks.py --count 200000 --seed "$SEED"
+          } 2>&1 | tee blocks.log
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: pages
-          path: pages.log
+          path: |
+            pages.log
+            blocks.log
 
   fuzz:
     runs-on: ubuntu-latest
@@ -150,10 +165,14 @@ jobs:
             if [ "$PAGES" != success ]; then
               echo "### Generated pages: $PAGES"
               echo
-              echo "The parsers and Sphinx read a page differently, or the check did not finish. The log starts with the versions and the command that repeats the run:"
+              echo "The parsers and Sphinx read a page differently, or the block reader and markdown-it did, or a check did not finish. Each log starts with the versions and the command that repeats the run:"
               echo
               echo "~~~~text"
               excerpt logs/pages/pages.log
+              echo "~~~~"
+              echo
+              echo "~~~~text"
+              excerpt logs/pages/blocks.log
               echo "~~~~"
               echo
             fi
@@ -171,7 +190,7 @@ jobs:
                 echo
               done
             fi
-            echo "What these checks are: docs/validation.md, \"Generated pages\" and \"Fuzzing\"."
+            echo "What these checks are: docs/validation.md, \"Generated pages\", \"Markdown blocks\" and \"Fuzzing\"."
           } > body.md
           number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title \
             --jq "map(select(.title == \"$title\")) | .[0].number // empty")
