@@ -54,7 +54,7 @@ _SAME_AS = {
 
 BARE_CONF = (
     "extensions = ['myst_parser']\n"
-    "myst_enable_extensions = ['fieldlist']\n"
+    "myst_enable_extensions = ['fieldlist', 'colon_fence', 'deflist']\n"
     "source_suffix = {'.rst': 'restructuredtext', '.md': 'markdown'}\n"
     "exclude_patterns = ['_build', '**/.venv', '**/node_modules']\n"
 )

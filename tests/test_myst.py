@@ -838,7 +838,7 @@ def test_options_follow_the_rules_of_mysts_restricted_yaml():
     from sigdrift.myst import _content_options
 
     def options(block):
-        return _content_options(["---", *block.split("\n"), "---"], 0)[0]
+        return _content_options(["---", *block.split("\n"), "---"])[0]
 
     assert options("k: v # c") == {"k": "v"}
     assert options("k: v#c") == {"k": "v#c"}  # a comment needs a space before it
@@ -855,9 +855,1096 @@ def test_options_follow_the_rules_of_mysts_restricted_yaml():
     assert options("k: v\n  w") == {"k": "v w"}  # a value that goes on
     assert options("a: 1\na: 2") == {"a": "2"}
     assert options("k: v\n\n# c\nm: w") == {"k": "v", "m": "w"}
-    assert options(" k: v") == {}  # a key starts in the first column
+    # A key starts in the first column, once MyST has taken off the indent
+    # that all the lines of a `---` block share.
+    assert options("m: w\n k: v") == {"m": "w k: v"}
+    assert options(" k: v") == {"k": "v"}
+    assert options("  k: v\n  m: w") == {"k": "v", "m": "w"}
+    assert _content_options([": k: v", "body"]) == ({}, ["body"], 1)
     assert options("k:v") == {}  # and its colon is followed by a space
     assert options("k:: v") == {"k:": "v"}
     assert options("k: v: w") == {"k": "v: w"}
     assert options("module: pkg\nbad:x") == {}  # one line MyST cannot read costs them all
+    # The body starts after the options. Text after the closing dashes is its first line.
+    assert _content_options(["---", "k: v", "--- rest", "body"]) == ({"k": "v"}, ["rest", "body"], 2)
+    assert _content_options(["---", "k: v"]) == ({"k": "v"}, [], 2)
+    assert _content_options(["  :k: v", "body"]) == ({"k": "v"}, ["body"], 1)
+    assert _content_options(["", ":k: v"]) == ({}, ["", ":k: v"], 0)
+    assert _content_options([]) == ({}, [], 0)
 
+
+
+# ---------------------------------------------------------------------------
+# Where a fence is one. Each page below was built with Sphinx first (9.2 with
+# MyST 5.2, and 7.3 with MyST 4.0): what is expected here is what Sphinx read.
+def read(text):
+    """What is read from a page, one string per signature: its name with its
+    module, its parameter fields after a colon, what a comment silences after "!"."""
+    out = []
+    for sig in parse_myst(Path("x.md"), text):
+        name = f"{sig.module}.{sig.qualname}" if sig.module else sig.qualname
+        if sig.fields:
+            name += " :" + ",".join(f.name for f in sig.fields)
+        if sig.ignored:
+            name += " !" + ",".join(sorted(sig.ignored))
+        out.append(name)
+    return out
+
+
+BLOCK_QUOTES = """\
+# B1
+
+```{py:module} pkgb
+```
+
+> ```{function} in_a_quote(a)
+> Body.
+> ```
+
+> Text in a quote.
+>
+> ````{class} InQuote(b)
+> ```{method} m(c)
+> ```
+> ````
+
+>```{function} no_space_after_marker(a)
+>```
+
+> > ```{function} nested_quote(a)
+> > ```
+
+> - ```{function} list_in_quote(a)
+>   ```
+
+- > ```{function} quote_in_list(a)
+  > ```
+
+> ```{function} unterminated_in_quote(a)
+> Body.
+
+```{function} after_the_quote_ended(a)
+```
+
+> ```{function} lazy_line_follows(a)
+lazy text that is not in the fence
+> ```
+
+> ```{eval-rst}
+> .. function:: rst_in_quote(a)
+> ```
+
+   > ```{function} indented_quote(a)
+   > ```
+
+    > ```{function} four_spaces_is_code(a)
+    > ```
+
+> ````{class} Split(a)
+> ```{method} first(b)
+> ```
+
+```{method} after_the_split_class(c)
+```
+
+```{function} after(x)
+```
+"""
+
+
+def test_fences_in_block_quotes_are_read():
+    # A fence in a block quote is one, in a quote in a quote or in a list item too. The
+    # quote ends at the first line with no marker that can start something else.
+    assert read(BLOCK_QUOTES) == [
+        "pkgb.in_a_quote", "pkgb.InQuote", "pkgb.InQuote.m", "pkgb.no_space_after_marker", "pkgb.nested_quote",
+        "pkgb.list_in_quote", "pkgb.quote_in_list", "pkgb.unterminated_in_quote", "pkgb.after_the_quote_ended",
+        "pkgb.lazy_line_follows", "pkgb.rst_in_quote", "pkgb.indented_quote", "pkgb.Split", "pkgb.Split.first",
+        "pkgb.after_the_split_class", "pkgb.after",
+    ]
+
+
+HTML_BLOCKS = """\
+# B2
+
+```{py:module} pkgh
+```
+
+<!--
+```{function} in_a_comment(a)
+```
+-->
+
+<!-- one line --> text
+
+```{function} after_one_line_comment(a)
+```
+
+<div>
+```{function} in_a_div_no_blank(a)
+```
+</div>
+
+<div>
+
+```{function} in_a_div_after_blank(a)
+```
+
+</div>
+
+<details>
+<summary>Title</summary>
+
+```{function} in_details_after_blank(a)
+```
+
+</details>
+
+<span>
+```{function} after_inline_tag_line(a)
+```
+</span>
+
+Paragraph text
+<span>
+```{function} tag_cannot_interrupt_paragraph(a)
+```
+
+<pre>
+```{function} in_pre(a)
+```
+
+still pre
+</pre>
+
+<script>
+```{function} in_script(a)
+```
+</script>
+
+Paragraph text
+<!--
+```{function} comment_interrupts_paragraph(a)
+```
+-->
+
+  <div>
+```{function} indented_div_no_blank(a)
+```
+
+    <div>
+```{function} four_space_div_is_code(a)
+```
+
+```{function} after(x)
+```
+"""
+
+
+def test_fences_in_html_blocks_are_not_read():
+    # An HTML block is shown as it is: a comment up to its end, most tags up to a blank
+    # line. A tag that only starts a line of text is no block after a line of text.
+    assert read(HTML_BLOCKS) == [
+        "pkgh.after_one_line_comment", "pkgh.in_a_div_after_blank", "pkgh.in_details_after_blank",
+        "pkgh.tag_cannot_interrupt_paragraph", "pkgh.four_space_div_is_code", "pkgh.after",
+    ]
+
+
+LIST_ITEMS = """\
+# B3
+
+```{py:module} pkgl
+```
+
+1.  item text
+lazy line
+    ```{function} in_item_after_lazy_line(a)
+    ```
+
+Paragraph.
+
+    ```{function} indented_code_after_blank(a)
+    ```
+
+- item
+
+  ```{function} in_item(a)
+  ```
+not in the item, and the item is over
+  ```{function} after_item_ended_indent_two(a)
+  ```
+
+- ```{note}
+  text
+outside: this ends the item and the note
+
+```{function} after_unterminated_note_in_item(a)
+```
+
+* * *
+
+- - -
+
+* ```{function} after_thematic_breaks(a)
+  ```
+
+2. two
+```{function} fence_after_ordered_item(a)
+```
+
+Text
+2. not a list item after text
+   ```{function} indent_three_after_paragraph(a)
+   ```
+
+-
+  ```{function} in_empty_item(a)
+  ```
+
+10. ```{function} in_item_ten(a)
+    ```
+
+    ```{function} second_in_item_ten(b)
+    ```
+
+- ````{class} InItem(a)
+  ```{method} m(b)
+  ```
+  ````
+
+  ```{method} still_in_item_not_in_class(c)
+  ```
+
+-     ```{function} five_spaces_after_marker(a)
+      ```
+
+```{function} after(x)
+```
+"""
+
+
+def test_fences_in_list_items_follow_the_items_own_indent():
+    # What is in a list item starts in the column of the item's text. A line further
+    # left ends the item, unless it only goes on with a paragraph.
+    assert read(LIST_ITEMS) == [
+        "pkgl.in_item_after_lazy_line", "pkgl.in_item", "pkgl.after_item_ended_indent_two",
+        "pkgl.after_unterminated_note_in_item", "pkgl.after_thematic_breaks", "pkgl.fence_after_ordered_item",
+        "pkgl.indent_three_after_paragraph", "pkgl.in_empty_item", "pkgl.in_item_ten",
+        "pkgl.second_in_item_ten", "pkgl.InItem", "pkgl.InItem.m", "pkgl.still_in_item_not_in_class",
+        "pkgl.after",
+    ]
+
+
+FOOTNOTES_AND_FIELDS = """\
+# B4
+
+```{py:module} pkgf
+```
+
+Text with a footnote[^one] and another[^two].
+
+[^one]: Footnote text.
+
+    ```{function} in_a_footnote(a)
+    ```
+
+[^two]: ```{function} on_the_footnote_line(a)
+    ```
+
+:field: ```{function} in_a_field_body(a)
+        ```
+
+Term
+: ```{function} in_a_definition(a)
+  ```
+
+| a | b |
+|---|---|
+| ```{function} in_a_table_cell(a)``` | x |
+
+# Heading
+```{function} right_after_heading(a)
+```
+
+Setext
+======
+```{function} right_after_setext(a)
+```
+
+***
+```{function} right_after_break(a)
+```
+
+% comment
+```{function} right_after_comment(a)
+```
+
+(target)=
+```{function} right_after_target(a)
+```
+
++++
+```{function} right_after_block_break(a)
+```
+
+```{function} after(x)
+```
+"""
+
+
+def test_fences_in_footnotes_fields_and_definitions_are_read():
+    # A footnote, the body of a field and a definition each hold blocks. A fence can
+    # also follow a heading, a break, a comment or a target with no blank line.
+    assert read(FOOTNOTES_AND_FIELDS) == [
+        "pkgf.in_a_footnote", "pkgf.on_the_footnote_line", "pkgf.in_a_field_body", "pkgf.in_a_definition",
+        "pkgf.right_after_heading", "pkgf.right_after_setext", "pkgf.right_after_break",
+        "pkgf.right_after_comment", "pkgf.right_after_target", "pkgf.right_after_block_break", "pkgf.after",
+    ]
+
+
+AFTER_TEXT = """\
+Text.
+
+\t```{function} after_a_tab(a)
+\t```
+
+-\t```{function} after_bullet_and_tab(a)
+\t```
+
+ 1986. ```{function} in_numbered_item_1986(a)
+       ```
+
+Text
+1986. ```{function} numbered_item_after_text(a)
+      ```
+
+Text
+1. ```{function} item_one_after_text(a)
+   ```
+
+Text
+1) ```{function} item_one_paren_after_text(a)
+   ```
+
+Text
+- ```{function} bullet_after_text(a)
+  ```
+
+Text
+* 
+  ```{function} under_empty_star_after_text(a)
+  ```
+
+> Quote text
+```{function} fence_ends_quote(a)
+```
+
+> Quote text
+2. ```{function} numbered_two_after_quote_text(a)
+   ```
+
+- item
+2. ```{function} numbered_two_after_bullet_item(a)
+   ```
+
+- item text
+  2. ```{function} numbered_two_lazy_in_item(a)
+     ```
+
+1. one
+1. ```{function} second_item(a)
+   ```
+1) ```{function} other_marker_new_list(a)
+   ```
+
+Term
+~ ```{function} on_tilde_definition_marker(a)
+  ```
+
+Term
+
+: ```{function} definition_after_blank_line(a)
+  ```
+
+Term
+
+
+: ```{function} definition_after_two_blank_lines(a)
+  ```
+
+: ```{function} marker_without_term(a)
+  ```
+
+:field:
+  ```{function} in_field_body_below(a)
+  ```
+
+:field: text
+  ```{function} in_field_body_after_text(a)
+  ```
+
+:long field name: ```{function} first_line_of_field_then_less_indent(a)
+  ```
+
+:other: ```{function} first_line_of_field_aligned(a)
+        ```
+
+[^note]: text
+  ```{function} indent_two_after_footnote_is_lazy_or_not(a)
+  ```
+
+```{function} last(a)
+```
+"""
+
+
+def test_what_a_line_of_text_lets_start():
+    # A fence, a bullet with text and a list numbered from 1 can interrupt a
+    # paragraph. Another number cannot, and neither can an empty item. The first line
+    # of a field's body is a fence only if the lines under it are indented as far.
+    assert read(AFTER_TEXT) == [
+        "after_bullet_and_tab", "in_numbered_item_1986", "item_one_after_text", "item_one_paren_after_text",
+        "bullet_after_text", "under_empty_star_after_text", "fence_ends_quote",
+        "numbered_two_after_quote_text", "numbered_two_after_bullet_item", "second_item",
+        "other_marker_new_list", "on_tilde_definition_marker", "definition_after_blank_line",
+        "in_field_body_below", "in_field_body_after_text", "first_line_of_field_aligned",
+        "indent_two_after_footnote_is_lazy_or_not", "last",
+    ]
+
+
+FIRST_LINES = """\
+:::{note} Some text
+2. ```{function} after_text_numbered_two()
+   ```
+:::
+
+:::{note}
+2. ```{function} no_text_numbered_two()
+   ```
+:::
+
+:::{note} :::{function} on_the_first_line(a)
+:::
+
+~~~{warning} text
+<span>
+```{function} after_text_and_span()
+```
+~~~
+
+~~~{warning}
+<span>
+```{function} after_span_only()
+```
+~~~
+
+~~~{admonition} A title
+<span>
+```{function} admonition_title_then_span()
+```
+~~~
+
+~~~{seealso} text
+<span>
+```{function} seealso_text_then_span()
+```
+~~~
+
+~~~{epigraph} text
+<span>
+```{function} epigraph_text_then_span()
+```
+~~~
+
+~~~{compound} text
+<span>
+```{function} compound_text_then_span()
+```
+~~~
+
+~~~{hlist} text
+<span>
+```{function} hlist_text_then_span()
+```
+~~~
+
+~~~{versionadded} 1.0 text
+<span>
+```{function} versionadded_text_then_span()
+```
+~~~
+
+~~~{topic} Title
+<span>
+```{function} topic_title_then_span()
+```
+~~~
+
+~~~{container} cls
+<span>
+```{function} container_arg_then_span()
+```
+~~~
+
+~~~{only} html
+<span>
+```{function} only_arg_then_span()
+```
+~~~
+
+~~~{pull-quote} text
+<span>
+```{function} pullquote_text_then_span()
+```
+~~~
+
+~~~{highlights} text
+<span>
+```{function} highlights_text_then_span()
+```
+~~~
+
+~~~{sidebar} Title
+<span>
+```{function} sidebar_title_then_span()
+```
+~~~
+
+~~~{rubric} Title
+<span>
+```{function} rubric_then_span()
+```
+~~~
+
+~~~{deprecated} 2.0
+<span>
+```{function} deprecated_then_span()
+```
+~~~
+
+~~~{tip} t
+<span>
+```{function} tip_text_then_span()
+```
+~~~
+"""
+
+
+def test_text_after_the_name_of_a_directive_with_no_argument_is_content():
+    # MyST gives a directive that takes no argument the text after its name as the
+    # first line of its content. A numbered item or an inline tag under it is then no
+    # start of a block: it goes on with that line.
+    assert read(FIRST_LINES) == [
+        "no_text_numbered_two", "on_the_first_line", "after_text_and_span", "seealso_text_then_span",
+        "epigraph_text_then_span", "compound_text_then_span", "hlist_text_then_span",
+        "pullquote_text_then_span", "highlights_text_then_span", "tip_text_then_span",
+    ]
+
+
+FOOTNOTE_NAMES = """\
+Text[^a] and[^b] and[^c] and[^t].
+
+[^a]: ```{function} first_a(a)
+    ```
+
+[^a]: ```{function} second_a(a)
+    ```
+
+[^b]: Text.
+
+    ```{function} in_b_indented(a)
+    ```
+
+  ```{function} after_b_indent_two(a)
+  ```
+
+(t)=
+
+[^t]: ```{function} footnote_named_like_target(a)
+    ```
+
+[^c]: Outer.
+
+    [^a]: ```{function} third_a_nested(a)
+        ```
+
+    [^d]: ```{function} d_nested_in_c(a)
+        ```
+
+[^d]: ```{function} second_d(a)
+    ```
+
+[^T]: ```{function} capital_t(a)
+    ```
+
+:::{note}
+[^b]: ```{function} b_again_in_note(a)
+    ```
+
+[^n]: ```{function} n_in_note(a)
+    ```
+:::
+
+[^n]: ```{function} n_again_after_note(a)
+    ```
+"""
+
+
+def test_only_the_first_footnote_of_a_name_is_shown():
+    # MyST shows nothing of a footnote whose label is taken, by a footnote or by a
+    # target, on the page or in a directive before it.
+    assert read(FOOTNOTE_NAMES) == [
+        "first_a", "in_b_indented", "after_b_indent_two", "d_nested_in_c", "capital_t", "n_in_note",
+    ]
+
+
+IGNORE_COMMENTS = """\
+% sigdrift: ignore
+```{function} ignored_plain(a)
+```
+
+> % sigdrift: ignore
+> ```{function} quote_comment(a)
+> ```
+
+- % sigdrift: ignore
+
+  ```{function} list_comment(a)
+  ```
+
+  % sigdrift: ignore
+  ```{function} indented_comment(a)
+  ```
+
+<!-- sigdrift: ignore a -->
+
+```{function} html_comment(a)
+```
+
+:::{note}
+% sigdrift: ignore
+```{function} in_note(a)
+```
+:::
+
+```python
+% sigdrift: ignore
+```
+```{function} after_code_block(a)
+```
+
+.. sigdrift: ignore
+```{function} rst_style_comment(a)
+```
+"""
+
+
+def test_an_ignore_comment_is_the_line_above_the_directive():
+    # As in the Sphinx extension: the nearest line above that is not blank, as it is
+    # written in the file. A comment in a block quote or a list item is not one.
+    assert read(IGNORE_COMMENTS) == [
+        "ignored_plain !*", "quote_comment", "list_comment", "indented_comment !*", "html_comment !a",
+        "in_note !*", "after_code_block", "rst_style_comment !*",
+    ]
+
+
+OTHER_BLOCKS = """\
+:::name
+```{function} in_named_container(a)
+```
+:::
+
+:::
+:::{function} in_plain_container_same_length(a)
+:::
+
+```{function} options_yaml_rest(a)
+---
+module: ym
+--- :::{function} after_closing_dashes(b)
+```
+
+```{function} indented_dashes_are_text(a)
+  ---
+  module: not_an_option
+  ---
+```
+
+```{function} options_in_an_indented_block(a)
+---
+  module: im
+  no-index: true
+---
+```
+
+| a | b |
+|---|---|
+```{function} right_after_table(a)
+```
+
+~~~{function} header | of_a_table(a)
+---|---
+~~~
+
+~~~{function} in_the_code_block_the_table_left_open(a)
+~~~
+
+```{function} last(a)
+```
+"""
+
+
+def test_containers_option_blocks_and_tables():
+    # A colon fence with no directive holds blocks. Text after the dashes that close
+    # an option block is the first line of the content. A table ends at a fence, and
+    # a fence over a line of dashes and pipes is the head of a table.
+    assert read(OTHER_BLOCKS) == [
+        "in_named_container", "in_plain_container_same_length", "ym.options_yaml_rest",
+        "ym.after_closing_dashes", "indented_dashes_are_text", "im.options_in_an_indented_block",
+        "right_after_table", "last",
+    ]
+
+
+LINE_ENDS = """\
+:::{note}
+text\x0c~~~{function} a_form_feed_in_note(a)
+~~~
+:::
+
+text\x0c~~~{function} b_form_feed_at_top(a)
+
+:::{note}
+text\u2028~~~{function} c_line_separator_in_note(a)
+~~~
+:::
+
+:::
+text\x0c~~~{function} d_form_feed_in_container(a)
+~~~
+:::
+
+:::{note}
+text\x0b~~~{function} e_vertical_tab_in_note(a)
+~~~
+:::
+
+:::{note}
+text\x1c~~~{function} f_file_separator_in_note(a)
+~~~
+:::
+
+:::{note}
+text\x85~~~{function} g_next_line_in_note(a)
+~~~
+:::
+
+:::{note}
+text\u2029~~~{function} h_paragraph_separator_in_note(a)
+~~~
+:::
+
+::::{class} K
+text\x0c:::{method} i_method_after_form_feed(a)
+:::
+
+:::{method} j_method_later(a)
+:param a: x
+:::
+::::
+
+% sigdrift: ignore
+~~~{function} k_ignored_after_all_that(a)
+~~~
+"""
+
+
+def test_a_directives_content_is_cut_into_lines_as_python_cuts_them():
+    # MyST splits a directive's content with splitlines(): a form feed or a line
+    # separator starts a new line there, and nowhere else.
+    assert read(LINE_ENDS) == [
+        "a_form_feed_in_note", "c_line_separator_in_note", "e_vertical_tab_in_note",
+        "f_file_separator_in_note", "g_next_line_in_note", "h_paragraph_separator_in_note", "K",
+        "K.i_method_after_form_feed", "K.j_method_later", "k_ignored_after_all_that !*",
+    ]
+
+
+NAMES = """\
+```{function}no_space(a)
+```
+
+```{Function} capital_name(a)
+```
+
+```{PY:function} capital_domain(a)
+```
+
+```{py:Function}  two_spaces(a)
+```
+
+```{function}\tafter_a_tab(a)
+```
+
+``` {function} space_before_brace(a)
+```
+
+```{function } space_in_braces(a)
+```
+
+```{} empty_name(a)
+```
+
+~~~{c:function} int c_function(int a)
+```{function} in_a_c_function(a)
+```
+~~~
+
+~~~{js:function} jsf(a)
+```{function} in_a_js_function(a)
+```
+~~~
+
+~~~{module} mm
+```{function} in_module_content(a)
+```
+~~~
+
+~~~{Note}
+```{function} in_capital_note(a)
+```
+~~~
+
+~~~{eval-rst}
+.. function:: eval_rst_lower(a)
+~~~
+
+~~~{Eval-RST}
+.. function:: eval_rst_capital(a)
+~~~
+
+:::{eval-rst}
+.. function:: eval_rst_on_a_colon_fence(a)
+:::
+"""
+
+
+def test_directive_names_are_read_as_myst_reads_them():
+    # The name is the first word after the fence, in braces, in any case. Another
+    # domain's directive shows its content too. {eval-rst} is one on ``` and ~~~ only.
+    assert read(NAMES) == [
+        "capital_name", "capital_domain", "two_spaces", "after_a_tab", "space_before_brace", "in_a_c_function",
+        "in_a_js_function", "mm.in_module_content", "mm.in_capital_note", "mm.eval_rst_lower",
+    ]
+
+
+FIELDS = """\
+```{function} direct(a, b)
+:param a: one
+:param b: two
+```
+
+```{function} after_text(a, b)
+Text.
+
+:param a: one
+:param b: two
+```
+
+```{function} in_quote(a, b)
+> :param a: one
+> :param b: two
+```
+
+```{function} in_list(a, b)
+- :param a: one
+- :param b: two
+```
+
+```{function} in_container(a, b)
+:::
+:param a: one
+:::
+
+:::{note}
+:param b: two
+:::
+```
+
+```{function} two_lists(a, b)
+Text.
+
+:param a: one
+
+Text.
+
+:param b: two
+```
+
+```{function} field_with_body(a, b)
+Text.
+
+:param a: one
+   more
+
+   :param nested: in the body of a
+:param b: two
+```
+
+```{function} indented_fields(a, b)
+Text.
+
+   :param a: one
+   :param b: two
+```
+
+```{function} options_then_fields(a, b)
+:noindex:
+:param a: one
+
+:param b: two
+```
+
+```{function} field_after_paragraph_line(a, b)
+Text.
+:param a: one
+```
+
+```{function} in_definition(a, b)
+Term
+: :param a: one
+```
+
+```{function} eval_rst_fields(a, b)
+~~~{eval-rst}
+:param a: one
+~~~
+
+> ~~~{eval-rst}
+> :param b: two
+> ~~~
+```
+"""
+
+
+def test_fields_at_the_top_of_a_directives_content_are_its_own():
+    # Sphinx takes a directive's parameter fields from the field lists directly in
+    # its content: not from one in a block quote, a list, a container or a definition.
+    assert read(FIELDS) == [
+        "direct", "after_text :a,b", "in_quote", "in_list", "in_container", "two_lists :a,b",
+        "field_with_body :a,b", "indented_fields :a", "options_then_fields :b",
+        "field_after_paragraph_line :a", "in_definition", "eval_rst_fields :a",
+    ]
+
+
+REJECTED = """\
+~~~{function}
+```{function} in_a_function_with_no_name(a)
+```
+~~~
+
+~~~{class}
+```{method} in_a_class_with_no_name(a)
+```
+~~~
+
+~~~{currentmodule} cm
+```{function} in_the_content_of_currentmodule(a)
+```
+~~~
+
+~~~{unknown-directive} x
+```{function} in_an_unknown_directive(a)
+```
+~~~
+
+```{function} after(a)
+```
+"""
+
+
+def test_what_sphinx_rejects_is_still_read():
+    # Sphinx shows an error, and nothing of the content, for a directive with no
+    # name, for content where none is allowed and for a directive it does not know.
+    # The command line cannot know every directive, and reads on.
+    assert read(REJECTED) == [
+        "in_a_function_with_no_name", "in_a_class_with_no_name", "cm.in_the_content_of_currentmodule",
+        "cm.in_an_unknown_directive", "cm.after",
+    ]
+
+
+HEADINGS = """\
+````{function} g(a, b)
+Text.
+
+:param a: one
+
+## Heading in g
+
+:param b: two
+
+:::{function} nested_after_heading(c)
+:param c: three
+:::
+````
+
+````{class} K(a)
+Text.
+
+Setext heading in K
+-------------------
+
+:param a: not a field of K any more
+
+```{method} still_a_method_of_k(b)
+```
+````
+
+:::{note}
+## Heading in a note
+
+```{function} in_note_after_heading(a)
+Text.
+
+:param a: one
+```
+:::
+
+```{function} last(a)
+> ## Heading in a quote
+>
+> text
+
+:param a: one
+```
+"""
+
+
+def test_what_follows_a_heading_in_an_object_directive_is_not_in_it():
+    # MyST starts a section of the document at a heading in the content of an
+    # object directive, and shows the rest of the content there: a field after
+    # the heading is not the directive's, though what is nested is named as before.
+    # In a note the heading is a rubric, and in a block quote it changes nothing.
+    assert read(HEADINGS) == [
+        "g :a", "nested_after_heading", "K", "K.still_a_method_of_k", "in_note_after_heading :a", "last :a",
+    ]
+
+
+def test_a_field_name_with_markup_is_not_read():
+    # Sphinx reads `:param *a*:` as the parameter a. The command line takes
+    # the name as it is written, which is no name, and does not check it.
+    text = "```{function} f(a, b)\nText.\n\n:param *a*: one\n:param b: two\n```\n"
+    assert read(text) == ["f :b"]
+
+
+def test_directives_nested_deeper_than_sphinx_can_build():
+    def nested(depth):
+        lines = []
+        for level in range(depth):
+            lines += [":" * (depth + 3 - level) + "{note}", f"```{{function}} level{level}()", "```"]
+        lines += [":" * (depth + 3 - level) for level in reversed(range(depth))]
+        return "\n".join(lines) + "\n"
+
+    # Sphinx reads 120 levels, and stops with a RecursionError before 150.
+    assert read(nested(120)) == [f"level{level}" for level in range(120)]
+    # Past the limit (150 directives around one) nothing more is read, and nothing fails.
+    assert read(nested(400)) == [f"level{level}" for level in range(149)]
+    unclosed = "".join(("~~~" if n % 2 else "```") + "{note}\n" for n in range(3000))
+    assert read(unclosed + "```{function} f()\n") == []

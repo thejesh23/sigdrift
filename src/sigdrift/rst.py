@@ -52,10 +52,11 @@ LITERAL_DIRECTIVES = frozenset(
 
 # A directive may start a list item or a list-table cell: `* .. function::`,
 # `#. .. class::`, `* - .. function::`. Its indent is then the column of "..".
-# As in docutils, one space may come before the "::" (`.. class :: vec`).
+# As in docutils, one space may come before the "::" (`.. class :: vec`),
+# and the name may be written in any case (`.. Function::`).
 _LIST_MARKERS = r"(?:(?:[*+-]|#\.|\d+[.)])[ \t]+)*"
 _DIRECTIVE = re.compile(
-    rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.\s+(?:py:)?(?P<name>[a-z][a-z-]*) ?::\s*(?P<arg>.*)$"
+    rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.\s+(?i:py:)?(?P<name>[A-Za-z][A-Za-z-]*) ?::\s*(?P<arg>.*)$"
 )
 # Any directive, of any domain (`.. rst:directive::`): its arguments may run on.
 _ANY_DIRECTIVE = re.compile(rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.\s+[\w.:-]+ ?::(?:\s|$)")
@@ -76,6 +77,10 @@ _ADORNMENT = re.compile(r"^([^\w\s])\1* *$")
 _ITEM_LINE = re.compile(
     r"^(?::[^:\s](?:[^:]*[^:\s])?:(?: |$)|\|(?: |$)|(?:--?|\+|/)\w[\w-]*(?:[ =]\S+)?(?:, \S+)*(?:  | ?$))"
 )
+# The characters a quoted literal block can be quoted with: after `Example::`
+# and a blank line, lines that all start with the same one of these are
+# literal text though they are not indented (`> text`, or `.. function::`).
+_QUOTE_CHARACTERS = frozenset("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 #: How deep a table may sit in the cells of other tables and still be read.
 #: Each level is a call inside a call; no page written by hand comes close.
 MAX_NESTING = 20
@@ -270,6 +275,47 @@ def _starts_table(lines: list[str], idx: int, indent: int) -> bool:
         return True
     rest = above[text:]
     return bool(_EXPLICIT_MARKUP.match(above) or _ADORNMENT.match(rest) or _ITEM_LINE.match(rest))
+
+
+# A list marker as docutils knows them, for telling where the text of a line
+# starts: a bullet, or a number, a letter, a roman numeral or "#" with a
+# period, with a parenthesis or in parentheses.
+_ENUMERATOR = r"(?:\((?:\d+|[A-Za-z]|[ivxlcdm]+|[IVXLCDM]+|#)\)|(?:\d+|[A-Za-z]|[ivxlcdm]+|[IVXLCDM]+|#)[.)])"
+_ANY_LIST_MARKERS = re.compile(rf"(?:(?:[*+\-\u2022\u2023\u2043]|{_ENUMERATOR})[ \t]+)*")
+_STARTS_ENUMERATED = re.compile(rf"\s*{_ENUMERATOR}(?:[ \t]|$)")
+
+
+def _goes_on(lines: list[str], idx: int, indent: int, above_went_on: bool) -> bool:
+    """Whether ``lines[idx]``, which starts in column ``indent``, goes on
+    with the paragraph of the line above: it is then text, whatever it
+    looks like. In RST a directive, a comment and a list each need a blank
+    line before them, or a line above that ends with itself (another
+    directive, a title's underline, a field, a line of a line block).
+    ``above_went_on``: the line above looked like markup and was such text."""
+    if idx == 0 or not lines[idx - 1].strip():
+        return False
+    above = lines[idx - 1].expandtabs()
+    start = len(above) - len(above.lstrip())
+    if indent < start:
+        return False
+    text = start + len(_ANY_LIST_MARKERS.match(above, start).group())  # where its text starts
+    rest = above[text:]
+    if indent == start and text > start:
+        # Under the marker of the line above. A bullet's list ends there. A
+        # number or a letter is a list item only if the next line is its
+        # text or the next item: if not, both lines are one paragraph.
+        return above_went_on or bool(
+            _STARTS_ENUMERATED.match(above) and not _STARTS_ENUMERATED.match(lines[idx])
+        )
+    if indent == text:
+        if above_went_on:
+            return True
+        markup = rest.startswith("..") and rest[2:3] in ("", " ")
+        return not (markup or _ADORNMENT.match(rest) or _ITEM_LINE.match(rest))
+    # Under a field, an option or a line of a line block that has text, an
+    # indented line goes on with that text.
+    item = _ITEM_LINE.match(rest) if indent > text else None
+    return bool(item and rest[item.end() :].strip())
 
 
 def _table_top(expanded: str, column: int) -> bool:
@@ -622,6 +668,17 @@ def parse_rst_fragment(
     # Indent of the line that opened a literal block (``Example::`` or a
     # code-block); more-indented lines after it are example text.
     literal_indent: int | None = None
+    # After a paragraph that ends in "::": whether the literal block may
+    # still be a quoted one (no indented line has come), and whether a blank
+    # line has come, without which the next line is more of the paragraph.
+    quotable = after_blank = False
+    # The indent and the quote character of the quoted literal block being
+    # read, and the index of the line after the last one: a block starts there.
+    quote: tuple[int, str] | None = None
+    quote_end = -1
+    # The index of the last line that looked like markup and was more of a
+    # paragraph: the line under it can be more of the same paragraph.
+    went_on = -1
     # Lines before this index continue the arguments of the directive above
     # them, so a directive written there (`.. rst:directive:: .. py:function::`
     # on two lines) is only text.
@@ -647,10 +704,24 @@ def parse_rst_fragment(
         expanded = line.expandtabs()
         text = expanded.lstrip()  # empty for a blank line
         line_indent = len(expanded) - len(text)
-        if literal_indent is not None:
-            if not text or line_indent > literal_indent:
+        if quote is not None:
+            if text and line_indent == quote[0] and text[0] == quote[1]:
                 continue
+            quote = None  # a blank line ends it, and so does a line with no quote
+            quote_end = idx
+        if literal_indent is not None:
+            if not text:
+                after_blank = True
+                continue
+            if line_indent > literal_indent:
+                quotable = False
+                continue
+            starts_quoted = quotable and after_blank and line_indent == literal_indent and text[0] in _QUOTE_CHARACTERS
             literal_indent = None
+            quotable = False
+            if starts_quoted:
+                quote = (line_indent, text[0])
+                continue
         if doctest_indent is not None:
             if text and line_indent >= doctest_indent:
                 continue
@@ -689,10 +760,21 @@ def parse_rst_fragment(
                 pending_ignore = frozenset()
                 if line.rstrip().endswith("::"):
                     literal_indent = len(_LIST_PREFIX.match(expanded).group())
+                    quotable, after_blank = True, False
             continue
         ignore = _IGNORE.match(line)
         if ignore:
+            # Wherever it is written: the Sphinx extension takes the line
+            # above a directive for a comment by its text alone.
             pending_ignore = ignored_names(ignore["params"])
+            continue
+        if idx not in (table_end, quote_end) and _goes_on(lines, idx, line_indent, went_on == idx - 1):
+            # More of the paragraph above, whatever it looks like.
+            went_on = idx
+            pending_ignore = frozenset()
+            if line.rstrip().endswith("::"):
+                literal_indent = line_indent
+                quotable, after_blank = True, False
             continue
         any_directive = _ANY_DIRECTIVE.match(line)
         markup = None if any_directive else _EXPLICIT_MARKUP.match(line)
@@ -737,7 +819,8 @@ def parse_rst_fragment(
             # is not a directive. (`.. code-block::` alone is handled below.)
             if (has_argument or arguments_end > idx + 1) and lines[arguments_end - 1].rstrip().endswith("::"):
                 known = _DIRECTIVE.match(line)
-                if not known or (known["name"] not in CALLABLE_DIRECTIVES and known["name"] != "csv-table"):
+                known_name = known["name"].lower() if known else ""
+                if known_name not in CALLABLE_DIRECTIVES and known_name != "csv-table":
                     literal_indent, arguments_end = _first_line_literal(lines, arguments_end, column)
                     pending_ignore = frozenset()
                     continue
@@ -749,11 +832,12 @@ def parse_rst_fragment(
                 # past where its text starts (after any list marker).
                 if line.rstrip().endswith("::") and not line.lstrip().startswith(".."):
                     literal_indent = len(_LIST_PREFIX.match(expanded).group())
+                    quotable, after_blank = True, False
             continue
         ignored, pending_ignore = pending_ignore, frozenset()
         # The column of "..": the directive's own body is indented past it.
         indent = len(match["indent"].expandtabs())
-        name, arg = match["name"], match["arg"]
+        name, arg = match["name"].lower(), match["arg"]
 
         if name in ("module", "currentmodule", "automodule"):
             ctx.module = _module_argument(name, arg)

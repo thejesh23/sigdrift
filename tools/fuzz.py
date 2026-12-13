@@ -98,6 +98,12 @@ TOKENS = [
     # Tables, whose cells are read as pages of their own: borders, edges, corners.
     "+---+---+", "+===+===+", "+-", "-+", "| ", " |", "+", "|", "=====  =====", "-----  -----", "=====", "-----",
     "+" + "-+" * 40, "| .. function:: f(a) |", "* +---+", ".. table::", ".. list-table::",
+    # The blocks of Markdown a fence can be in, and those that hide one: a block quote, list
+    # items, a footnote, a definition, a field, HTML, a table, a link definition.
+    "> ", ">", "> > ", "- ", "1. ", "2) ", "-     ", "[^a]: ", "[^a]:", "Term\n: ", "~ ", ":field: ", ":field:\n   ",
+    "<!--", "-->", "<div>", "</div>", "<pre>", "</pre>", "<span>", "(target)=", "| a | b |\n|---|---|", "[x]: /url",
+    "[x", "+++", "% comment", "    ", "\t", "> ```{function} f(a)", "[^a]: ```{function} f(a)", ": ```{function} f(a)",
+    ":::{note} :::{function} f(a)", "```{Function} f(a)", "~~~{note} first line", "---\n k: v\n--- text",
     # MyST options: a `---` block, quoted values, a comment, no space after the colon.
     "---", ':module: "x" y', ":module: 'x'", ":module:x", ":module: x # y", "module: |",
     # .po headers.

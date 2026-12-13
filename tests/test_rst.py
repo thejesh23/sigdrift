@@ -1323,3 +1323,271 @@ def test_wide_and_combining_characters_in_a_table():
         "after_wide", "after_combining", "simple_after_wide", "simple_after_combining",
     ]
 
+
+
+def test_directive_names_in_any_case():
+    # docutils looks a directive up by its name in lower case, so Sphinx
+    # reads these (checked with Sphinx 9.2 and 7.3).
+    text = dedent(
+        """\
+        .. Module:: pkg
+
+        .. Function:: capital_name(a)
+
+        .. PY:function:: capital_domain(a)
+
+        .. CLASS:: Loud(a)
+
+           .. Method:: run(b)
+        """
+    )
+    sigs = parse_rst(Path("x.rst"), text)
+    assert [(s.directive, s.module, s.qualname) for s in sigs] == [
+        ("function", "pkg", "capital_name"),
+        ("function", "pkg", "capital_domain"),
+        ("class", "pkg", "Loud"),
+        ("method", "pkg", "Loud.run"),
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Where markup is text. Both pages were built with Sphinx 9.2 and 7.3 first:
+# what is expected here is what Sphinx read.
+def names(text):
+    out = []
+    for sig in parse_rst(Path("x.rst"), text):
+        name = f"{sig.module}.{sig.qualname}" if sig.module else sig.qualname
+        out.append(name + (" !" + ",".join(sorted(sig.ignored)) if sig.ignored else ""))
+    return out
+
+
+UNDER_TEXT = """\
+Paragraphs
+==========
+
+Some text
+.. function:: right_after_text(a)
+
+Some text::
+.. function:: right_after_text_with_colons(a)
+
+- item text
+  .. function:: right_after_item_text(a)
+
+- item text
+
+  more text
+  .. function:: right_after_second_paragraph_in_item(a)
+
+.. note::
+   Text.
+   .. function:: right_after_text_in_note(a)
+
+.. note:: Text.
+   .. function:: right_after_first_line_of_note(a)
+
+:field: text
+   .. function:: right_after_field_text(a)
+
+term
+   definition text
+   .. function:: right_after_definition_text(a)
+
+| line block
+.. function:: right_after_line_block(a)
+
+Title of nothing
+----------------
+.. function:: right_after_title(a)
+
+.. function:: a_directive(a)
+.. function:: right_after_a_directive(a)
+
+.. comment
+.. function:: right_after_a_comment(a)
+
+.. _target:
+.. function:: right_after_a_target(a)
+
+* item
+.. function:: right_after_a_list_item(a)
+
+.. function:: last(a)
+
+Chains
+------
+
+Text
+.. function:: chain_one(a)
+.. function:: chain_two(a)
+
+.. function:: real_after_chain(a)
+
+Text
+* .. function:: bullet_right_after_text(a)
+
+Text
+1. .. function:: number_right_after_text(a)
+
+=====  =====
+a      b
+=====  =====
+.. function:: right_after_simple_table(a)
+
++---+---+
+| a | b |
++---+---+
+.. function:: right_after_grid_table(a)
+
+a. item text
+   .. function:: right_after_lettered_item_text(a)
+
+1. item text
+   .. function:: right_after_numbered_item_text(a)
+
+:field: text
+.. function:: at_field_level_after_field(a)
+
+| line of a line block
+  .. function:: continuation_of_line_block_line(a)
+
+-a  option text
+    .. function:: under_option_text(a)
+
+Text ending in colons::
+.. function:: paragraph_then_literal::
+
+   .. function:: in_literal_after_continued_paragraph(a)
+
+.. function:: real_after_literal(a)
+
+.. class:: K(a)
+
+   Text in K.
+   .. method:: right_after_text_in_class(a)
+
+   .. method:: real_method(a)
+
+Text
+.. sigdrift: ignore
+
+.. function:: comment_was_text_so_not_ignored(a)
+
+>>> doctest
+.. function:: right_after_doctest_line(a)
+
+Text
+    .. function:: indented_under_text(a)
+
+.. function:: very_last(a)
+
+1. first item
+.. function:: under_the_number_of_an_item(a)
+
+1. first item
+2. .. function:: second_item_of_a_list(a)
+
+* bullet item
+.. function:: under_a_bullet_marker(a)
+
+(a) lettered in parens
+    .. function:: right_after_parens_item_text(a)
+
+A. Einstein was here
+.. function:: under_a_capital_letter(a)
+
+.. function:: the_end(a)
+"""
+
+
+def test_markup_right_under_a_line_of_text_is_more_text():
+    # A directive, a comment and a list need a blank line before them, or a
+    # line above that ends with itself: another directive, a comment, a
+    # target, a title's underline, a field, a table. Under a line of a
+    # paragraph they are more of the paragraph, and so is the line after.
+    assert names(UNDER_TEXT) == [
+        "right_after_line_block", "right_after_title", "a_directive", "right_after_a_directive",
+        "right_after_a_comment", "right_after_a_target", "right_after_a_list_item", "last", "real_after_chain",
+        "right_after_simple_table", "right_after_grid_table", "at_field_level_after_field",
+        "real_after_literal", "K", "K.real_method", "comment_was_text_so_not_ignored !*",
+        "indented_under_text", "very_last", "second_item_of_a_list", "under_a_bullet_marker", "the_end",
+    ]
+
+
+QUOTED_LITERAL_BLOCKS = """\
+Quoted literal blocks
+=====================
+
+Example::
+
+.. function:: fake_quoted(a)
+
+.. function:: real_after_blank(a)
+
+Another::
+
+> quoted
+> .. function:: fake_in_angle_quotes(a)
+
+Two lines with the same quote::
+
+.. function:: fake_first(a)
+.. function:: fake_second(a)
+
+.. function:: real_after_two(a)
+
+Text::
+.. function:: paragraph_goes_on(a)
+
+- Example in a list item::
+
+  .. function:: fake_in_item(a)
+
+  .. function:: real_in_item(a)
+
+Indented one first::
+
+   literal
+
+.. function:: real_after_indented_literal(a)
+
+::
+
+.. function:: fake_after_lone_colons(a)
+
+Mixed quotes::
+
+> quoted
+.. function:: after_another_quote(a)
+
+Not a quote::
+
+text first
+
+.. function:: real_after_text(a)
+
+.. note::
+
+   In a note::
+
+   .. function:: fake_in_note(a)
+
+   .. function:: real_in_note(a)
+
+Colons and a dedent
+   Definition::
+
+.. function:: real_after_dedent(a)
+
+.. function:: last(a)
+"""
+
+
+def test_quoted_literal_blocks_are_not_read():
+    # After "::" and a blank line, lines that are not indented and all start
+    # with the same punctuation are literal text: `> text`, and a directive,
+    # which is quoted with its own dots.
+    assert names(QUOTED_LITERAL_BLOCKS) == [
+        "real_after_blank", "real_after_two", "real_in_item", "real_after_indented_literal", "after_another_quote", "real_after_text",
+        "real_in_note", "real_after_dedent", "last",
+    ]
