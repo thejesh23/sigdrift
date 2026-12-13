@@ -10,7 +10,8 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 | [Golden corpus](#golden-corpus) | Any unnoticed change in output: a lost finding, a new false alarm, a name read differently | Every pull request compares sigdrift's full output on 42 pinned projects and CPython 3.15.2 with committed golden files |
 | [CPython nightly](#cpython-nightly) | False alarms and misses on docs as they change | Every night, CPython `main` is built and checked; new findings open an issue, and each is recorded as real drift or a false alarm |
 | [Two readers](#two-readers-sphinx-and-sigdrifts-parsers) | The command line reading docs differently from Sphinx | CPython: 7,958 signatures from Sphinx, 7,956 from the parsers, the 4 differences explained. 37 of the 41 corpus projects with Sphinx docs identical, the other 4 explained. It found five parser bugs, now fixed |
-| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 187 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
+| [Generated pages](#generated-pages) | The command line reading a construct differently from Sphinx, in places real docs rarely go | 5,000 generated pages, 15,914 signatures: the parsers and Sphinx agree on every one. It found twelve parser differences, now fixed |
+| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 270 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
 | [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,418 of 11,796 names (96.8%) on 42 projects plus CPython; every gap explained |
 | [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 8,445 of 8,445 agree |
 | [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
@@ -123,9 +124,52 @@ by both, the same way. The comparison also found three parser bugs, listed
 signatures gained or lost in pyopencl, pytest, Sphinx and trio, no finding
 changed.
 
+## Generated pages
+
+Real docs put most directives in a few places: at the top level, in a class,
+sometimes in a list. `tools/generate_pages.py` writes pages that put them
+everywhere else too: in admonitions, block quotes, definition lists, list
+items and `list-table` cells, footnotes, under targets and empty comments;
+with every option and several signatures; next to comments, literal blocks,
+doctest blocks and line blocks whose text only looks like a directive. In
+MyST: fences of every length and character, in list items, containers and
+`{eval-rst}` blocks, next to code fences and indented code. The pages are
+valid, so Sphinx and the parsers should read the same signatures, and
+`tools/compare_readers.py` lists the ones they don't.
+
+**Result (2026-12-12, Sphinx 9.0.4, myst-parser, 3,000 RST and 2,000 MyST
+pages per seed):** on seeds 5, 6 and 7 the parsers read exactly what Sphinx
+read (15,914, 16,530 and 16,191 signatures), with the same module, name,
+parameters and `:param` fields.
+
+The first run, on 1.0.0 and with the quirks below still written, differed on
+583 of 4,200 pages. Twelve causes, three in the RST parser and nine in the
+MyST parser, were fixed in 1.0.1 (the list is under
+[Bugs this found](#bugs-this-found)). The golden output did not change: the
+43 corpus projects don't use these constructs. Of their 11,430 directives,
+for example, none is in a footnote or a doctest block.
+
+Three differences are left on purpose. The generator writes the first two
+only with `--quirks` (35 of 16,172 signatures then differ), and never the
+third:
+
+- **A name after a nested directive.** Inside `.. method:: Outer.run`, Sphinx
+  puts nested names under `Outer`, but only until the first nested object
+  directive ends; the next one gets no prefix. The parsers keep the prefix
+  for the whole body. The same happens under `.. data:: pkg.obj`, the one
+  case in the corpus (cryptography's `openssl.backend`, where neither name
+  resolves).
+- **A module set inside a directive that has a `:module:` option.** Sphinx
+  restores the earlier module when that directive ends; the parsers keep the
+  new one for the rest of the page.
+- **Not read by the parsers:** a directive in a grid-table cell, and a MyST
+  fence in a block quote (`` > ```{function} ``).
+
+The Sphinx extension reads what Sphinx parsed, so it has none of these.
+
 ## Unit tests
 
-`tests/` runs on every pull request ([CI](../.github/workflows/ci.yml)): 15
+`tests/` runs on every pull request ([CI](../.github/workflows/ci.yml)): 9
 operating-system and Python combinations, plus a job with the oldest
 supported Sphinx. They cover the RST and MyST parsers, parameter parsing,
 the matching rules, ignores, baselines, configuration, the command-line output
@@ -398,6 +442,27 @@ Found by comparing the command line with Sphinx's own reading
   real one, 8 times. And `.. function:: hookimpl` with a `:decorator:` option
   is shown as `@hookimpl`, a usage like `.. decorator::`, which the parsers
   now skip too (pytest, trio).
+
+Found by a production-readiness pass over 1.0.0, each reproduced before it
+was fixed in 1.0.1; the full list is in the changelog.
+
+- By documenting objects that misbehave when they are looked at: a lookup
+  that raised `SystemExit` (a lazy import of a module that calls
+  `sys.exit()`) ended sigdrift with that status and no output, a pass if the
+  status was 0. A proxy whose `__class__` raises ended the run as a crash.
+- By reading the code for inputs the fuzzer had not tried: `:param  : text`
+  (no name) crashed; three patterns took cubic time on a run of spaces; a
+  form feed or U+2028 shifted every later line number, and split a `.po`
+  string in two.
+- By running it as people do: `sigdrift docs/ | head` ended in a traceback
+  and status 120.
+- By [generated pages](#generated-pages): in MyST, a code fence that starts
+  a list item hid every directive up to the next fence, as did an inner
+  fence left open; bare colon fences were read as code; `{eval-rst}` blocks
+  ignored the `:module:` option of the directive around them, and their
+  `:param` fields were not that directive's. In RST, directives in footnotes
+  were skipped, and lines of doctest blocks and line blocks that look like
+  directives were read.
 
 Found by a review of 0.9.1 by three AI reviewers (two Fable, one Opus),
 each finding reproduced before it was fixed; the full list is in the
