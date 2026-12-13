@@ -227,7 +227,8 @@ Sphinx about what the docs say. Only the parameter text is parsed by sigdrift,
 from the exact signature Sphinx was given, so the rules and findings are the
 command line's. Compared with the command line, it also checks:
 
-- directives inside list items and table cells (`* .. function:: f(x)`);
+- directives inside the cells of a grid table, and MyST fences inside a
+  block quote (the command line does read list items and `list-table` cells);
 - directives from other extensions, as long as they create Python objects;
 - files pulled in with `.. include::`, with the including page's module and
   class (findings point at the included file);
@@ -407,6 +408,9 @@ Exit status:
 What a documented module prints while it is imported goes to stderr, so it
 never mixes with the findings or the JSON output.
 
+If the reader of the output stops reading (`sigdrift docs/ | head`), sigdrift
+stops writing; the exit status is still the one above.
+
 ## How it works
 
 1. It reads each `function`, `method`, `class`, `exception`, `classmethod`,
@@ -443,13 +447,23 @@ lines that list base classes.
   project's history, then add an `ignore` entry.
 - Before renaming docs to match the code, check type stubs and other platforms'
   implementations: the code can be the side that's wrong.
+- The command line reads pages with its own RST and MyST parsers, not with
+  Sphinx. On generated pages that nest directives in every kind of block they
+  read every signature as Sphinx does
+  ([validation](validation.md#generated-pages)), with three known
+  exceptions: a directive in a grid-table cell, a MyST fence in a block
+  quote, and the name of a directive nested inside a method or function
+  whose own name is dotted. The Sphinx extension reads all three as Sphinx
+  does.
 
 ## Compatibility
 
 sigdrift follows [semantic versioning](https://semver.org/). Within 1.x,
 these keep working as documented, and a change that breaks one waits for 2.0:
 
-- command-line options and the `translations` subcommand;
+- command-line options, written in full, and the `translations` subcommand
+  (`--sel` works for `--select` today, but a new option can make a shortened
+  one ambiguous);
 - `[tool.sigdrift]` settings and the Sphinx extension's `sigdrift_*` settings;
 - the finding codes (SD001 to SD005) and what each means;
 - the exit statuses;

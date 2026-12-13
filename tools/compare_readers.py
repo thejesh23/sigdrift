@@ -95,8 +95,12 @@ def main() -> None:
     app.connect("doctree-read", on_read)
     app.build()
 
-    only_sphinx = sorted((from_sphinx - from_source).elements())
-    only_source = sorted((from_source - from_sphinx).elements())
+    def order(key: tuple) -> tuple:
+        # A module can be None (none declared): sort it as text.
+        return tuple(str(part) for part in key)
+
+    only_sphinx = sorted((from_sphinx - from_source).elements(), key=order)
+    only_source = sorted((from_source - from_sphinx).elements(), key=order)
     print(f"{sum(from_sphinx.values())} signatures from Sphinx, {sum(from_source.values())} from "
           f"sigdrift's parsers; {len(only_sphinx)} only from Sphinx, {len(only_source)} only from the parsers")
     for label, group in (("sphinx-only", only_sphinx), ("parser-only", only_source)):

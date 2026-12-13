@@ -481,3 +481,25 @@ def test_wrapper_keywords_count_even_with_kwargs():
 def test_class_with_a_wrapped_init_binds_against_the_wrapper():
     assert findings(sig("Builder", "name, flags=0", directive="class")) == []
     assert findings(sig("Builder", "name, flag=0", directive="class")) == [("SD001", "flag", "flags")]
+
+
+def test_attribute_access_that_exits_is_unresolved_and_the_run_goes_on(capsys):
+    # hostile.plugins raises SystemExit(0) on any attribute: that used to end
+    # sigdrift with exit status 0 and no output, which CI reads as a pass.
+    report = check_signatures(
+        [sig("plugins.run", "value", module="sample_pkg.hostile"), sig("fine", "data", module="sample_pkg.hostile")]
+    )
+    assert [s.qualname for s in report.unresolved] == ["plugins.run"]
+    assert report.checked == 1
+    assert [(f.name, f.param) for f in report.findings] == [("sample_pkg.hostile.fine", "data")]
+    out, err = capsys.readouterr()
+    assert out == "" and "loading plugins..." in err  # what the lookup printed goes to stderr
+
+
+def test_object_that_fails_under_inspection_has_no_signature():
+    # isinstance(settings, type) raises RuntimeError: one such object must not end the run.
+    report = check_signatures(
+        [sig("settings", "value", module="sample_pkg.hostile"), sig("fine", "data", module="sample_pkg.hostile")]
+    )
+    assert [s.qualname for s in report.no_signature] == ["settings"]
+    assert report.checked == 1 and len(report.findings) == 1

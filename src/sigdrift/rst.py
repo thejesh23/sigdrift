@@ -39,6 +39,7 @@ LITERAL_DIRECTIVES = frozenset(
         "code-block", "code", "sourcecode", "parsed-literal", "doctest", "testcode",
         "testoutput", "testsetup", "testcleanup", "ipython", "jupyter-execute",
         "productionlist", "math", "raw", "csv-table", "graphviz", "mermaid", "prompt",
+        "line-block",
     }
 )
 
@@ -53,6 +54,13 @@ _DIRECTIVE = re.compile(
 _ANY_DIRECTIVE = re.compile(rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.\s+[\w.:-]+ ?::(?:\s|$)")
 # Any other explicit markup: a comment, a target, a footnote or a substitution.
 _EXPLICIT_MARKUP = re.compile(rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.(?:\s|$)")
+# The leading whitespace and list markers of a line: its text starts after them.
+_LIST_PREFIX = re.compile(rf"\s*{_LIST_MARKERS}")
+# A footnote or citation: `.. [1] text`, `.. [#name]`, `.. [CIT2002]`. Unlike
+# a comment's, its indented body is rendered, directives included.
+_FOOTNOTE = re.compile(rf"^\s*{_LIST_MARKERS}\.\.\s+\[[^\]\s]+\](?:\s|$)")
+# A doctest block starts at ">>>" and runs to the next blank line.
+_DOCTEST = re.compile(r"^\s*>>>(?:\s|$)")
 _OPTION = re.compile(r"^\s*:[\w-]+:")
 _OPTION_VALUE = re.compile(r"^\s*:(?P<key>[\w-]+):\s*(?P<value>.*)$")
 # An RST comment (Sphinx never renders it) placed just above a directive:
@@ -78,8 +86,27 @@ def ignored_names(params: str) -> frozenset[str]:
 PARAM_FIELDS = frozenset(
     {"param", "parameter", "arg", "argument", "keyword", "kwarg", "kwparam", "type", "paramtype"}
 )
-# A field-list item: `:param list scts: A list of ...`.
-_FIELD = re.compile(r"^:(?P<kind>[A-Za-z]+)\s+(?P<arg>[^:`]+?)\s*:(?:\s|$)")
+# A field-list item: `:param list scts: A list of ...`. The argument starts
+# and ends with a character that is not a space, so no two parts of the
+# pattern can match the same run of spaces: a long run is rejected in one
+# pass, and `:param  : text` (no name) is not a field.
+_FIELD = re.compile(r"^:(?P<kind>[A-Za-z]+)\s+(?P<arg>[^:`\s](?:[^:`]*[^:`\s])?)\s*:(?:\s|$)")
+
+
+def source_lines(text: str) -> list[str]:
+    """Split ``text`` at its line endings, and only there.
+
+    ``str.splitlines()`` also splits at form feeds, vertical tabs and the
+    Unicode separators (U+2028, U+0085 and others), which editors and GitHub
+    don't count as line endings: every line number after one would be off,
+    and a ``.po`` string that contains one would be cut in two.
+    """
+    if "\r" in text:
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = text.split("\n")
+    if not lines[-1]:
+        lines.pop()  # the text was empty, or ended with a line ending
+    return lines
 
 
 @dataclass(frozen=True)
@@ -199,6 +226,16 @@ def _is_argument_line(line: str, indent: int) -> bool:
 def _indent(line: str) -> int:
     expanded = line.expandtabs()
     return len(expanded) - len(expanded.lstrip())
+
+
+def _starts_block(lines: list[str], idx: int, indent: int) -> bool:
+    """Whether ``lines[idx]`` starts a new block: it is the first line, comes
+    after a blank line, or is indented past where the text of the line above
+    starts (after any list marker)."""
+    if idx == 0 or not lines[idx - 1].strip():
+        return True
+    above = lines[idx - 1].expandtabs()
+    return len(_LIST_PREFIX.match(above).group()) < indent
 
 
 def _first_line_literal(lines: list[str], start: int, column: int) -> tuple[int | None, int]:
@@ -341,17 +378,21 @@ def parse_rst_fragment(
     module: str | None = None,
     line_offset: int = 0,
     classname: str | None = None,
+    scope_module: str | None = None,
 ) -> tuple[list[DocSignature], str | None]:
     """:func:`parse_rst`, for a fragment inside another file: starts inside
-    class ``classname`` if given, and also returns the module current at its
-    end (a ``.. currentmodule::`` in a MyST ``{eval-rst}`` block applies to
-    the rest of the page)."""
+    class ``classname`` if given, and under the ``:module:`` option of the
+    directive around it (``scope_module``; "" for an empty one). Also returns
+    the module current at its end (a ``.. currentmodule::`` in a MyST
+    ``{eval-rst}`` block applies to the rest of the page)."""
     if text is None:
         text = path.read_text(encoding="utf-8-sig")
     text = text.removeprefix("\ufeff")  # a byte-order mark, as Sphinx drops it
-    lines = text.splitlines()
-    # Stack of (indent, class qualname, module override) for nested directives.
-    scopes: list[tuple[int, str, str | None]] = [(-1, classname, None)] if classname else []
+    lines = source_lines(text)
+    # Stack of (indent, class qualname or None, module override) for nested directives.
+    scopes: list[tuple[int, str | None, str | None]] = (
+        [(-1, classname, scope_module)] if classname or scope_module is not None else []
+    )
     found: list[DocSignature] = []
     # Set by a `.. sigdrift: ignore` comment; applies to the next directive only.
     pending_ignore: frozenset[str] = frozenset()
@@ -362,6 +403,9 @@ def parse_rst_fragment(
     # them, so a directive written there (`.. rst:directive:: .. py:function::`
     # on two lines) is only text.
     arguments_end = 0
+    # Indent of the doctest block being read (">>> ..." up to a blank line):
+    # its lines are a session's text, even one that looks like a directive.
+    doctest_indent: int | None = None
 
     for idx, line in enumerate(lines):
         if idx < arguments_end:
@@ -372,18 +416,25 @@ def parse_rst_fragment(
             if not line.strip() or line_indent > literal_indent:
                 continue
             literal_indent = None
+        if doctest_indent is not None:
+            if line.strip() and line_indent >= doctest_indent:
+                continue
+            doctest_indent = None
         if line.strip():
             # Text at or left of a class directive's ".." ends the class body.
             while scopes and scopes[-1][0] >= line_indent:
                 scopes.pop()
+        if ">>>" in line and _DOCTEST.match(line) and _starts_block(lines, idx, line_indent):
+            doctest_indent = line_indent
+            pending_ignore = frozenset()
+            continue
         if ".." not in line:
             # Fast path for plain text (most lines): no directive, comment or
             # ignore marker can start here, so skip the regular expressions.
             if line.strip():
                 pending_ignore = frozenset()
                 if line.rstrip().endswith("::"):
-                    marker = re.match(rf"\s*{_LIST_MARKERS}", expanded)
-                    literal_indent = len(marker.group()) if marker else line_indent
+                    literal_indent = len(_LIST_PREFIX.match(expanded).group())
             continue
         ignore = _IGNORE.match(line)
         if ignore:
@@ -397,6 +448,12 @@ def parse_rst_fragment(
             # empty ".." followed by a blank line is an empty comment, and
             # the indented text after it is not part of it.
             pending_ignore = frozenset()
+            if _FOOTNOTE.match(line):
+                # Its body is content like any other; text ending in "::"
+                # still opens a literal block.
+                if line.rstrip().endswith("::"):
+                    literal_indent = len(markup["indent"].expandtabs())
+                continue
             empty = not line[markup.end() :].strip()
             if not (empty and (idx + 1 >= len(lines) or not lines[idx + 1].strip())):
                 literal_indent = len(markup["indent"].expandtabs())
@@ -404,14 +461,17 @@ def parse_rst_fragment(
         if any_directive:
             column = len(any_directive["indent"].expandtabs())
             # A directive with nothing after its "::" (`.. note::`) may start
-            # its content on the next line; a directive written there is
-            # content, not an argument.
+            # its content on the next line; a directive or a doctest block
+            # written there is content, not an argument.
             has_argument = bool(line[any_directive.end() :].strip())
             arguments_end = idx + 1
             while (
                 arguments_end < len(lines)
                 and _is_argument_line(lines[arguments_end], column)
-                and (has_argument or not _EXPLICIT_MARKUP.match(lines[arguments_end]))
+                and (
+                    has_argument
+                    or not (_EXPLICIT_MARKUP.match(lines[arguments_end]) or _DOCTEST.match(lines[arguments_end]))
+                )
             ):
                 arguments_end += 1
             # `.. note:: To document a function, write::` opens a literal
@@ -430,8 +490,7 @@ def parse_rst_fragment(
                 # A paragraph ending in "::" introduces a literal block, indented
                 # past where its text starts (after any list marker).
                 if line.rstrip().endswith("::") and not line.lstrip().startswith(".."):
-                    marker = re.match(rf"\s*{_LIST_MARKERS}", expanded)
-                    literal_indent = len(marker.group()) if marker else line_indent
+                    literal_indent = len(_LIST_PREFIX.match(expanded).group())
             continue
         ignored, pending_ignore = pending_ignore, frozenset()
         # The column of "..": the directive's own body is indented past it.

@@ -34,14 +34,20 @@ def load_baseline(path: Path) -> set[Key]:
         raise BaselineError(f"{path}: baseline file not found (create it with --update-baseline)") from None
     except UnicodeDecodeError:
         raise BaselineError(f"{path}: not a sigdrift baseline (not UTF-8 text)") from None
-    except (OSError, json.JSONDecodeError) as exc:
-        raise BaselineError(f"{path}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise BaselineError(f"{path}: not a sigdrift baseline (not valid JSON: {exc})") from exc
+    except OSError as exc:
+        raise BaselineError(f"{path}: {exc.strerror or exc}") from exc
     if not isinstance(data, dict) or data.get("version") != VERSION or not isinstance(data.get("findings"), list):
         raise BaselineError(f"{path}: not a sigdrift baseline (expected version {VERSION})")
-    try:
-        return {(f["name"], f["param"], f["code"]) for f in data["findings"]}
-    except (KeyError, TypeError) as exc:
-        raise BaselineError(f"{path}: malformed entry ({exc})") from exc
+    keys: set[Key] = set()
+    for entry in data["findings"]:
+        # Checked here, so that a hand-edited file is a clear error and not a
+        # failure later, where the entries are sorted and compared.
+        if not isinstance(entry, dict) or not all(isinstance(entry.get(k), str) for k in ("name", "param", "code")):
+            raise BaselineError(f'{path}: malformed entry (each needs a string "name", "param" and "code")')
+        keys.add((entry["name"], entry["param"], entry["code"]))
+    return keys
 
 
 def write_baseline(path: Path, findings: Iterable[Finding], keep: Iterable[Key] = ()) -> int:

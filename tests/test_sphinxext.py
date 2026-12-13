@@ -158,3 +158,25 @@ def test_nothing_importable_is_a_warning(tmp_path):
     page = "Sample\n======\n\n.. module:: sample_pkg.broken\n\n.. function:: loads(data)\n"
     _, warnings = build(tmp_path, files={"index.rst": page})
     assert "none of the 1 documented name(s) could be imported" in warnings
+
+
+def test_parallel_build_reports_every_page_and_adds_up(tmp_path):
+    # Sphinx reads in parallel only above five pages (and only where it can fork).
+    page = "Page\n====\n\n.. module:: sample_pkg\n\n.. function:: loads(data{n}, *, fmt=None)\n"
+    files = {f"page{n}.rst": page.format(n=n) for n in range(8)}
+    files["index.rst"] = "Index\n=====\n\n.. toctree::\n\n" + "".join(f"   page{n}\n" for n in range(8))
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "conf.py").write_text('extensions = ["sigdrift.sphinxext"]\n')
+    for name, text in files.items():
+        (src / name).write_text(text)
+    status, warnings = io.StringIO(), io.StringIO()
+    with docutils_namespace():
+        app = Sphinx(
+            src, src, tmp_path / "out", tmp_path / "doctrees", "dummy",
+            status=status, warning=warnings, freshenv=True, parallel=2,
+        )
+        app.build()
+    found = sorted(line.split("'")[1] for line in warnings.getvalue().splitlines() if "SD001" in line)
+    assert found == [f"data{n}" for n in range(8)]
+    assert "sigdrift: 8 checked signature(s); 0 unresolved, 0 without a signature" in status.getvalue()

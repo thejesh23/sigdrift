@@ -21,6 +21,7 @@ import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from . import rst
 from .rst import (
     CALLABLE_DIRECTIVES,
     CLASS_DIRECTIVES,
@@ -31,24 +32,24 @@ from .rst import (
     ignored_names,
     parse_field,
     parse_rst_fragment,
+    source_lines,
 )
 
-_FENCE = re.compile(r"^(?P<indent>\s*)(?P<fence>`{3,}|~{3,}|:{3,})(?P<info>.*)$")
+# A fence may start a list item (`- ```{function} f(x)`, `1. ```python`): its
+# indent is then the column of the fence itself.
+_FENCE = re.compile(
+    r"^(?P<indent>\s*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*)(?P<fence>`{3,}|~{3,}|:{3,})(?P<info>.*)$"
+)
+# A closing fence stands alone on its line.
+_CLOSING_FENCE = re.compile(r"^\s*(?P<fence>`{3,}|~{3,}|:{3,})\s*$")
 # A list item: a fence inside one may be indented 4 or more spaces.
 _LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s")
 _DIRECTIVE = re.compile(r"^\{(?:py:)?(?P<name>[a-z][\w-]*)\}\s*(?P<arg>.*)$")
-# `% sigdrift: ignore [params]` (a MyST comment) or the HTML comment form.
-_IGNORE = re.compile(
-    r"^\s*(?:%|<!--)\s*sigdrift:\s*ignore\b(?P<params>.*?)\s*(?:-->)?\s*$"
-)
+# `% sigdrift: ignore [params]` (a MyST comment) or the HTML comment form;
+# ignored_names() drops a closing "-->" along with any reason after "--".
+_IGNORE = re.compile(r"^\s*(?:%|<!--)\s*sigdrift:\s*ignore\b(?P<params>.*)$")
 #: Directives whose body is literal text, not Markdown.
-LITERAL_DIRECTIVES = frozenset(
-    {
-        "code", "code-block", "sourcecode", "code-cell", "literalinclude",
-        "math", "raw", "csv-table", "mermaid", "graphviz", "doctest",
-        "testcode", "testoutput", "ipython",
-    }
-)
+LITERAL_DIRECTIVES = rst.LITERAL_DIRECTIVES | {"code-cell", "literalinclude"}
 
 
 @dataclass
@@ -69,13 +70,8 @@ class _Fence:
 
 
 def _closes(line: str, fence: _Fence) -> bool:
-    match = _FENCE.match(line)
-    return bool(
-        match
-        and match["fence"][0] == fence.char
-        and len(match["fence"]) >= fence.length
-        and not match["info"].strip()
-    )
+    match = _CLOSING_FENCE.match(line)
+    return bool(match and match["fence"][0] == fence.char and len(match["fence"]) >= fence.length)
 
 
 _OPTION = re.compile(r"^:(?P<key>[\w-]+):\s*(?P<value>.*)$")
@@ -128,7 +124,7 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
     if text is None:
         text = path.read_text(encoding="utf-8-sig")
     text = text.removeprefix("\ufeff")  # a byte-order mark, as Sphinx drops it
-    lines = text.splitlines()
+    lines = source_lines(text)
     module: str | None = None
     stack: list[_Fence] = []
     found: list[DocSignature] = []
@@ -139,10 +135,23 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
         # (`.. currentmodule::`) applies to the rest of the page.
         nonlocal module
         outer = next((f.class_name for f in reversed(stack) if f.class_name), None)
+        # A `:module:` option on a directive around the block applies to it too.
+        override = next((f.module for f in reversed(stack) if f.module is not None), None)
         sigs, module = parse_rst_fragment(
-            path, "\n".join(fence.content), module=module, line_offset=fence.start + 1, classname=outer
+            path, "\n".join(fence.content), module=module, line_offset=fence.start + 1,
+            classname=outer, scope_module=override,
         )
         found.extend(sigs)
+        # A field list at the top of the block lands in the body of the
+        # directive around it (a common way to write `:param:` fields in
+        # MyST without its fieldlist extension): they are that directive's.
+        directive = stack[-1] if stack else None
+        if directive is not None and directive.sig_index is not None:
+            for offset, text in enumerate(fence.content):
+                if text[fence.indent : fence.indent + 1] == ":":
+                    parsed = parse_field(text)
+                    if parsed:
+                        directive.fields.append(DocField(fence.start + 2 + offset, *parsed))
 
     def close(fence: _Fence) -> None:
         if fence.kind == "eval-rst":
@@ -152,12 +161,17 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
             found[fence.sig_index] = replace(sig, fields=tuple(fence.fields), overloads=(sig.params,))
 
     for idx, line in enumerate(lines):
-        top = stack[-1] if stack else None
-        if top is not None and _closes(line, top):
-            stack.pop()
-            close(top)
+        # CommonMark reads a fenced block as raw text up to the first line
+        # that can close it, whatever is open inside: a closing fence ends
+        # the outermost block it matches, and every block inside with it.
+        closing = next((i for i, open_fence in enumerate(stack) if _closes(line, open_fence)), None)
+        if closing is not None:
+            for inner in reversed(stack[closing:]):
+                stack.pop()
+                close(inner)
             pending_ignore = frozenset()
             continue
+        top = stack[-1] if stack else None
         if top is not None and top.kind != "markdown":
             if top.kind == "eval-rst":
                 top.content.append(line)
@@ -169,6 +183,8 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
             continue
 
         fence = _FENCE.match(line)
+        if fence and fence["fence"][0] == "`" and "`" in fence["info"]:
+            fence = None  # CommonMark: inline code (```x``` at the start of a line), not a fence
         if not fence:
             if line.strip():
                 pending_ignore = frozenset()
@@ -182,16 +198,22 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
 
         char, length = fence["fence"][0], len(fence["fence"])
         indent = len(fence["indent"].expandtabs())
-        if top is None and _indented_code(lines, idx, indent):
+        expanded = line.expandtabs()
+        if _indented_code(lines, idx, len(expanded) - len(expanded.lstrip())):
             continue  # an example in an indented code block, not a fence
         directive = _DIRECTIVE.match(fence["info"].strip())
         ignored, pending_ignore = pending_ignore, frozenset()
         if directive is None:
-            stack.append(_Fence(char, length, "literal"))
+            # A plain ``` or ~~~ fence is code. A colon fence with no directive
+            # (`:::` or `:::name`) is a container: MyST renders its content.
+            stack.append(_Fence(char, length, "markdown" if char == ":" else "literal", indent=indent))
             continue
         name, arg = directive["name"], directive["arg"].strip()
         if name == "eval-rst":
-            stack.append(_Fence(char, length, "eval-rst", start=idx, indent=indent))
+            # MyST only knows {eval-rst} on ``` and ~~~ fences; on a colon
+            # fence it is an unknown directive, and nothing in it is rendered.
+            kind = "literal" if char == ":" else "eval-rst"
+            stack.append(_Fence(char, length, kind, start=idx, indent=indent))
             continue
         if name in LITERAL_DIRECTIVES:
             stack.append(_Fence(char, length, "literal", indent=indent))

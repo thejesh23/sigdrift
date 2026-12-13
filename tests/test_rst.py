@@ -543,3 +543,104 @@ def test_a_literal_block_opened_on_a_directive_line(tmp_path):
         )
     )
     assert [s.qualname for s in parse_rst(path)] == ["bbb", "eee"]
+
+
+def test_a_param_field_without_a_name_is_not_a_field():
+    from sigdrift.rst import parse_field
+
+    # ":param  : text" (two spaces, no name) used to raise IndexError.
+    assert parse_field(":param  : text") is None
+    assert parse_field(":type \t:") is None
+    assert parse_field(":param  kwargs: Passed on.") == ("param", "kwargs")
+    assert parse_field(":param int  count : How many.") == ("param", "count")
+    text = ".. function:: f(a)\n\n   :param  : the first\n   :param a: the second\n"
+    (sig,) = parse_rst(Path("x.rst"), text)
+    assert [f.name for f in sig.fields] == ["a"]
+
+
+def test_long_runs_of_spaces_are_read_in_linear_time():
+    import time
+
+    from sigdrift import doctree, myst
+    from sigdrift.rst import parse_field
+
+    # Each of these took time cubic in the length of the run: 1,600 spaces
+    # took seconds, 20,000 would take hours. Now it is microseconds.
+    spaces = " " * 20_000
+    start = time.perf_counter()
+    assert parse_field(":param" + spaces + "x") is None
+    assert parse_field(":param x" + spaces + "y") is None
+    assert myst._IGNORE.match("% sigdrift: ignore" + spaces + "x")
+    assert doctree._IGNORE.match(".. sigdrift: ignore" + spaces + "x")
+    assert time.perf_counter() - start < 2
+
+
+def test_only_line_endings_count_as_lines():
+    from sigdrift.rst import source_lines
+
+    assert source_lines("a\r\nb\rc\n\nd") == ["a", "b", "c", "", "d"]
+    assert source_lines("") == [] and source_lines("\n") == [""]
+    # A form feed, a Unicode line separator and a NEL are not line endings:
+    # the directive is on line 7, as an editor and GitHub count it.
+    text = "Title\n=====\n\n\x0c\nA separator here and a NEL\x85there.\n\n.. function:: f(a)\n"
+    (sig,) = parse_rst(Path("x.rst"), text)
+    assert (sig.line, sig.qualname) == (7, "f")
+
+
+def test_a_doctest_block_is_a_session_not_directives():
+    text = dedent(
+        """\
+        >>> print(render(page))
+        .. function:: shown(a)
+
+        .. function:: real(a)
+
+        Text
+        >>> not_a_doctest()
+
+        .. note::
+           >>> in_a_note()
+           .. function:: also_shown(b)
+
+        - item text
+          >>> part_of_the_paragraph()
+
+            >>> indented()
+            .. function:: shown_too(c)
+        .. function:: after_the_dedent(d)
+        """
+    )
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["real", "after_the_dedent"]
+
+
+def test_footnote_and_citation_bodies_are_content():
+    text = dedent(
+        """\
+        .. [1] A footnote.
+
+           .. function:: in_footnote(a)
+
+        .. [#named] Another.
+
+           .. function:: in_named_footnote(a)
+
+        .. [CIT2002] A citation.
+
+           .. function:: in_citation(a)
+
+        .. [2] Example::
+
+              .. function:: literal_after_footnote(a)
+
+        .. A comment.
+
+           .. function:: in_comment(a)
+        """
+    )
+    names = [s.qualname for s in parse_rst(Path("x.rst"), text)]
+    assert names == ["in_footnote", "in_named_footnote", "in_citation"]
+
+
+def test_line_block_directive_holds_lines_not_directives():
+    text = ".. line-block::\n\n   .. function:: shown(a)\n\n.. function:: real(a)\n"
+    assert [s.qualname for s in parse_rst(Path("x.rst"), text)] == ["real"]

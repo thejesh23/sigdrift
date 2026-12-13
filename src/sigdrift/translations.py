@@ -27,6 +27,7 @@ from pathlib import Path
 
 from .check import Finding
 from .params import ParseError, parse_params
+from .rst import source_lines
 from .sources import SKIP_DIRS, SUFFIX_TYPES, iter_doc_files, parse_doc
 
 #: A parameter name changed or dropped in a translation.
@@ -82,7 +83,9 @@ def parse_po(text: str) -> list[Message]:
             )
         fields, fuzzy, current = {}, False, None
 
-    for number, line in enumerate(text.splitlines(), 1):
+    # gettext ends a line only at a newline: a string may hold a form feed or
+    # a Unicode line separator.
+    for number, line in enumerate(source_lines(text), 1):
         stripped = line.strip()
         if not stripped:
             continue
@@ -154,7 +157,7 @@ def source_files(rel: Path, source_root: Path) -> list[Path]:
 def _message_key(rel: Path, msgid: str) -> str:
     """A name for a finding that survives line changes: the page and the
     English text, so a baseline entry covers one message."""
-    digest = hashlib.sha1(msgid.encode("utf-8")).hexdigest()[:8]
+    digest = hashlib.sha1(msgid.encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
     return f"{rel.as_posix()}#{digest}"
 
 
@@ -235,8 +238,9 @@ def read_po(path: Path) -> list[Message]:
         text = data.decode(charset)
     except LookupError:
         raise TranslationError(f"{path}: unknown charset {charset!r}") from None
-    except UnicodeDecodeError as exc:
-        raise TranslationError(f"{path}: not valid {charset} text (byte {exc.start})") from None
+    except UnicodeError as exc:  # a few codecs raise it without a position
+        where = f" (byte {exc.start})" if isinstance(exc, UnicodeDecodeError) else ""
+        raise TranslationError(f"{path}: not valid {charset} text{where}") from None
     try:
         return parse_po(text)
     except ValueError as exc:

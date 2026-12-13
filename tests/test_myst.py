@@ -249,3 +249,205 @@ def test_nested_names_follow_sphinx(tmp_path):
         """
     ))
     assert [s.fullname for s in parse_myst(path)] == ["mm.C.cm", "mm.C.meth", "mm.Widget", "mm.Widget.Inner.go"]
+
+
+def names(text):
+    return [s.qualname for s in parse_myst(Path("x.md"), dedent(text))]
+
+
+def test_a_code_fence_that_starts_a_list_item():
+    # The opening fence was not seen, so the closing one opened a code block
+    # that hid every directive up to the next fence.
+    assert names(
+        """\
+        1. ```python
+           x = 1
+           ```
+
+        ```{function} after_the_list(a)
+        ```
+
+        - ```{function} on_the_marker_line(b)
+          Text.
+          ```
+
+        ```{function} last(c)
+        ```
+        """
+    ) == ["after_the_list", "on_the_marker_line", "last"]
+
+
+def test_inline_code_at_the_start_of_a_line_is_not_a_fence():
+    assert names(
+        """\
+        ```inline``` code, then text.
+
+        ```{function} real(a)
+        ```
+        """
+    ) == ["real"]
+
+
+def test_a_colon_fence_without_a_directive_is_a_container():
+    assert names(
+        """\
+        ::::
+        ```{function} in_a_div(a)
+        ```
+        ::::
+
+        ::::warning-box
+        ```{function} in_a_named_div(b)
+        ```
+        ::::
+        """
+    ) == ["in_a_div", "in_a_named_div"]
+
+
+def test_eval_rst_needs_a_backtick_or_tilde_fence():
+    # MyST does not know {eval-rst} on a colon fence: nothing in it is rendered.
+    assert names(
+        """\
+        :::{eval-rst}
+        .. function:: not_rendered(a)
+        :::
+
+        ~~~{eval-rst}
+        .. function:: rendered(a)
+        ~~~
+        """
+    ) == ["rendered"]
+
+
+def test_a_closing_fence_ends_the_outermost_block_it_can_close():
+    assert names(
+        """\
+        ````{note}
+        ```python
+        code that is never closed
+        ````
+
+        ```{function} after_an_unclosed_inner_fence(a)
+        ```
+
+        `````{note}
+        ~~~
+        tilde code, never closed
+        `````
+
+        ```{function} after_an_unclosed_tilde_fence(b)
+        ```
+
+        ```{note}
+        ```{function} same_length_inside(c)
+        ```
+        ```
+
+        ```{function} in_the_code_block_that_follows(d)
+        ```
+
+        ```{function} last(e)
+        ```
+        """
+    ) == ["after_an_unclosed_inner_fence", "after_an_unclosed_tilde_fence", "same_length_inside", "last"]
+
+
+def test_indented_code_inside_a_directive_is_not_read():
+    assert names(
+        """\
+        ````{function} outer(a)
+        Paragraph.
+
+            ```{function} in_indented_code(b)
+            ```
+
+        ````
+        """
+    ) == ["outer"]
+
+
+def test_literal_directives_hold_text():
+    assert names(
+        """\
+        ````{parsed-literal}
+        ```{function} shown(a)
+        ```
+        ````
+
+        ````{line-block}
+        ```{function} shown_too(b)
+        ```
+        ````
+
+        ```{function} real(c)
+        ```
+        """
+    ) == ["real"]
+
+
+def test_fields_in_an_eval_rst_block_belong_to_the_directive_around_it():
+    text = dedent(
+        """\
+        ````{function} loads(data)
+        Text.
+
+        ```{eval-rst}
+        :param data: The input.
+        :param fmt: The format.
+
+        .. note::
+
+           :param nested: Not a field of loads.
+        ```
+        ````
+
+        ```{eval-rst}
+        :param stray: Not in a directive.
+        ```
+        """
+    )
+    (sig,) = parse_myst(Path("x.md"), text)
+    assert [(f.name, f.line) for f in sig.fields] == [("data", 5), ("fmt", 6)]
+
+
+def test_only_line_endings_count_as_lines():
+    text = "# Title\n\x0c\nA separator here.\n\n```{function} f(a)\n```\n"
+    (sig,) = parse_myst(Path("x.md"), text)
+    assert sig.line == 5
+
+
+def test_module_option_applies_to_an_eval_rst_block_inside():
+    text = dedent(
+        """\
+        ```{py:module} pkg
+        ```
+
+        `````{class} Widget(size)
+        :module: other
+
+        ````{method} resize(w)
+        ```{eval-rst}
+        .. method:: inner(a)
+        ```
+        ````
+        `````
+
+        ````{function} bare(a)
+        :module:
+
+        ```{eval-rst}
+        .. function:: no_module(b)
+        ```
+        ````
+
+        ```{eval-rst}
+        .. function:: after(c)
+        ```
+        """
+    )
+    found = [(s.module, s.qualname) for s in parse_myst(Path("x.md"), text)]
+    assert found == [
+        ("other", "Widget"), ("other", "Widget.resize"), ("other", "Widget.inner"),
+        ("", "bare"), ("", "no_module"),
+        ("pkg", "after"),  # the option ends with its directive
+    ]

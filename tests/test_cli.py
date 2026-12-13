@@ -1,4 +1,8 @@
+import io
 import json
+import os
+import sys
+from pathlib import Path
 from textwrap import dedent
 
 import pytest
@@ -302,3 +306,80 @@ def test_translations_help_with_a_translations_folder(tmp_path, monkeypatch, cap
     with pytest.raises(SystemExit):
         main(["translations", "--help"])
     assert "usage: sigdrift translations" in capsys.readouterr().out
+
+
+def test_attribute_access_that_exits_does_not_end_the_run(tmp_path, monkeypatch, capsys):
+    # sample_pkg.hostile.plugins raises SystemExit(0) on any attribute. That
+    # used to end sigdrift at once with status 0 and no output: a silent pass.
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "doc.rst"
+    path.write_text(
+        ".. module:: sample_pkg.hostile\n\n"
+        ".. function:: plugins.run(value)\n\n"
+        ".. function:: settings(value)\n\n"
+        ".. function:: fine(data)\n"
+    )
+    assert main([str(path), "--format", "json"]) == 1
+    out, err = capsys.readouterr()
+    data = json.loads(out)  # what the lookup printed is not in the JSON
+    assert data["unresolved"] == ["sample_pkg.hostile.plugins.run"]
+    assert data["no_signature"] == ["sample_pkg.hostile.settings"]
+    assert [f["name"] for f in data["findings"]] == ["sample_pkg.hostile.fine"]
+    assert "loading plugins..." in err
+
+
+def test_a_param_field_without_a_name_is_not_a_crash(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "doc.rst"
+    path.write_text(".. module:: sample_pkg\n\n.. function:: loads(value)\n\n   :param  : The input.\n")
+    assert main([str(path)]) == 0
+    assert "1 checked signature(s)" in capsys.readouterr().err
+
+
+def _many_findings(tmp_path):
+    path = tmp_path / "doc.rst"
+    path.write_text(
+        ".. module:: textwrap\n\n"
+        + "".join(f".. function:: dedent(text, wrong_{i}=1, other_{i}=2)\n\n" for i in range(3000))
+    )
+    return path
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a closed pipe is reported differently on Windows")
+@pytest.mark.parametrize("fmt", ["text", "json", "github"])
+def test_reader_that_stops_reading_gets_no_traceback(tmp_path, fmt):
+    # `sigdrift docs/ | head -1`: this was a traceback, "please report it"
+    # and exit status 120.
+    import subprocess
+
+    path = _many_findings(tmp_path)
+    env = {**os.environ, "PYTHONPATH": str(Path(__file__).parent.parent / "src")}
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "sigdrift", str(path), "--format", fmt],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=tmp_path, env=env,
+    )
+    assert proc.stdout.readline()  # read one line, then leave, as `head -1` does
+    proc.stdout.close()
+    err = proc.stderr.read().decode()
+    assert proc.wait() == 1  # there were findings
+    assert "Traceback" not in err and "internal error" not in err and "Exception ignored" not in err
+    if fmt != "json":
+        assert "6000 finding(s) in 3000 checked signature(s)" in err  # the summary still arrives
+
+
+def test_closed_stdout_and_stderr(tmp_path, monkeypatch):
+    # `sigdrift docs/ --format json >&-` crashed; with stderr closed, the
+    # summary was printed to stdout, into the findings.
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "doc.rst"
+    path.write_text(DOC)
+    monkeypatch.setattr(sys, "stdout", None)
+    assert main([str(path), "--format", "json"]) == 1
+    assert main([str(path)]) == 1
+    out = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", None)
+    assert main([str(path)]) == 1
+    assert out.getvalue().splitlines() == [
+        f"{path}:3: SD001 sample_pkg.loads: 'data' is not accepted as a keyword; the real name is 'value'"
+    ]

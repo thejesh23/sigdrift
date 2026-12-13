@@ -1,5 +1,59 @@
 # Changelog
 
+## Unreleased
+
+Found by a second production-readiness pass over 1.0.0: objects that
+misbehave when looked at, closed pipes, odd files, and 5,000 generated pages
+compared with Sphinx. Every fix has a test that fails on 1.0.0. Output on
+the 43 corpus projects is unchanged.
+
+- **A silent pass.** If looking up a documented name raised `SystemExit` (a
+  package that imports a submodule lazily, when that submodule calls
+  `sys.exit()`), sigdrift exited at once with that status, 0 included, and
+  printed nothing. The name is now unresolved and the run goes on. What the
+  lookup prints goes to stderr, as an import's output does.
+- An object that fails when inspected (a lazy proxy whose `__class__` raises
+  until it is configured, as Django's `LazyObject` does) no longer ends the
+  run with status 3. It is counted as "without a signature".
+- `:param  : text`, a field with two spaces and no name, crashed the parser
+  (status 3). It is not a field.
+- `sigdrift docs/ | head` printed a traceback and "please report it", and
+  exited with status 120. When the reader of stdout or stderr stops reading,
+  sigdrift now stops writing and exits with its usual status. `--format json`
+  with stdout closed no longer crashes, and with stderr closed the summary is
+  no longer printed to stdout.
+- Line numbers were off after a form feed, a vertical tab or a Unicode line
+  separator (U+2028, U+0085): each was counted as a line. In a `.po` file,
+  one inside a string was an error that failed the whole run.
+- Three patterns took time cubic in the length of a run of spaces: `:param`
+  fields, and `sigdrift: ignore` comments in MyST and in the Sphinx
+  extension. 1,600 spaces took seconds. They are linear now.
+- MyST pages the command line read differently from Sphinx:
+  - A code fence that starts a list item (`` 1. ```python ``) was not
+    recognised. Its closing fence then opened a code block, which hid every
+    directive up to the next fence.
+  - A closing fence ends the outermost block it can close, as in CommonMark:
+    an inner fence left open no longer hides the rest of the page.
+  - A colon fence with no directive (`:::` or `:::name`) is a container, so
+    directives inside it are read. Inline code at the start of a line
+    (```` ```x``` ````) is not a fence.
+  - Not read, because MyST doesn't render them: `{eval-rst}` in a colon
+    fence, a fence in an indented code block inside a directive, and the
+    content of `{parsed-literal}` and the other literal directives.
+  - `:param` fields in an `{eval-rst}` block belong to the directive around
+    it, and that directive's `:module:` option applies inside the block.
+- RST: directives in a footnote or citation body are read. A doctest block
+  (`>>>` to the next blank line) and the content of `.. line-block::` are
+  text, even where a line looks like a directive.
+- A baseline entry whose name, parameter or code is not a string is an input
+  error (status 2), not a crash. `--update-baseline` fills an empty file, and
+  a file that isn't JSON says so.
+- `sigdrift translations`: a folder with no `.po` files says so, and a
+  charset that can't decode the file is an input error, not a crash.
+- `tools/generate_pages.py` writes the pages for the comparison with Sphinx
+  (docs/validation.md, "Generated pages"). `tools/compare_readers.py` no
+  longer fails on a page without a module.
+
 ## 1.0.0 (2026-12-11)
 
 The first stable release. Nothing breaks from 0.13.1: upgrading needs only

@@ -148,11 +148,15 @@ class Resolver:
             obj: object = module
             parent: object | None = None
             try:
-                with warnings.catch_warnings():
+                # Looking up an attribute can run code too (a lazy import, a
+                # property): what it prints goes to stderr, like an import's.
+                with warnings.catch_warnings(), contextlib.redirect_stdout(sys.stderr):
                     warnings.simplefilter("ignore")
                     for attr in parts[cut:]:
                         parent, obj = obj, getattr(obj, attr)
-            except Exception:  # noqa: BLE001 - properties may raise anything
+            except KeyboardInterrupt:
+                raise
+            except BaseException:  # noqa: BLE001 - anything, even SystemExit from a lazy import
                 continue
             return obj, parent, parts[-1]
         raise _Unresolved(dotted)
@@ -608,9 +612,18 @@ def check_signatures(
             continue
         if resolver.last_via_builtins:
             report.via_builtins.append(sig)
-        if _lists_base_classes(obj, doc_params, sig.params):
-            continue
-        real, implicit_receiver = _real_signature(obj, parent, attr, sig.directive)
+        try:
+            if _lists_base_classes(obj, doc_params, sig.params):
+                continue
+            real, implicit_receiver = _real_signature(obj, parent, attr, sig.directive)
+        except KeyboardInterrupt:
+            raise
+        except BaseException:  # noqa: BLE001
+            # The object itself fails under inspection: a lazy proxy whose
+            # __class__ raises until it is configured, a property that calls
+            # sys.exit(). It has no signature to compare, and one such
+            # object must not end the run.
+            real, implicit_receiver = None, False
         if spelled_receiver and implicit_receiver:
             doc_params = doc_params[1:]
             candidates = [

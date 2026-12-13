@@ -7,13 +7,15 @@ imports them to read their real signatures.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sys
 import traceback
 from functools import partial
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
+from typing import TextIO
 
 from . import __version__
 from .baseline import BaselineError, load_baseline, split, write_baseline
@@ -147,6 +149,31 @@ def _safe_output() -> None:
             stream.reconfigure(errors="backslashreplace")
 
 
+@contextlib.contextmanager
+def _reader_may_leave(stream: TextIO | None) -> Iterator[None]:
+    """Write to ``stream`` for a reader that may stop reading (``sigdrift
+    docs | head``): once it has gone, stop writing quietly. The exit status
+    still says what was found."""
+    try:
+        yield
+        if stream is not None:
+            stream.flush()  # a closed pipe shows here, not when Python exits
+    except BrokenPipeError:
+        # Python flushes the stream again when it exits. Point it at devnull,
+        # or that flush fails too and the exit status becomes 120.
+        try:
+            os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())  # type: ignore[union-attr]
+        except (OSError, ValueError, AttributeError):
+            pass
+
+
+def _note(text: str) -> None:
+    """Print to stderr. If it is closed there is nowhere to say it; print()
+    would then write to stdout, into the findings."""
+    if sys.stderr is not None:
+        print(text, file=sys.stderr)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run sigdrift. Exit 0: clean; 1: findings; 2: usage or input error,
     or nothing could be checked; 3: sigdrift itself failed."""
@@ -245,7 +272,7 @@ def _main(argv: Sequence[str] | None) -> int:
             parser.error("--update-baseline needs --baseline FILE or [tool.sigdrift] baseline")
         # Entries for codes this run did not check are kept as they are.
         keep: set = set()
-        if baseline_path.is_file():
+        if baseline_path.is_file() and baseline_path.stat().st_size:  # an empty file has nothing to keep
             try:
                 keep = {
                     k
@@ -276,67 +303,69 @@ def _main(argv: Sequence[str] | None) -> int:
             parser.error(str(exc))
         report.findings, baselined, stale = parts.new, parts.baselined, parts.stale
 
-    if args.format == "json":
-        json.dump(
-            {
-                "findings": [f.as_dict() for f in report.findings],
-                "baselined": len(baselined),
-                "stale_baseline": [{"name": n, "param": p, "code": c} for n, p, c in stale],
-                "via_builtins": [s.fullname for s in report.via_builtins],
-                "checked": report.checked,
-                "unresolved": [s.fullname for s in report.unresolved],
-                "unresolved_reasons": dict(zip((s.fullname for s in report.unresolved), report.unresolved_reasons)),
-                "no_signature": [s.fullname for s in report.no_signature],
-                "unparsable": [s.fullname for s in report.unparsable],
-            },
-            sys.stdout,
-            indent=2,
-        )
-        print()
-    else:
-        fmt = _format_github if args.format == "github" else _format_text
-        if args.format == "github":
-            _utf8_stdout()
-        for finding in report.findings:
-            print(fmt(finding))
-        if args.verbose:
-            for sig, why in zip(report.unresolved, report.unresolved_reasons):
-                print(f"{sig.path}:{sig.line}: unresolved {sig.fullname} ({why})", file=sys.stderr)
-            for sig in report.no_signature:
-                print(f"{sig.path}:{sig.line}: no signature {sig.fullname}", file=sys.stderr)
-            for sig in report.unparsable:
-                print(f"{sig.path}:{sig.line}: unparsable {sig.fullname}({sig.params})", file=sys.stderr)
-        print(_summary(report, len(baselined)), file=sys.stderr)
-        if report.via_builtins and not (args.default_module or config.default_module):
-            n = len(report.via_builtins)
+    # Baselined findings don't count: from names that weren't imported, they
+    # are field checks only (SD004), so nothing was compared to code.
+    nothing_imported = report.checked == 0 and bool(report.unresolved) and not report.no_signature
+    with _reader_may_leave(sys.stdout):
+        if args.format == "json":
             print(
-                f"note: {n} signature(s) with no module were checked against Python's "
-                "builtins; if they belong to your package, set default-module "
-                "(e.g. --default-module mypkg)",
-                file=sys.stderr,
+                json.dumps(
+                    {
+                        "findings": [f.as_dict() for f in report.findings],
+                        "baselined": len(baselined),
+                        "stale_baseline": [{"name": n, "param": p, "code": c} for n, p, c in stale],
+                        "via_builtins": [s.fullname for s in report.via_builtins],
+                        "checked": report.checked,
+                        "unresolved": [s.fullname for s in report.unresolved],
+                        "unresolved_reasons": dict(
+                            zip((s.fullname for s in report.unresolved), report.unresolved_reasons)
+                        ),
+                        "no_signature": [s.fullname for s in report.no_signature],
+                        "unparsable": [s.fullname for s in report.unparsable],
+                    },
+                    indent=2,
+                )
             )
-        if stale:
-            print(
-                f"{len(stale)} baseline entr{'y no longer occurs' if len(stale) == 1 else 'ies no longer occur'}; "
-                "run with --update-baseline to drop them",
-                file=sys.stderr,
+        else:
+            fmt = _format_github if args.format == "github" else _format_text
+            if args.format == "github":
+                _utf8_stdout()
+            for finding in report.findings:
+                print(fmt(finding))
+    with _reader_may_leave(sys.stderr):
+        if args.format != "json":
+            if args.verbose:
+                for sig, why in zip(report.unresolved, report.unresolved_reasons):
+                    _note(f"{sig.path}:{sig.line}: unresolved {sig.fullname} ({why})")
+                for sig in report.no_signature:
+                    _note(f"{sig.path}:{sig.line}: no signature {sig.fullname}")
+                for sig in report.unparsable:
+                    _note(f"{sig.path}:{sig.line}: unparsable {sig.fullname}({sig.params})")
+            _note(_summary(report, len(baselined)))
+            if report.via_builtins and not (args.default_module or config.default_module):
+                n = len(report.via_builtins)
+                _note(
+                    f"note: {n} signature(s) with no module were checked against Python's "
+                    "builtins; if they belong to your package, set default-module "
+                    "(e.g. --default-module mypkg)"
+                )
+            if stale:
+                _note(
+                    f"{len(stale)} baseline entr{'y no longer occurs' if len(stale) == 1 else 'ies no longer occur'}; "
+                    "run with --update-baseline to drop them"
+                )
+        if nothing_imported and not report.findings:
+            # Nothing could be compared: almost always the documented package
+            # isn't importable here, which must not pass as "no drift".
+            first = report.unresolved_reasons[0]
+            _note(
+                f"error: none of the {len(report.unresolved)} documented name(s) could be imported "
+                f"(first: {report.unresolved[0].fullname}: {first}). Run sigdrift with the Python "
+                "that has the documented package installed; -v lists every name."
             )
     if report.findings:
         return EXIT_FINDINGS
-    # Baselined findings don't count: from names that weren't imported, they
-    # are field checks only (SD004), so nothing was compared to code.
-    if report.checked == 0 and report.unresolved and not report.no_signature:
-        # Nothing could be compared: almost always the documented package
-        # isn't importable here, which must not pass as "no drift".
-        first = report.unresolved_reasons[0]
-        print(
-            f"error: none of the {len(report.unresolved)} documented name(s) could be imported "
-            f"(first: {report.unresolved[0].fullname}: {first}). Run sigdrift with the Python "
-            "that has the documented package installed; -v lists every name.",
-            file=sys.stderr,
-        )
-        return EXIT_ERROR
-    return 0
+    return EXIT_ERROR if nothing_imported else 0
 
 
 def build_translations_parser() -> argparse.ArgumentParser:
@@ -387,6 +416,8 @@ def _translations_main(argv: Sequence[str]) -> int:
         report = check_translations(args.po, args.source)
     except TranslationError as exc:
         parser.error(str(exc))
+    if report.files == 0 and not report.unmatched:
+        parser.error(f"no .po files in: {', '.join(str(p) for p in args.po)}")
     if report.files == 0:
         parser.error(
             f"none of the {len(report.unmatched)} .po file(s) has an English source under {args.source} "
@@ -398,7 +429,7 @@ def _translations_main(argv: Sequence[str]) -> int:
             parser.error("--update-baseline needs --baseline FILE")
         # A baseline shared with the docs check keeps its entries.
         keep: set = set()
-        if args.baseline.is_file():
+        if args.baseline.is_file() and args.baseline.stat().st_size:  # an empty file has nothing to keep
             try:
                 # So does every page this run did not check.
                 keep = {
@@ -428,43 +459,45 @@ def _translations_main(argv: Sequence[str]) -> int:
             parser.error(str(exc))
         report.findings, baselined, stale = parts.new, parts.baselined, parts.stale
 
-    if args.format == "json":
-        json.dump(
-            {
-                "findings": [f.as_dict() for f in report.findings],
-                "baselined": len(baselined),
-                "stale_baseline": [{"name": n, "param": p, "code": c} for n, p, c in stale],
-                "files": report.files,
-                "checked": report.checked,
-                "unmatched": [str(p) for p in report.unmatched],
-            },
-            sys.stdout,
-            indent=2,
-        )
-        print()
-    else:
-        # A translation finding's name is an internal message key: not shown.
-        fmt = partial(_format_github, named=False) if args.format == "github" else _format_translation
-        if args.format == "github":
-            _utf8_stdout()
-        for finding in report.findings:
-            print(fmt(finding))
-        if args.verbose:
-            for path in report.unmatched:
-                print(f"{path}: no English source under {args.source}", file=sys.stderr)
-        summary = (
-            f"{len(report.findings)} finding(s) in {report.checked} translated message(s) naming a parameter, "
-            f"{report.files} file(s)"
-        )
-        if report.unmatched:
-            summary += f"; {len(report.unmatched)} file(s) with no English source"
-        if baselined:
-            summary += f"; {len(baselined)} more accepted by the baseline"
-        print(summary, file=sys.stderr)
-        if stale:
+    with _reader_may_leave(sys.stdout):
+        if args.format == "json":
             print(
-                f"{len(stale)} baseline entr{'y no longer occurs' if len(stale) == 1 else 'ies no longer occur'}; "
-                "run with --update-baseline to drop them",
-                file=sys.stderr,
+                json.dumps(
+                    {
+                        "findings": [f.as_dict() for f in report.findings],
+                        "baselined": len(baselined),
+                        "stale_baseline": [{"name": n, "param": p, "code": c} for n, p, c in stale],
+                        "files": report.files,
+                        "checked": report.checked,
+                        "unmatched": [str(p) for p in report.unmatched],
+                    },
+                    indent=2,
+                )
             )
+        else:
+            # A translation finding's name is an internal message key: not shown.
+            fmt = partial(_format_github, named=False) if args.format == "github" else _format_translation
+            if args.format == "github":
+                _utf8_stdout()
+            for finding in report.findings:
+                print(fmt(finding))
+    if args.format != "json":
+        with _reader_may_leave(sys.stderr):
+            if args.verbose:
+                for path in report.unmatched:
+                    _note(f"{path}: no English source under {args.source}")
+            summary = (
+                f"{len(report.findings)} finding(s) in {report.checked} translated message(s) naming a parameter, "
+                f"{report.files} file(s)"
+            )
+            if report.unmatched:
+                summary += f"; {len(report.unmatched)} file(s) with no English source"
+            if baselined:
+                summary += f"; {len(baselined)} more accepted by the baseline"
+            _note(summary)
+            if stale:
+                _note(
+                    f"{len(stale)} baseline entr{'y no longer occurs' if len(stale) == 1 else 'ies no longer occur'}; "
+                    "run with --update-baseline to drop them"
+                )
     return EXIT_FINDINGS if report.findings else 0
