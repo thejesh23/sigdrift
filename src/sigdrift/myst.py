@@ -28,6 +28,7 @@ from .rst import (
     OTHER_OBJECT_DIRECTIVES,
     DocField,
     DocSignature,
+    _module_argument,
     _sphinx_name,
     _split_signature,
     ignored_names,
@@ -220,7 +221,7 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
             stack.append(_Fence(char, length, "literal", indent=indent))
             continue
         if name in ("module", "currentmodule", "automodule"):
-            module = None if arg in ("", "None") else arg
+            module = _module_argument(name, arg)
             stack.append(_Fence(char, length, "markdown", indent=indent))
             continue
 
@@ -238,8 +239,7 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
                 name = "staticmethod"
             # `:module:` names this object's module and the module of what is
             # nested in it; empty means the names are complete.
-            if "module" in options:
-                override = "" if options["module"] in ("", "None") else options["module"]
+            override = options.get("module")
             split = _split_signature(arg)
             if split is not None:
                 outer = next((f.class_name for f in reversed(stack) if f.class_name), None)

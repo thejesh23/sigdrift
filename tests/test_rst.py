@@ -773,6 +773,29 @@ def test_content_nests_under_the_last_new_name():
     ]
 
 
+def test_none_is_no_module_only_after_currentmodule():
+    # `.. currentmodule:: None` means no module. Anywhere else Sphinx takes
+    # "None" as a module's name, which no import will find.
+    text = dedent(
+        """\
+        .. module:: None
+
+        .. function:: a(x)
+
+        .. currentmodule:: None
+
+        .. function:: b(x)
+
+        .. function:: c(x)
+           :module: None
+
+           .. function:: d(x)
+        """
+    )
+    found = [(s.module, s.qualname) for s in parse_rst(Path("x.rst"), text)]
+    assert found == [("None", "a"), (None, "b"), ("None", "c"), ("None", "d")]
+
+
 def test_decorator_option_still_applies_to_its_content():
     # Not checked itself, but with sphinxcontrib-trio its name and options
     # apply to what is nested in it, as those of `.. decorator::` do.

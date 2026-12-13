@@ -536,6 +536,34 @@ def test_dotted_name_of_an_attribute_applies_to_its_content():
     ]
 
 
+def test_none_is_no_module_only_after_currentmodule():
+    text = dedent(
+        """\
+        ```{module} None
+        ```
+
+        ```{function} a(x)
+        ```
+
+        ```{currentmodule} None
+        ```
+
+        ```{function} b(x)
+        ```
+
+        ````{function} c(x)
+        ---
+        module: None
+        ---
+        ```{function} d(x)
+        ```
+        ````
+        """
+    )
+    found = [(s.module, s.qualname) for s in parse_myst(Path("x.md"), text)]
+    assert found == [("None", "a"), (None, "b"), ("None", "c"), ("None", "d")]
+
+
 def test_options_apply_to_the_content_of_a_directive_that_is_not_checked():
     # A `:module:` option applies to what is nested in the directive even
     # when its own signature cannot be read, or is a decorator's.

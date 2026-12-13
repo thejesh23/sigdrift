@@ -359,6 +359,16 @@ def _class_context(scopes: list[tuple[int, str, str | None]]) -> str | None:
     return scopes[-1][1] if scopes else None
 
 
+def _module_argument(directive: str, arg: str) -> str | None:
+    """The module a ``module``, ``currentmodule`` or ``automodule`` directive
+    sets. ``.. currentmodule:: None`` means none; for ``.. module::``, Sphinx
+    takes "None" as a name like any other."""
+    arg = arg.strip()
+    if not arg or (arg == "None" and directive == "currentmodule"):
+        return None
+    return arg
+
+
 def _sphinx_name(qualname: str, classname: str | None) -> tuple[str, str | None]:
     """The full name Sphinx gives ``qualname`` inside class ``classname``, and
     the class context it sets for the directive's own content: None for a
@@ -508,8 +518,7 @@ def parse_rst_fragment(
             scopes.pop()
 
         if name in ("module", "currentmodule", "automodule"):
-            arg = arg.strip()
-            module = None if arg in ("", "None") else arg
+            module = _module_argument(name, arg)
             # Sphinx changes only the module: an enclosing class stays open.
             continue
         if name in LITERAL_DIRECTIVES:
@@ -540,7 +549,7 @@ def parse_rst_fragment(
         override = None
         if "module" in options:
             # `:module:` names this object's module; empty means its name is complete.
-            override = sig_module = options["module"] if options["module"] not in ("", "None") else ""
+            override = sig_module = options["module"]
         first = len(found)
         # The names of the directive's signatures, each once, as Sphinx keeps them.
         names: list[tuple[str, str | None]] = []
