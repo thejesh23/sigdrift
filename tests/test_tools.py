@@ -2,6 +2,7 @@
 must keep working: a short run of each, and the fuzzer's verdicts."""
 
 import importlib.util
+import re
 import signal
 import subprocess
 import sys
@@ -44,6 +45,28 @@ def test_generated_pages_hold_signatures_in_both_formats(tmp_path):
     rst = sum(len(parse_doc(p)) for p in tmp_path.glob("r*.rst"))
     md = sum(len(parse_doc(p)) for p in tmp_path.glob("m*.md"))
     assert rst > 20 and md > 20
+
+
+def test_generated_pages_nest_directives_under_dotted_names(tmp_path):
+    # What 1.0.1 read wrong and the generator could not show: a directive
+    # nested in an attribute (or the like) that has a dotted name.
+    assert run("generate_pages.py", tmp_path, "--rst", "300", "--md", "0", "--seed", "4", cwd=tmp_path).returncode == 0
+    opening = re.compile(r"^( *)\.\. (?:py:)?(?:attribute|data|property|decorator|type)::\s+\w+\.\w")
+    nested = re.compile(r"^( +)(?:[*-] )?\.\. (?:py:)?(?:function|method|class)::")
+    found = 0
+    for page in tmp_path.glob("r*.rst"):
+        lines = page.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            match = opening.match(line)
+            if not match:
+                continue
+            for below in lines[i + 1 :]:
+                if below.strip() and len(below) - len(below.lstrip()) <= len(match[1]):
+                    break  # the directive's content has ended
+                if nested.match(below):
+                    found += 1
+                    break
+    assert found >= 3
 
 
 def test_a_short_fuzz_run_finds_nothing(tmp_path):
