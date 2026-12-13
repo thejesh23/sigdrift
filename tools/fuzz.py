@@ -103,6 +103,16 @@ class Hang(Exception):
     """Raised by the alarm when one input runs past --hang seconds."""
 
 
+def install_alarm() -> None:
+    """Make the alarm that ``timed`` sets raise Hang (not on Windows, which
+    has no alarms: an input that hangs there hangs the run)."""
+    if hasattr(signal, "SIGALRM"):
+        def on_alarm(signum, frame):
+            raise Hang
+
+        signal.signal(signal.SIGALRM, on_alarm)
+
+
 def po_page(rng: random.Random) -> str:
     """A small .po file whose messages name parameters, kept or changed."""
     out = ['msgid ""\nmsgstr ""\n"Project-Id-Version: x\\n"\n"Content-Type: text/plain; charset=UTF-8\\n"\n\n']
@@ -274,11 +284,7 @@ def fuzz(args: argparse.Namespace) -> int:
     rng = random.Random(args.seed)
     pages = seed_pages(rng, args.corpus)
     args.out.mkdir(parents=True, exist_ok=True)
-    if hasattr(signal, "SIGALRM"):
-        def on_alarm(signum, frame):
-            raise Hang
-
-        signal.signal(signal.SIGALRM, on_alarm)
+    install_alarm()
     seen: set[tuple[str, str, str]] = set()
     count = 0
     deadline = time.monotonic() + args.seconds
@@ -317,11 +323,7 @@ def replay(path: Path, slow: float, hang: float) -> int:
     if kind not in ("rst", "md", "po"):
         sys.exit(f"{path}: expected an input.rst, input.md or input.po file")
     data = path.read_bytes().decode("utf-8", errors="surrogatepass")
-    if hasattr(signal, "SIGALRM"):
-        def on_alarm(signum, frame):
-            raise Hang
-
-        signal.signal(signal.SIGALRM, on_alarm)
+    install_alarm()
     with tempfile.TemporaryDirectory() as tmp:
         failure = judge(kind, data, Path(tmp) / "fuzz.po", slow, hang)
     if failure is None:
