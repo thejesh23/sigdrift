@@ -11,9 +11,8 @@ it read with what sigdrift's parsers read (``compare_readers.py``) shows every
 construct the command line reads differently from Sphinx: the pages are valid,
 so the two should agree on all of them, and every difference is a parser bug.
 
-Two things are never written, because the parsers don't read them
-(docs/validation.md, "Generated pages"): a directive in a cell of a grid
-table, and a MyST fence in a block quote.
+One thing is never written, because the parsers don't read it
+(docs/validation.md, "Generated pages"): a MyST fence in a block quote.
 
 ``--no-type`` leaves out ``.. type::``, which Sphinx has only since 7.4: to
 an older one it is an unknown directive, and nothing in it is read.
@@ -215,6 +214,69 @@ class Gen:
         lines += [f"{body_ind}{line}" if line else "" for line in self.csv_text(rows, fmt).split("\n")]
         return [*lines, ""]
 
+    def cell(self, depth: int, lines: bool = True) -> list[str]:
+        """What goes into one cell of a table: text, a directive on one
+        line, or (``lines``) a whole directive."""
+        rng = self.rng
+        kind = rng.random()
+        if kind < 0.3:
+            return [rng.choice(["Cell text.", "text", ""])]
+        if kind < 0.7 or depth <= 0 or not lines:
+            marker = rng.choice([""] * 6 + ["* ", "1. "])
+            return [f"{marker}.. {rng.choice(['function', 'method', 'class', 'py:function'])}:: "
+                    f"{self.sig(self.dotted(self.name('f'), None, 0.15))}"]
+        # A table is cut by columns: no tab may move the text of a line.
+        block = [line.replace("\t", " ") for line in self.py_directive("", depth - 1)]
+        while block and not block[-1]:
+            block.pop()
+        return block
+
+    def grid_table(self, ind: str, depth: int) -> list[str]:
+        """A grid table with directives in its cells: docutils reads each
+        cell as a small page of its own."""
+        rng = self.rng
+        columns = rng.randint(1, 3)
+        rows = [[self.cell(depth) for _ in range(columns)] for _ in range(rng.randint(1, 3))]
+        widths = [max(len(line) for row in rows for line in row[c]) + 2 for c in range(columns)]
+        border = "+" + "+".join("-" * width for width in widths) + "+"
+        out = [border]
+        header = len(rows) > 1 and rng.random() < 0.3
+        for number, row in enumerate(rows):
+            for i in range(max(len(cell) for cell in row)):
+                texts = [cell[i] if i < len(cell) else "" for cell in row]
+                out.append("|" + "|".join(f" {text.ljust(width - 1)}" for text, width in zip(texts, widths)) + "|")
+            out.append(border.replace("-", "=") if header and number == 0 else border)
+        if columns > 1 and rng.random() < 0.3:  # a last row that is one cell, as wide as the table
+            inside = len(border) - 2
+            for text in self.cell(0):
+                if len(text) < inside:
+                    out += [f"| {text.ljust(inside - 1)}|", border]
+        return [f"{ind}{line}" for line in out] + [""]
+
+    def simple_table(self, ind: str, depth: int) -> list[str]:
+        """A simple table: columns of text between borders of ``=``. A row
+        starts where the first column has text, so only the other columns
+        hold more than one line."""
+        rng = self.rng
+        columns = rng.randint(2, 3)
+        rows = []
+        for _ in range(rng.randint(1, 3)):
+            first = self.cell(depth, lines=False)
+            rows.append([first if first[0] else ["text"]] + [self.cell(depth) for _ in range(columns - 1)])
+        widths = [max(5, *(len(line) for row in rows for line in row[c])) for c in range(columns)]
+        if rng.random() < 0.3:
+            widths[-1] = 5  # text may run past the end of the last column
+        border = "  ".join("=" * width for width in widths)
+        out = [border]
+        header = len(rows) > 1 and rng.random() < 0.3
+        for number, row in enumerate(rows):
+            for i in range(max(len(cell) for cell in row)):
+                texts = [cell[i] if i < len(cell) else "" for cell in row]
+                out.append("  ".join(text.ljust(width) for text, width in zip(texts, widths)).rstrip())
+            if header and number == 0:
+                out.append(border)
+        return [f"{ind}{line}" if line else "" for line in [*out, border]] + [""]
+
     @staticmethod
     def csv_text(rows: list[list[str]], fmt: dict) -> str:
         """``rows`` as CSV, quoted where docutils' reader needs it."""
@@ -235,8 +297,9 @@ class Gen:
         choice = rng.choices(
             ["py", "para", "literal", "module", "admon", "bullet", "enum", "deflist", "quote", "comment",
              "target", "footnote", "subst", "fieldlist", "lineblock", "listtable", "doctest", "transition",
-             "optionlist", "gridtable", "marker_dir", "quoted_literal", "empty_comment", "arg_dir", "csvtable"],
-            weights=[30, 10, 8, 6, 12, 8, 4, 4, 5, 5, 2, 2, 2, 2, 2, 3, 2, 1, 1, 1, 4, 1, 2, 3, 4],
+             "optionlist", "gridtable", "marker_dir", "quoted_literal", "empty_comment", "arg_dir", "csvtable",
+             "simpletable", "marker_table"],
+            weights=[30, 10, 8, 6, 12, 8, 4, 4, 5, 5, 2, 2, 2, 2, 2, 3, 2, 1, 1, 4, 4, 1, 2, 3, 4, 3, 1],
         )[0]
         if depth <= 0 and choice in ("admon", "bullet", "enum", "deflist", "quote", "listtable", "footnote"):
             choice = "py"
@@ -328,7 +391,14 @@ class Gen:
         if choice == "optionlist":
             return [f"{ind}-a         Option a.", f"{ind}--long     Long option.", ""]
         if choice == "gridtable":
-            return [f"{ind}+------+------+", f"{ind}| a    | b    |", f"{ind}+------+------+", ""]
+            return self.grid_table(ind, depth)
+        if choice == "simpletable":
+            return self.simple_table(ind, depth)
+        if choice == "marker_table":  # a table that starts a list item, as in a `list-table`
+            marker = rng.choice(["* ", "- ", "1. ", "* - "])
+            table = (self.grid_table if rng.random() < 0.6 else self.simple_table)("", 0)
+            pad = " " * len(marker)
+            return [f"{ind}{marker}{table[0]}", *(f"{ind}{pad}{line}" if line else "" for line in table[1:])]
         if choice == "quoted_literal":
             return [f"{ind}Quoted::", "", f"{ind}> .. function:: fake_{self.name('q')}(a)", f"{ind}> more", "",
                     f"{ind}After.", ""]

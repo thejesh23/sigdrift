@@ -13,6 +13,8 @@ import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from .tables import GRID_TABLE_TOP, SIMPLE_TABLE_TOP, grid_table, simple_table
+
 # Directives whose arguments are call signatures we can check.
 CALLABLE_DIRECTIVES = frozenset(
     {
@@ -66,6 +68,17 @@ _LIST_PREFIX = re.compile(rf"\s*{_LIST_MARKERS}")
 _FOOTNOTE = re.compile(rf"^\s*{_LIST_MARKERS}\.\.\s+\[[^\]\s]+\](?:\s|$)")
 # A doctest block starts at ">>>" and runs to the next blank line.
 _DOCTEST = re.compile(r"^\s*>>>(?:\s|$)")
+# A line of one punctuation character, repeated: a title's underline or
+# overline, or a transition.
+_ADORNMENT = re.compile(r"^([^\w\s])\1* *$")
+# A line that is an item of its own and no paragraph: a field (`:name: text`),
+# a line of a line block (`| text`), an option of an option list (`-a  text`).
+_ITEM_LINE = re.compile(
+    r"^(?::[^:\s](?:[^:]*[^:\s])?:(?: |$)|\|(?: |$)|(?:--?|\+|/)\w[\w-]*(?:[ =]\S+)?(?:, \S+)*(?:  | ?$))"
+)
+#: How deep a table may sit in the cells of other tables and still be read.
+#: Each level is a call inside a call; no page written by hand comes close.
+MAX_NESTING = 20
 _OPTION = re.compile(r"^\s*:[\w-]+:")
 _OPTION_VALUE = re.compile(r"^\s*:(?P<key>[\w-]+):\s*(?P<value>.*)$")
 # An RST comment (Sphinx never renders it) placed just above a directive:
@@ -241,6 +254,31 @@ def _starts_block(lines: list[str], idx: int, indent: int) -> bool:
         return True
     above = lines[idx - 1].expandtabs()
     return len(_LIST_PREFIX.match(above).group()) < indent
+
+
+def _starts_table(lines: list[str], idx: int, indent: int) -> bool:
+    """Whether a table's top border at ``lines[idx]``, ``indent`` columns
+    in, is one: not if it goes on a paragraph, where it is only text. The
+    line above then has its text in the same column, and is not markup that
+    ends with its line (a directive, a comment, a title's underline, a
+    field, a line of a line block)."""
+    if idx == 0 or not lines[idx - 1].strip():
+        return True
+    above = lines[idx - 1].expandtabs()
+    text = len(_LIST_PREFIX.match(above).group())
+    if text != indent:
+        return True
+    rest = above[text:]
+    return bool(_EXPLICIT_MARKUP.match(above) or _ADORNMENT.match(rest) or _ITEM_LINE.match(rest))
+
+
+def _table_top(expanded: str, column: int) -> bool:
+    """Whether the text of a line from ``column`` on is the top border of a
+    grid table (``+---+---+``) or of a simple one (``=====  =====``)."""
+    border = expanded[column : column + 1]
+    if border == "+":
+        return bool(GRID_TABLE_TOP.match(expanded[column:].rstrip()))
+    return border == "=" and bool(SIMPLE_TABLE_TOP.match(expanded[column:].rstrip()))
 
 
 def _first_line_literal(lines: list[str], start: int, column: int) -> tuple[int | None, int]:
@@ -555,15 +593,20 @@ def _sphinx_name(qualname: str, classname: str | None) -> tuple[str, str | None]
 
 
 def parse_rst_fragment(
-    path: Path, text: str | None = None, *, context: Context | None = None, line_offset: int = 0
+    path: Path,
+    text: str | None = None,
+    *,
+    context: Context | None = None,
+    line_offset: int = 0,
+    depth: int = 0,
 ) -> list[DocSignature]:
     """:func:`parse_rst`, for a fragment of a page: a MyST ``{eval-rst}``
-    block, or a cell of a ``csv-table``.
+    block, or a cell of a table.
 
     ``context`` is the page's, where the fragment starts; it is changed as
     the fragment is read, so the page goes on from where the fragment ends
     (a ``.. currentmodule::`` in an ``{eval-rst}`` block applies to the rest
-    of the page).
+    of the page). ``depth`` counts the table cells the fragment is inside.
     """
     if text is None:
         text = path.read_text(encoding="utf-8-sig")
@@ -586,9 +629,20 @@ def parse_rst_fragment(
     # Indent of the doctest block being read (">>> ..." up to a blank line):
     # its lines are a session's text, even one that looks like a directive.
     doctest_indent: int | None = None
+    # Lines before this index are a table's: its cells have been read.
+    table_end = 0
+
+    def read_cells(cells: list[tuple[int, str]]) -> None:
+        # docutils parses each cell of a table as a small page of its own.
+        for cell_line, cell in cells:
+            found.extend(
+                parse_rst_fragment(
+                    path, cell, context=ctx, line_offset=line_offset + cell_line, depth=depth + 1
+                )
+            )
 
     for idx, line in enumerate(lines):
-        if idx < arguments_end:
+        if idx < arguments_end or idx < table_end:
             continue
         expanded = line.expandtabs()
         line_indent = len(expanded) - len(expanded.lstrip())
@@ -606,6 +660,18 @@ def parse_rst_fragment(
             # outside a class at column 0, though its ".." is further right.
             while opened and opened[-1][0] >= line_indent:
                 ctx.leave(*opened.pop()[1:])
+            # A table, where a block can start: on a line of its own, or
+            # right after a list marker (`* +---+`, in a `list-table` say).
+            column = line_indent
+            if expanded[column] in "*+-#0123456789" and ("+-" in expanded or "==" in expanded):
+                column = len(_LIST_PREFIX.match(expanded).group())
+            if expanded[column : column + 1] in ("+", "=") and depth < MAX_NESTING and _table_top(expanded, column):
+                if column > line_indent or _starts_table(lines, idx, column):
+                    reader = grid_table if expanded[column] == "+" else simple_table
+                    table_end, cells = reader(lines, idx, column)
+                    read_cells(cells)
+                    pending_ignore = frozenset()
+                    continue
         if ">>>" in line and _DOCTEST.match(line) and _starts_block(lines, idx, line_indent):
             doctest_indent = line_indent
             pending_ignore = frozenset()
@@ -652,7 +718,11 @@ def parse_rst_fragment(
                 and _is_argument_line(lines[arguments_end], column)
                 and (
                     has_argument
-                    or not (_EXPLICIT_MARKUP.match(lines[arguments_end]) or _DOCTEST.match(lines[arguments_end]))
+                    or not (
+                        _EXPLICIT_MARKUP.match(lines[arguments_end])
+                        or _DOCTEST.match(lines[arguments_end])
+                        or _table_top(lines[arguments_end].expandtabs(), _indent(lines[arguments_end]))
+                    )
                 )
             ):
                 arguments_end += 1
@@ -684,9 +754,8 @@ def parse_rst_fragment(
             # Sphinx changes only the module: an enclosing class stays open.
             continue
         if name == "csv-table":
-            # docutils parses each cell as a small page of its own.
-            for cell_line, cell in _csv_table_cells(lines, idx, indent, arg):
-                found.extend(parse_rst_fragment(path, cell, context=ctx, line_offset=line_offset + cell_line))
+            if depth < MAX_NESTING:
+                read_cells(_csv_table_cells(lines, idx, indent, arg))
             literal_indent = indent
             continue
         if name in LITERAL_DIRECTIVES:
