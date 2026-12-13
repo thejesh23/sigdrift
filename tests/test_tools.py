@@ -1,0 +1,106 @@
+"""The tools the nightly checks run (.github/workflows/nightly-checks.yml)
+must keep working: a short run of each, and the fuzzer's verdicts."""
+
+import importlib.util
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+from sigdrift.sources import parse_doc
+
+TOOLS = Path(__file__).parent.parent / "tools"
+
+
+def run(tool, *args, cwd):
+    return subprocess.run(
+        [sys.executable, str(TOOLS / tool), *map(str, args)], cwd=cwd, capture_output=True, text=True
+    )
+
+
+@pytest.fixture(scope="module")
+def fuzz():
+    spec = importlib.util.spec_from_file_location("fuzz_tool", TOOLS / "fuzz.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_generated_pages_depend_only_on_the_seed(tmp_path):
+    for name in ("a", "b"):
+        result = run("generate_pages.py", tmp_path / name, "--rst", "20", "--md", "20", "--seed", "3", cwd=tmp_path)
+        assert result.returncode == 0, result.stderr
+    names = sorted(p.name for p in (tmp_path / "a").iterdir())
+    assert len(names) == 42  # 40 pages, index.rst and conf.py
+    # A failed night can be repeated from its seed alone.
+    assert all((tmp_path / "a" / name).read_bytes() == (tmp_path / "b" / name).read_bytes() for name in names)
+
+
+def test_generated_pages_hold_signatures_in_both_formats(tmp_path):
+    assert run("generate_pages.py", tmp_path, "--rst", "20", "--md", "20", cwd=tmp_path).returncode == 0
+    rst = sum(len(parse_doc(p)) for p in tmp_path.glob("r*.rst"))
+    md = sum(len(parse_doc(p)) for p in tmp_path.glob("m*.md"))
+    assert rst > 20 and md > 20
+
+
+def test_a_short_fuzz_run_finds_nothing(tmp_path):
+    result = run("fuzz.py", "--seconds", "2", "--seed", "5", "--out", tmp_path / "failures", cwd=tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "0 kind(s) of failure" in result.stdout
+    assert not list((tmp_path / "failures").iterdir())
+
+
+def test_the_fuzzer_calls_a_crash_a_crash(fuzz, tmp_path, monkeypatch):
+    def crashes(kind, text, scratch):
+        raise IndexError("list index out of range")
+
+    monkeypatch.setattr(fuzz, "run_input", crashes)
+    what, details = fuzz.judge("rst", "text", tmp_path / "x.po", slow=0.5, hang=20)
+    assert what == "IndexError" and "list index out of range" in details
+
+
+def test_the_fuzzer_calls_a_slow_input_slow_only_if_it_stays_slow(fuzz, tmp_path, monkeypatch):
+    calls = []
+
+    def slow_once(kind, text, scratch):
+        calls.append(1)
+        if len(calls) == 1:
+            time.sleep(0.2)  # a busy machine, not a slow pattern
+
+    monkeypatch.setattr(fuzz, "run_input", slow_once)
+    assert fuzz.judge("rst", "text", tmp_path / "x.po", slow=0.1, hang=20) is None
+    assert len(calls) >= 2  # measured again, and fast
+
+    monkeypatch.setattr(fuzz, "run_input", lambda kind, text, scratch: time.sleep(0.2))
+    what, details = fuzz.judge("rst", "text", tmp_path / "x.po", slow=0.1, hang=20)
+    assert what == "slow" and "the limit is 0.1" in details
+
+
+@pytest.mark.skipif(not hasattr(signal, "SIGALRM"), reason="no alarms on Windows")
+def test_the_fuzzer_stops_an_input_that_hangs(fuzz, tmp_path, monkeypatch):
+    def hangs(kind, text, scratch):
+        while True:
+            pass
+
+    monkeypatch.setattr(fuzz, "run_input", hangs)
+    previous = signal.getsignal(signal.SIGALRM)
+    fuzz.install_alarm()
+    try:
+        start = time.perf_counter()
+        what, _ = fuzz.judge("rst", "text", tmp_path / "x.po", slow=0.5, hang=0.2)
+    finally:
+        signal.signal(signal.SIGALRM, previous)
+    assert what == "hang" and time.perf_counter() - start < 5
+
+
+def test_the_fuzzer_accepts_what_the_command_line_reports_as_bad_input(fuzz, tmp_path):
+    scratch = tmp_path / "x.po"
+    # A .po file that is not one, a charset Python cannot decode, a signature
+    # that does not parse: input errors, not failures.
+    assert fuzz.judge("po", "not a po file", scratch, slow=5, hang=20) is None
+    header = 'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=undefined\\n"\n'
+    assert fuzz.judge("po", header, scratch, slow=5, hang=20) is None
+    assert fuzz.judge("rst", ".. function:: f(a, b='unclosed)\n", scratch, slow=5, hang=20) is None

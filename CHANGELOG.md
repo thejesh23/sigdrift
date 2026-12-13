@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- Nightly checks (`.github/workflows/nightly-checks.yml`), each with a new
+  seed, so that this checking no longer waits for someone to run it:
+  - 5,000 generated pages are built with the newest Sphinx and myst-parser
+    and compared with what the parsers read.
+  - `tools/fuzz.py` (new) feeds the parsers and the checker damaged pages,
+    on Python 3.11 and 3.15, and fails on a crash or a slow input. Run on
+    1.0.0 it finds that release's crashes and slow patterns within a minute.
+
+  A failure opens an issue, or adds to the one already open.
+- A `:module:` option on an `.. attribute::`, `.. data::` or `.. property::`
+  directive applies to the directives nested in it, as it already did on a
+  function or a class. Found by the first seeds of the nightly comparison.
+- `tools/compare_readers.py --strict` exits with status 1 on any difference.
+
 ## 1.0.1 (2026-12-12)
 
 Found by a second production-readiness pass over 1.0.0: objects that

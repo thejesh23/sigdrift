@@ -10,8 +10,9 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 | [Golden corpus](#golden-corpus) | Any unnoticed change in output: a lost finding, a new false alarm, a name read differently | Every pull request compares sigdrift's full output on 42 pinned projects and CPython 3.15.2 with committed golden files |
 | [CPython nightly](#cpython-nightly) | False alarms and misses on docs as they change | Every night, CPython `main` is built and checked; new findings open an issue, and each is recorded as real drift or a false alarm |
 | [Two readers](#two-readers-sphinx-and-sigdrifts-parsers) | The command line reading docs differently from Sphinx | CPython: 7,958 signatures from Sphinx, 7,956 from the parsers, the 4 differences explained. 37 of the 41 corpus projects with Sphinx docs identical, the other 4 explained. It found five parser bugs, now fixed |
-| [Generated pages](#generated-pages) | The command line reading a construct differently from Sphinx, in places real docs rarely go | 5,000 generated pages, 15,914 signatures: the parsers and Sphinx agree on every one. It found twelve parser differences, now fixed |
-| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 270 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
+| [Generated pages](#generated-pages) | The command line reading a construct differently from Sphinx, in places real docs rarely go | Every night, 5,000 pages from a new seed, built with the newest Sphinx: the parsers and Sphinx agree on every signature, about 16,000 a night. It found thirteen parser differences, now fixed |
+| [Fuzzing](#fuzzing) | A page, however broken, that makes sigdrift crash or take seconds | Every night on Python 3.11 and 3.15. Run on 1.0.0, it finds that release's three bugs of this kind within a minute |
+| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 279 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
 | [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,418 of 11,796 names (96.8%) on 42 projects plus CPython; every gap explained |
 | [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 8,445 of 8,445 agree |
 | [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
@@ -149,6 +150,15 @@ MyST parser, were fixed in 1.0.1 (the list is under
 43 corpus projects don't use these constructs. Of their 11,430 directives,
 for example, none is in a footnote or a doctest block.
 
+**Every night** ([workflow](../.github/workflows/nightly-checks.yml)) the
+comparison runs again from a new seed, with the newest Sphinx and
+myst-parser, and a difference opens an issue. Before it was switched on, 16
+more seeds were run. Three wrote a page that showed a thirteenth cause,
+fixed after 1.0.1: a `:module:` option on an `.. attribute::` directive was
+not applied to the directives nested in it. One showed a mistake in the
+generator: the same target name twice on one page, which stops docutils.
+The 16 seeds run after those two fixes all matched (255,065 signatures).
+
 Three differences are left on purpose. The generator writes the first two
 only with `--quirks` (35 of 16,172 signatures then differ), and never the
 third:
@@ -166,6 +176,31 @@ third:
   fence in a block quote (`` > ```{function} ``).
 
 The Sphinx extension reads what Sphinx parsed, so it has none of these.
+
+## Fuzzing
+
+`tools/fuzz.py` starts from the generated pages above and from small `.po`
+files, damages each with a few random edits, and runs it through everything
+the command line does with a page: the RST or MyST parser, the parameter
+parser and the checker (against standard-library callables), or the `.po`
+reader and the translation check. An input fails if it raises anything but
+an error the command line reports as bad input, or takes longer than half a
+second. The edits drop, repeat, indent and splice lines, stretch one
+character into a long run, and insert text that broke a parser before.
+
+It can't tell a wrong answer from a right one; the checks above do that. It
+shows that no page, however broken, makes sigdrift crash or crawl.
+
+**Does it find real bugs?** Run on 1.0.0, it finds within a minute the three
+that release had of this kind: the crash on `:param  : text`, the patterns
+that backtrack on a run of spaces, and the crash on a `.po` charset Python
+can't decode. The fuzzing done before 1.0.0 put 12 million inputs through
+the same code and found none of them: its edits never wrote two spaces after
+`:param`, or 2,000 in a row.
+
+**Every night** ([workflow](../.github/workflows/nightly-checks.yml)) it
+runs for five minutes on each core, on Python 3.11 and 3.15, from new seeds.
+A failing input is saved with its traceback, and `--replay` runs it again.
 
 ## Unit tests
 
@@ -464,6 +499,12 @@ was fixed in 1.0.1; the full list is in the changelog.
   were skipped, and lines of doctest blocks and line blocks that look like
   directives were read.
 
+Found by the first seeds of the nightly comparison, after 1.0.1:
+
+- A `:module:` option on an `.. attribute::`, `.. data::` or `.. property::`
+  directive was not applied to the directives nested in it, as it is on a
+  function or a class. Three of 16 seeds wrote such a page.
+
 Found by a review of 0.9.1 by three AI reviewers (two Fable, one Opus),
 each finding reproduced before it was fixed; the full list is in the
 changelog. The ones that gave wrong answers:
@@ -500,6 +541,16 @@ runs take seconds:
 ```console
 $ python tools/golden.py ~/golden-work            # compare; exit 1 on any change
 $ python tools/golden.py ~/golden-work --update   # accept the new output
+```
+
+The comparison with Sphinx on generated pages, and the fuzzer (`--seed`
+repeats a run; the nightly log names the seed it used):
+
+```console
+$ python tools/generate_pages.py pages --seed 1
+$ python tools/compare_readers.py pages --strict    # exit 1 on any difference
+$ python tools/fuzz.py --seconds 60 --jobs 4        # exit 1 on a crash or a slow input
+$ python tools/fuzz.py --replay fuzz-failures/rst-IndexError-1a2b3c4d/input.rst
 ```
 
 For SD004, run `tools/fields.py` the same way:
