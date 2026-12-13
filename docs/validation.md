@@ -117,9 +117,9 @@ code has:
   `.. data:: cryptography.hazmat.backends.openssl.backend`. Sphinx files it
   under `cryptography.hazmat.backends.openssl`, the parsers under no module;
   neither resolves, so neither checks it. Since 1.0.2 the parsers file it
-  there too, and after 1.0.2 they stopped doing the same to the method
-  after it, which Sphinx leaves bare. Cryptography's docs now read the same
-  both ways: 768 signatures, no difference.
+  there too, and since 1.0.3 they no longer do the same to the method after
+  it, which Sphinx leaves bare. Cryptography's docs now read the same both
+  ways: 768 signatures, no difference.
 
 What the bare run left to a real build was confirmed by one: with autodoc,
 methods written inside `autoclass` (Pillow, psycopg, scrapy, tornado) are read
@@ -180,8 +180,8 @@ seeds of 5,000 pages (95,762 signatures), and on two seeds each with Sphinx
 in `.. data:: cryptography.hazmat.backends.openssl.backend` are now named
 under it; neither resolves, before or after.
 
-**After 1.0.2** three differences were still left on purpose, and all
-three were then removed:
+**In 1.0.3** the three differences that 1.0.2 still left on purpose were
+removed:
 
 - **A name after a nested directive.** Inside `.. method:: Outer.run`, Sphinx
   puts nested names under `Outer`, but only until the first nested object
@@ -578,8 +578,8 @@ and by reading Sphinx's naming code for cases the generated pages left out:
   (sphinxcontrib-trio) is not checked, but its name and options still apply
   to what is nested in it.
 
-Found by hand, while removing the differences that had been left on
-purpose after 1.0.2:
+Found by hand, while removing the differences that 1.0.2 had left on
+purpose, and fixed with them in 1.0.3:
 
 - In MyST, quotes around an option's value were part of it when the option
   was written as `:module: "pkg"` (in a `---` block they were not), and so

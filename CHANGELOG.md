@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.3 (2026-12-13)
 
 The command line now reads pages as Sphinx does in the cases 1.0.2 still
 listed as known differences, and in two it had not listed. Each was checked
