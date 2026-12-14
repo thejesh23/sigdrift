@@ -92,7 +92,7 @@ extensions = [..., "sigdrift.sphinxext"]
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v1.0.3
+    rev: v1.0.4
     hooks:
       - id: sigdrift
         args: [docs/]
@@ -102,7 +102,7 @@ repos:
 the pull request:
 
 ```yaml
-      - uses: thejesh23/sigdrift@v1.0.3
+      - uses: thejesh23/sigdrift@v1.0.4
         with:
           paths: docs/
           baseline: sigdrift-baseline.json  # optional: fail only on new drift
@@ -140,7 +140,7 @@ In CI, the GitHub Action runs it with `command: translations` and `source:`
 | psutil 7.2.2 | 26 | 2 | already fixed on psutil's `master` |
 
 CPython: its 3.15.2 docs checked with Python 3.15.2, with
-`--alias asyncio.loop=asyncio.SelectorEventLoop`, with sigdrift 1.0.3. For the
+`--alias asyncio.loop=asyncio.SelectorEventLoop`, with sigdrift 1.0.4. For the
 other projects, "reported" counts the findings filed upstream when they were
 found; later sigdrift versions find a few more (SD004, and names that only
 bind through `**kwargs`), listed in
