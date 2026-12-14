@@ -1,7 +1,7 @@
 {
- "date": "2026-12-13",
- "cpython": "d8aadfefd653abfb92c286307080b7502546489e",
- "sigdrift": "e8108baba4a64b9d349a30a799de764f53d71fbf",
+ "date": "2026-12-14",
+ "cpython": "0446d208f301395a8dae1a2734029d874024eda9",
+ "sigdrift": "a18f2effa95a1ad3ce646d9cf573b174ebdb756b",
  "findings": [
   {
    "path": "Doc/builtins/exceptions.rst",
@@ -887,7 +887,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 206,
+   "line": 211,
    "code": "SD002",
    "name": "curses.curs_set",
    "param": "visibility",
@@ -896,7 +896,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 219,
+   "line": 224,
    "code": "SD002",
    "name": "curses.setsyx",
    "param": "y",
@@ -905,7 +905,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 219,
+   "line": 224,
    "code": "SD002",
    "name": "curses.setsyx",
    "param": "x",
@@ -914,7 +914,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 273,
+   "line": 278,
    "code": "SD002",
    "name": "curses.halfdelay",
    "param": "tenths",
@@ -923,7 +923,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 283,
+   "line": 288,
    "code": "SD002",
    "name": "curses.meta",
    "param": "flag",
@@ -932,7 +932,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 288,
+   "line": 293,
    "code": "SD002",
    "name": "curses.nl",
    "param": "flag",
@@ -941,7 +941,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 305,
+   "line": 310,
    "code": "SD002",
    "name": "curses.intrflush",
    "param": "flag",
@@ -950,7 +950,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 324,
+   "line": 329,
    "code": "SD002",
    "name": "curses.typeahead",
    "param": "fd",
@@ -959,7 +959,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 371,
+   "line": 376,
    "code": "SD002",
    "name": "curses.ungetch",
    "param": "ch",
@@ -968,7 +968,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 388,
+   "line": 393,
    "code": "SD002",
    "name": "curses.unget_wch",
    "param": "ch",
@@ -977,7 +977,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 410,
+   "line": 415,
    "code": "SD002",
    "name": "curses.has_key",
    "param": "ch",
@@ -986,7 +986,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 415,
+   "line": 420,
    "code": "SD002",
    "name": "curses.keyname",
    "param": "k",
@@ -995,7 +995,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 426,
+   "line": 431,
    "code": "SD002",
    "name": "curses.define_key",
    "param": "definition",
@@ -1004,7 +1004,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 426,
+   "line": 431,
    "code": "SD002",
    "name": "curses.define_key",
    "param": "keycode",
@@ -1013,7 +1013,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 438,
+   "line": 443,
    "code": "SD002",
    "name": "curses.key_defined",
    "param": "definition",
@@ -1022,7 +1022,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 446,
+   "line": 451,
    "code": "SD002",
    "name": "curses.keyok",
    "param": "keycode",
@@ -1031,7 +1031,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 446,
+   "line": 451,
    "code": "SD002",
    "name": "curses.keyok",
    "param": "enable",
@@ -1040,7 +1040,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 475,
+   "line": 480,
    "code": "SD002",
    "name": "curses.ungetmouse",
    "param": "id",
@@ -1049,7 +1049,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 475,
+   "line": 480,
    "code": "SD002",
    "name": "curses.ungetmouse",
    "param": "x",
@@ -1058,7 +1058,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 475,
+   "line": 480,
    "code": "SD002",
    "name": "curses.ungetmouse",
    "param": "y",
@@ -1067,7 +1067,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 475,
+   "line": 480,
    "code": "SD002",
    "name": "curses.ungetmouse",
    "param": "z",
@@ -1076,7 +1076,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 475,
+   "line": 480,
    "code": "SD002",
    "name": "curses.ungetmouse",
    "param": "bstate",
@@ -1085,7 +1085,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 480,
+   "line": 485,
    "code": "SD002",
    "name": "curses.mousemask",
    "param": "mousemask",
@@ -1094,7 +1094,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 488,
+   "line": 493,
    "code": "SD002",
    "name": "curses.mouseinterval",
    "param": "interval",
@@ -1103,7 +1103,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 538,
+   "line": 543,
    "code": "SD002",
    "name": "curses.init_color",
    "param": "color_number",
@@ -1112,7 +1112,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 538,
+   "line": 543,
    "code": "SD002",
    "name": "curses.init_color",
    "param": "r",
@@ -1121,7 +1121,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 538,
+   "line": 543,
    "code": "SD002",
    "name": "curses.init_color",
    "param": "g",
@@ -1130,7 +1130,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 538,
+   "line": 543,
    "code": "SD002",
    "name": "curses.init_color",
    "param": "b",
@@ -1139,7 +1139,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 548,
+   "line": 553,
    "code": "SD002",
    "name": "curses.color_content",
    "param": "color_number",
@@ -1148,7 +1148,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 556,
+   "line": 561,
    "code": "SD002",
    "name": "curses.init_pair",
    "param": "pair_number",
@@ -1157,7 +1157,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 556,
+   "line": 561,
    "code": "SD002",
    "name": "curses.init_pair",
    "param": "fg",
@@ -1166,7 +1166,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 556,
+   "line": 561,
    "code": "SD002",
    "name": "curses.init_pair",
    "param": "bg",
@@ -1175,7 +1175,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 570,
+   "line": 575,
    "code": "SD002",
    "name": "curses.pair_content",
    "param": "pair_number",
@@ -1184,7 +1184,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 575,
+   "line": 580,
    "code": "SD002",
    "name": "curses.color_pair",
    "param": "pair_number",
@@ -1193,7 +1193,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 586,
+   "line": 591,
    "code": "SD002",
    "name": "curses.pair_number",
    "param": "attr",
@@ -1202,7 +1202,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 611,
+   "line": 616,
    "code": "SD002",
    "name": "curses.alloc_pair",
    "param": "fg",
@@ -1211,7 +1211,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 611,
+   "line": 616,
    "code": "SD002",
    "name": "curses.alloc_pair",
    "param": "bg",
@@ -1220,7 +1220,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 624,
+   "line": 629,
    "code": "SD002",
    "name": "curses.free_pair",
    "param": "pair_number",
@@ -1229,7 +1229,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 635,
+   "line": 640,
    "code": "SD002",
    "name": "curses.find_pair",
    "param": "fg",
@@ -1238,7 +1238,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 635,
+   "line": 640,
    "code": "SD002",
    "name": "curses.find_pair",
    "param": "bg",
@@ -1247,7 +1247,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 671,
+   "line": 676,
    "code": "SD002",
    "name": "curses.newpad",
    "param": "nlines",
@@ -1256,7 +1256,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 671,
+   "line": 676,
    "code": "SD002",
    "name": "curses.newpad",
    "param": "ncols",
@@ -1265,7 +1265,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 701,
+   "line": 706,
    "code": "SD002",
    "name": "curses.slk_init",
    "param": "fmt",
@@ -1274,7 +1274,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 714,
+   "line": 719,
    "code": "SD002",
    "name": "curses.slk_set",
    "param": "labnum",
@@ -1283,7 +1283,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 714,
+   "line": 719,
    "code": "SD002",
    "name": "curses.slk_set",
    "param": "label",
@@ -1292,7 +1292,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 714,
+   "line": 719,
    "code": "SD002",
    "name": "curses.slk_set",
    "param": "justify",
@@ -1301,7 +1301,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 723,
+   "line": 728,
    "code": "SD002",
    "name": "curses.slk_label",
    "param": "labnum",
@@ -1310,7 +1310,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 770,
+   "line": 775,
    "code": "SD002",
    "name": "curses.slk_attron",
    "param": "attr",
@@ -1319,7 +1319,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 771,
+   "line": 776,
    "code": "SD002",
    "name": "curses.slk_attroff",
    "param": "attr",
@@ -1328,7 +1328,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 772,
+   "line": 777,
    "code": "SD002",
    "name": "curses.slk_attrset",
    "param": "attr",
@@ -1337,7 +1337,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 788,
+   "line": 793,
    "code": "SD002",
    "name": "curses.slk_attr_on",
    "param": "attr",
@@ -1346,7 +1346,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 789,
+   "line": 794,
    "code": "SD002",
    "name": "curses.slk_attr_off",
    "param": "attr",
@@ -1355,7 +1355,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 799,
+   "line": 804,
    "code": "SD002",
    "name": "curses.slk_attr_set",
    "param": "attr",
@@ -1364,7 +1364,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 799,
+   "line": 804,
    "code": "SD002",
    "name": "curses.slk_attr_set",
    "param": "pair",
@@ -1373,7 +1373,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 808,
+   "line": 813,
    "code": "SD002",
    "name": "curses.slk_color",
    "param": "pair",
@@ -1382,7 +1382,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 818,
+   "line": 823,
    "code": "SD002",
    "name": "curses.getwin",
    "param": "file",
@@ -1391,7 +1391,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 825,
+   "line": 830,
    "code": "SD002",
    "name": "curses.scr_dump",
    "param": "filename",
@@ -1400,7 +1400,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 834,
+   "line": 839,
    "code": "SD002",
    "name": "curses.scr_restore",
    "param": "filename",
@@ -1409,7 +1409,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 842,
+   "line": 847,
    "code": "SD002",
    "name": "curses.scr_init",
    "param": "filename",
@@ -1418,7 +1418,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 851,
+   "line": 856,
    "code": "SD002",
    "name": "curses.scr_set",
    "param": "filename",
@@ -1427,7 +1427,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 953,
+   "line": 958,
    "code": "SD002",
    "name": "curses.resizeterm",
    "param": "nlines",
@@ -1436,7 +1436,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 953,
+   "line": 958,
    "code": "SD002",
    "name": "curses.resizeterm",
    "param": "ncols",
@@ -1445,7 +1445,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 959,
+   "line": 964,
    "code": "SD002",
    "name": "curses.resize_term",
    "param": "nlines",
@@ -1454,7 +1454,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 959,
+   "line": 964,
    "code": "SD002",
    "name": "curses.resize_term",
    "param": "ncols",
@@ -1463,7 +1463,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 968,
+   "line": 973,
    "code": "SD002",
    "name": "curses.is_term_resized",
    "param": "nlines",
@@ -1472,7 +1472,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 968,
+   "line": 973,
    "code": "SD002",
    "name": "curses.is_term_resized",
    "param": "ncols",
@@ -1481,7 +1481,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1003,
+   "line": 1008,
    "code": "SD002",
    "name": "curses.tigetflag",
    "param": "capname",
@@ -1490,7 +1490,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1012,
+   "line": 1017,
    "code": "SD002",
    "name": "curses.tigetnum",
    "param": "capname",
@@ -1499,7 +1499,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1021,
+   "line": 1026,
    "code": "SD002",
    "name": "curses.tigetstr",
    "param": "capname",
@@ -1508,7 +1508,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1030,
+   "line": 1035,
    "code": "SD002",
    "name": "curses.tparm",
    "param": "str",
@@ -1517,7 +1517,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1044,
+   "line": 1049,
    "code": "SD002",
    "name": "curses.putp",
    "param": "str",
@@ -1526,7 +1526,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1056,
+   "line": 1061,
    "code": "SD002",
    "name": "curses.unctrl",
    "param": "ch",
@@ -1535,7 +1535,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1068,
+   "line": 1073,
    "code": "SD002",
    "name": "curses.wunctrl",
    "param": "ch",
@@ -1544,7 +1544,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1101,
+   "line": 1106,
    "code": "SD002",
    "name": "curses.use_env",
    "param": "flag",
@@ -1553,7 +1553,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1118,
+   "line": 1123,
    "code": "SD002",
    "name": "curses.set_escdelay",
    "param": "ms",
@@ -1562,7 +1562,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1135,
+   "line": 1140,
    "code": "SD002",
    "name": "curses.set_tabsize",
    "param": "size",
@@ -1571,7 +1571,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1145,
+   "line": 1150,
    "code": "SD002",
    "name": "curses.napms",
    "param": "ms",
@@ -1580,7 +1580,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1149,
+   "line": 1154,
    "code": "SD002",
    "name": "curses.delay_output",
    "param": "ms",
@@ -1589,7 +1589,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1290,
+   "line": 1295,
    "code": "SD002",
    "name": "curses.window.insdelln",
    "param": "nlines",
@@ -1598,7 +1598,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1474,
+   "line": 1479,
    "code": "SD002",
    "name": "curses.window.attroff",
    "param": "attr",
@@ -1607,7 +1607,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1479,
+   "line": 1484,
    "code": "SD002",
    "name": "curses.window.attron",
    "param": "attr",
@@ -1616,7 +1616,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1484,
+   "line": 1489,
    "code": "SD002",
    "name": "curses.window.attrset",
    "param": "attr",
@@ -1625,7 +1625,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1502,
+   "line": 1507,
    "code": "SD002",
    "name": "curses.window.attr_set",
    "param": "attr",
@@ -1634,7 +1634,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1502,
+   "line": 1507,
    "code": "SD002",
    "name": "curses.window.attr_set",
    "param": "pair",
@@ -1643,7 +1643,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1508,
+   "line": 1513,
    "code": "SD002",
    "name": "curses.window.attr_on",
    "param": "attr",
@@ -1652,7 +1652,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1514,
+   "line": 1519,
    "code": "SD002",
    "name": "curses.window.attr_off",
    "param": "attr",
@@ -1661,7 +1661,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1520,
+   "line": 1525,
    "code": "SD002",
    "name": "curses.window.color_set",
    "param": "pair",
@@ -1670,7 +1670,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1707,
+   "line": 1712,
    "code": "SD002",
    "name": "curses.window.move",
    "param": "new_y",
@@ -1679,7 +1679,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1707,
+   "line": 1712,
    "code": "SD002",
    "name": "curses.window.move",
    "param": "new_x",
@@ -1688,7 +1688,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1776,
+   "line": 1781,
    "code": "SD002",
    "name": "curses.window.mvwin",
    "param": "new_y",
@@ -1697,7 +1697,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1776,
+   "line": 1781,
    "code": "SD002",
    "name": "curses.window.mvwin",
    "param": "new_x",
@@ -1706,7 +1706,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1783,
+   "line": 1788,
    "code": "SD002",
    "name": "curses.window.mvderwin",
    "param": "y",
@@ -1715,7 +1715,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1783,
+   "line": 1788,
    "code": "SD002",
    "name": "curses.window.mvderwin",
    "param": "x",
@@ -1724,7 +1724,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1789,
+   "line": 1794,
    "code": "SD002",
    "name": "curses.window.resize",
    "param": "nlines",
@@ -1733,7 +1733,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1789,
+   "line": 1794,
    "code": "SD002",
    "name": "curses.window.resize",
    "param": "ncols",
@@ -1742,7 +1742,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1827,
+   "line": 1832,
    "code": "SD002",
    "name": "curses.window.redrawln",
    "param": "beg",
@@ -1751,7 +1751,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1827,
+   "line": 1832,
    "code": "SD002",
    "name": "curses.window.redrawln",
    "param": "num",
@@ -1760,7 +1760,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1841,
+   "line": 1846,
    "code": "SD002",
    "name": "curses.window.clearok",
    "param": "flag",
@@ -1769,7 +1769,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1846,
+   "line": 1851,
    "code": "SD002",
    "name": "curses.window.idlok",
    "param": "flag",
@@ -1778,7 +1778,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1851,
+   "line": 1856,
    "code": "SD002",
    "name": "curses.window.idcok",
    "param": "flag",
@@ -1787,7 +1787,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1858,
+   "line": 1863,
    "code": "SD002",
    "name": "curses.window.immedok",
    "param": "flag",
@@ -1796,7 +1796,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1865,
+   "line": 1870,
    "code": "SD002",
    "name": "curses.window.leaveok",
    "param": "flag",
@@ -1805,7 +1805,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1872,
+   "line": 1877,
    "code": "SD002",
    "name": "curses.window.scrollok",
    "param": "flag",
@@ -1814,7 +1814,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1888,
+   "line": 1893,
    "code": "SD002",
    "name": "curses.window.setscrreg",
    "param": "top",
@@ -1823,7 +1823,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1888,
+   "line": 1893,
    "code": "SD002",
    "name": "curses.window.setscrreg",
    "param": "bottom",
@@ -1832,7 +1832,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1900,
+   "line": 1905,
    "code": "SD002",
    "name": "curses.window.syncok",
    "param": "flag",
@@ -1841,7 +1841,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1909,
+   "line": 1914,
    "code": "SD002",
    "name": "curses.window.keypad",
    "param": "flag",
@@ -1850,7 +1850,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1917,
+   "line": 1922,
    "code": "SD002",
    "name": "curses.window.nodelay",
    "param": "flag",
@@ -1859,7 +1859,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1921,
+   "line": 1926,
    "code": "SD002",
    "name": "curses.window.notimeout",
    "param": "flag",
@@ -1868,7 +1868,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 1928,
+   "line": 1933,
    "code": "SD002",
    "name": "curses.window.timeout",
    "param": "delay",
@@ -1877,7 +1877,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 2001,
+   "line": 2006,
    "code": "SD002",
    "name": "curses.window.enclose",
    "param": "y",
@@ -1886,7 +1886,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 2001,
+   "line": 2006,
    "code": "SD002",
    "name": "curses.window.enclose",
    "param": "x",
@@ -1895,7 +1895,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 2011,
+   "line": 2016,
    "code": "SD002",
    "name": "curses.window.mouse_trafo",
    "param": "y",
@@ -1904,7 +1904,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 2011,
+   "line": 2016,
    "code": "SD002",
    "name": "curses.window.mouse_trafo",
    "param": "x",
@@ -1913,7 +1913,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 2011,
+   "line": 2016,
    "code": "SD002",
    "name": "curses.window.mouse_trafo",
    "param": "to_screen",
@@ -1922,7 +1922,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 2036,
+   "line": 2041,
    "code": "SD002",
    "name": "curses.window.putwin",
    "param": "file",
@@ -1931,7 +1931,7 @@
   },
   {
    "path": "Doc/library/curses.rst",
-   "line": 2092,
+   "line": 2097,
    "code": "SD002",
    "name": "curses.window.is_linetouched",
    "param": "line",
