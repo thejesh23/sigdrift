@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.4 (2026-12-13)
 
 - **Directives in table cells are read**, in grid tables (`+---+---+`) and
   in simple tables (`=====  =====`). docutils parses every cell as a small
