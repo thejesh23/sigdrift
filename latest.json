@@ -1,6 +1,6 @@
 {
- "date": "2026-12-14",
- "cpython": "0446d208f301395a8dae1a2734029d874024eda9",
+ "date": "2026-12-16",
+ "cpython": "1c2a5e44395bf169f8af8d6230e6b282ed1a3a1a",
  "sigdrift": "a18f2effa95a1ad3ce646d9cf573b174ebdb756b",
  "findings": [
   {
@@ -212,6 +212,15 @@
   },
   {
    "path": "Doc/library/asyncio-future.rst",
+   "line": 161,
+   "code": "SD002",
+   "name": "asyncio.Future.add_done_callback",
+   "param": "callback",
+   "message": "'callback' is positional-only (real name 'fn'), but the docs do not mark it with '/'",
+   "suggestion": null
+  },
+  {
+   "path": "Doc/library/asyncio-future.rst",
    "line": 186,
    "code": "SD002",
    "name": "asyncio.Future.remove_done_callback",
@@ -227,6 +236,15 @@
    "param": "coro",
    "message": "'coro' is not accepted as a keyword; the real name is 'main'",
    "suggestion": "main"
+  },
+  {
+   "path": "Doc/library/asyncio-task.rst",
+   "line": 1365,
+   "code": "SD002",
+   "name": "asyncio.Task.add_done_callback",
+   "param": "callback",
+   "message": "'callback' is positional-only (real name 'fn'), but the docs do not mark it with '/'",
+   "suggestion": null
   },
   {
    "path": "Doc/library/asyncio-task.rst",
@@ -7016,7 +7034,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 975,
+   "line": 973,
    "code": "SD002",
    "name": "sys.getrefcount",
    "param": "object",
@@ -7025,7 +7043,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1376,
+   "line": 1374,
    "code": "SD002",
    "name": "sys.intern",
    "param": "string",
@@ -7034,7 +7052,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1480,
+   "line": 1478,
    "code": "SD002",
    "name": "sys._is_immortal",
    "param": "op",
@@ -7043,7 +7061,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1498,
+   "line": 1496,
    "code": "SD002",
    "name": "sys._is_interned",
    "param": "string",
@@ -7052,7 +7070,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1809,
+   "line": 1807,
    "code": "SD002",
    "name": "sys.setdlopenflags",
    "param": "n",
@@ -7061,7 +7079,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1893,
+   "line": 1891,
    "code": "SD002",
    "name": "sys.setprofile",
    "param": "profilefunc",
@@ -7070,7 +7088,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1944,
+   "line": 1942,
    "code": "SD002",
    "name": "sys.setrecursionlimit",
    "param": "limit",
@@ -7079,7 +7097,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1963,
+   "line": 1961,
    "code": "SD002",
    "name": "sys.setswitchinterval",
    "param": "interval",
@@ -7088,7 +7106,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1976,
+   "line": 1974,
    "code": "SD002",
    "name": "sys.settrace",
    "param": "tracefunc",
@@ -8680,9 +8698,9 @@
    "suggestion": null
   }
  ],
- "checked": 3942,
+ "checked": 3944,
  "unresolved": 279,
- "no_signature": 240,
- "new": 0,
+ "no_signature": 238,
+ "new": 2,
  "gone": 0
 }
