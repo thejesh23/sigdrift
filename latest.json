@@ -1,6 +1,6 @@
 {
  "date": "2026-12-16",
- "cpython": "1c2a5e44395bf169f8af8d6230e6b282ed1a3a1a",
+ "cpython": "4f7c65d5c803d8387c86a0171f92d9c544fda0f9",
  "sigdrift": "a18f2effa95a1ad3ce646d9cf573b174ebdb756b",
  "findings": [
   {
@@ -77,7 +77,7 @@
   },
   {
    "path": "Doc/builtins/stdtypes.rst",
-   "line": 1442,
+   "line": 1563,
    "code": "SD002",
    "name": "list.index",
    "param": "value",
@@ -86,7 +86,7 @@
   },
   {
    "path": "Doc/builtins/stdtypes.rst",
-   "line": 1443,
+   "line": 1564,
    "code": "SD002",
    "name": "range.index",
    "param": "value",
@@ -95,7 +95,7 @@
   },
   {
    "path": "Doc/builtins/stdtypes.rst",
-   "line": 1444,
+   "line": 1565,
    "code": "SD002",
    "name": "tuple.index",
    "param": "value",
@@ -104,7 +104,7 @@
   },
   {
    "path": "Doc/builtins/stdtypes.rst",
-   "line": 5106,
+   "line": 5227,
    "code": "SD002",
    "name": "memoryview.__eq__",
    "param": "exporter",
@@ -7385,7 +7385,7 @@
   },
   {
    "path": "Doc/library/typing.rst",
-   "line": 3615,
+   "line": 3621,
    "code": "SD002",
    "name": "typing.get_protocol_members",
    "param": "tp",
@@ -7394,7 +7394,7 @@
   },
   {
    "path": "Doc/library/typing.rst",
-   "line": 3632,
+   "line": 3638,
    "code": "SD002",
    "name": "typing.is_protocol",
    "param": "tp",
@@ -8701,6 +8701,6 @@
  "checked": 3944,
  "unresolved": 279,
  "no_signature": 238,
- "new": 2,
+ "new": 0,
  "gone": 0
 }
