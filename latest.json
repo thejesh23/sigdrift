@@ -1,6 +1,6 @@
 {
- "date": "2026-12-16",
- "cpython": "4f7c65d5c803d8387c86a0171f92d9c544fda0f9",
+ "date": "2026-12-17",
+ "cpython": "b06494d379bf7b146426f44f721505bcf0abdf99",
  "sigdrift": "a18f2effa95a1ad3ce646d9cf573b174ebdb756b",
  "findings": [
   {
@@ -2705,7 +2705,7 @@
   },
   {
    "path": "Doc/library/itertools.rst",
-   "line": 205,
+   "line": 213,
    "code": "SD002",
    "name": "itertools.chain.from_iterable",
    "param": "iterable",
@@ -2714,7 +2714,7 @@
   },
   {
    "path": "Doc/library/itertools.rst",
-   "line": 341,
+   "line": 349,
    "code": "SD002",
    "name": "itertools.cycle",
    "param": "iterable",
@@ -2723,7 +2723,7 @@
   },
   {
    "path": "Doc/library/itertools.rst",
-   "line": 363,
+   "line": 371,
    "code": "SD002",
    "name": "itertools.dropwhile",
    "param": "predicate",
@@ -2732,7 +2732,7 @@
   },
   {
    "path": "Doc/library/itertools.rst",
-   "line": 363,
+   "line": 371,
    "code": "SD002",
    "name": "itertools.dropwhile",
    "param": "iterable",
@@ -2741,7 +2741,7 @@
   },
   {
    "path": "Doc/library/itertools.rst",
-   "line": 385,
+   "line": 393,
    "code": "SD002",
    "name": "itertools.filterfalse",
    "param": "predicate",
@@ -2750,7 +2750,7 @@
   },
   {
    "path": "Doc/library/itertools.rst",
-   "line": 385,
+   "line": 393,
    "code": "SD002",
    "name": "itertools.filterfalse",
    "param": "iterable",
@@ -2759,7 +2759,7 @@
   },
   {
    "path": "Doc/library/itertools.rst",
-   "line": 508,
+   "line": 516,
    "code": "SD002",
    "name": "itertools.pairwise",
    "param": "iterable",
@@ -2768,7 +2768,7 @@
   },
   {
    "path": "Doc/library/itertools.rst",
-   "line": 649,
+   "line": 657,
    "code": "SD002",
    "name": "itertools.starmap",
    "param": "function",
@@ -2777,7 +2777,7 @@
   },
   {
    "path": "Doc/library/itertools.rst",
-   "line": 649,
+   "line": 657,
    "code": "SD002",
    "name": "itertools.starmap",
    "param": "iterable",
@@ -2786,7 +2786,7 @@
   },
   {
    "path": "Doc/library/itertools.rst",
-   "line": 665,
+   "line": 673,
    "code": "SD002",
    "name": "itertools.takewhile",
    "param": "predicate",
@@ -2795,7 +2795,7 @@
   },
   {
    "path": "Doc/library/itertools.rst",
-   "line": 665,
+   "line": 673,
    "code": "SD002",
    "name": "itertools.takewhile",
    "param": "iterable",
@@ -2804,7 +2804,7 @@
   },
   {
    "path": "Doc/library/itertools.rst",
-   "line": 686,
+   "line": 694,
    "code": "SD002",
    "name": "itertools.tee",
    "param": "iterable",
@@ -2813,7 +2813,7 @@
   },
   {
    "path": "Doc/library/itertools.rst",
-   "line": 686,
+   "line": 694,
    "code": "SD002",
    "name": "itertools.tee",
    "param": "n",
@@ -6962,7 +6962,7 @@
   },
   {
    "path": "Doc/library/subprocess.rst",
-   "line": 881,
+   "line": 884,
    "code": "SD001",
    "name": "subprocess.Popen.send_signal",
    "param": "signal",
