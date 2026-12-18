@@ -1,6 +1,6 @@
 {
- "date": "2026-12-17",
- "cpython": "b06494d379bf7b146426f44f721505bcf0abdf99",
+ "date": "2026-12-18",
+ "cpython": "9cc49740b92fb75687679180b36017eb5bae1247",
  "sigdrift": "a18f2effa95a1ad3ce646d9cf573b174ebdb756b",
  "findings": [
   {
@@ -6962,7 +6962,7 @@
   },
   {
    "path": "Doc/library/subprocess.rst",
-   "line": 884,
+   "line": 896,
    "code": "SD001",
    "name": "subprocess.Popen.send_signal",
    "param": "signal",
