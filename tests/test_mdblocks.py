@@ -113,6 +113,17 @@ def test_blocks_as_markdown_it_finds_them():
         ': ```a\n  ```\n\nTerm\n\n\n: ```b\n  ```\n': [
             Fence(line=1, end=8, char='`', info='', content=['', 'Term', '', '', ': ```b'], footnote=0, level=0),
         ],
+        # In a definition, a line with a marker that is indented as far as
+        # the definition's text goes on with the paragraph of a quote there,
+        # and so does the line after it (the marker ended the quote up to
+        # mdit-py-plugins 0.7, and the footnote was one).
+        'Term\n: > quote\n  : x\n[^a]: ```a\n': [
+        ],
+        # A marker to the left of the text starts the next definition.
+        'Term\n: > quote\n : x\n[^a]: ```a\n': [
+            Footnote(number=1, parent=0, label='a'),
+            Fence(line=3, end=4, char='`', info='a', content=[], footnote=1, level=1),
+        ],
         # Fields at the top of the page, and their bodies.
         ':one: text\n:two:\n  ```a\n  ```\n\n> :in a quote: x\n\n- :in a list: x\n': [
             Field(line=0, name='one'),

@@ -1125,8 +1125,12 @@ def _deflist(st: _State, start_line: int, end_line: int, silent: bool) -> bool:
     if st.is_code_block(start_line):
         return False
     if silent:
-        # Only a new definition can interrupt a paragraph, in a definition.
-        return st.dd_indent >= 0 and _definition_marker(st, start_line) >= 0
+        # Only a new definition can interrupt a paragraph, in a definition,
+        # and only with its marker to the left of the definition's text: one
+        # indented as far as the text goes on with the paragraph.
+        if st.dd_indent < 0:
+            return False
+        return _definition_marker(st, start_line) >= 0 and st.s_count[start_line] < st.blk_indent
     next_line = start_line + 1
     if next_line >= end_line:
         return False
