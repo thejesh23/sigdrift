@@ -13,7 +13,7 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 | [Generated pages](#generated-pages) | The command line reading a construct differently from Sphinx, in places real docs rarely go | Every night, 5,000 pages from a new seed, built with the newest Sphinx: the parsers and Sphinx agree on every signature, about 17,000 a night. It found fourteen parser differences on its own, and now shows the others that were found by hand first; all are fixed |
 | [Markdown blocks](#markdown-blocks) | The MyST parser finding a fence where MyST has none, or missing one | Every night, 200,000 random pages given to sigdrift's block reader and to markdown-it, the parser MyST uses: the same fences on every page |
 | [Fuzzing](#fuzzing) | A page, however broken, that makes sigdrift crash or take seconds | Every night on Python 3.11 and 3.15. Run on 1.0.0, it finds that release's three bugs of this kind within a minute |
-| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 332 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
+| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 333 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
 | [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,418 of 11,796 names (96.8%) on 42 projects plus CPython; every gap explained |
 | [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 8,445 of 8,445 agree |
 | [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
@@ -302,7 +302,7 @@ reads the signature, as described under
 
 MyST parses a page with markdown-it-py. `sigdrift/mdblocks.py` is that
 parser's block level again: the same rules, in the same order, each a port
-of the function of the same name (markdown-it-py 4.3, mdit-py-plugins 0.7,
+of the function of the same name (markdown-it-py 4.4, mdit-py-plugins 0.8,
 and MyST's own rules), with what they do to a line's indent and markers
 kept step for step. It builds no tokens and keeps what sigdrift reads: the
 fences, the fields and the headings at the top of a page, and the footnote
@@ -321,18 +321,48 @@ counts columns as characters in the body of a field that has a tab before
 it. Pieces added later found one more kind: a link definition whose
 destination is refused only once its entities are read (`&#106;avascript:`).
 The comparison also found what markdown-it itself gets wrong, a few tens
-of pages in a million, which it leaves out and counts: pages it fails on (an
-`IndexError` on a comment line or front matter that ends a page with no
-newline), and pages whose first line is a field with a tab after its name,
-where it takes characters from the end of the page for the start of the
-line. sigdrift reads the first as if the page ended in a newline, and the
-second as they are written.
+of pages in a million, which it leaves out and counts: pages it failed on up
+to 4.3 (an `IndexError` on a comment line or front matter that ends a page
+with no newline), and pages whose first line is a field with a tab after
+its name, where it takes characters from the end of the page for the start
+of the line. sigdrift reads the first as if the page ended in a newline,
+which is how markdown-it-py 4.4 reads them, and the second as they are
+written.
 
 Two things are not copies of the original. A link definition
 (`[label]: destination "title"`) is read with the original's steps, and its
 destination is checked against the link kinds markdown-it refuses with its
 escapes and entities put back, but without the original's URL normaliser.
 And what a table row holds is counted, not kept.
+
+**Every night** ([workflow](../.github/workflows/nightly-checks.yml)) the
+comparison runs on 200,000 new pages, with the newest markdown-it-py,
+mdit-py-plugins and myst-parser, and a difference opens an issue. The
+first one it opened was not a bug in the port. On 16 December 2026
+markdown-it-py 4.4.0 and mdit-py-plugins 0.8.0 came out, and myst-parser
+5.2.1 the day after. That night and the next two, 19, 14 and 15 of the
+200,000 pages read differently
+([issue 72](https://github.com/thejesh23/sigdrift/issues/72)). With the
+versions before, the same pages all read the same.
+
+Of those 48 pages, 47 were one change (a fence left open at the end of a
+block quote) and one was another (a marker in a definition list). Reading
+what the three releases had changed, file by file, showed three more that
+no random page had met: the white space an HTML tag may hold, the label
+and the title of a link definition, and a backslash in a field's name. It
+also showed one outside the block rules: MyST 5.2.1 no longer drops what
+follows an attribution in an `{epigraph}`, and takes only the lines of the
+attribution itself for text. The command line had read a directive there.
+
+Each of the six was checked by hand against the old versions, the new ones
+and Sphinx, and 1.0.5 follows the new ones
+([what older versions read differently](reference.md#what-the-command-line-reads-differently-from-sphinx)).
+Two million pages from ten seeds, those of the three nights among them,
+then read the same. Against markdown-it-py 4.3 the new port differs on the
+same 19, 14 and 15 pages. The part that follows MyST's attributions was
+compared with MyST's own code on four million random contents, and the
+generated pages of the three nights matched Sphinx 9.2.0 with the new
+versions on all 50,498 signatures.
 
 ## Fuzzing
 
@@ -717,6 +747,23 @@ purpose, and fixed with them in 1.0.3:
 - The Sphinx extension looked for the ignore comment above a MyST directive
   at the wrong line on a page with a form feed or a Unicode line separator:
   it counted lines as docutils does, and MyST counts line endings only.
+
+Found by the nightly comparison with markdown-it on the day markdown-it-py
+4.4 came out, and by reading what that release, mdit-py-plugins 0.8 and
+myst-parser 5.2.1 changed (in 1.0.5):
+
+- Five block rules that the new versions read another way, which the block
+  reader still read the old way: a fence left open at the end of a block
+  quote, white space in an HTML tag, the label and the title of a link
+  definition, a marker indented under a definition, and a backslash before
+  a colon in a field's name.
+- In a MyST `{epigraph}`, `{highlights}` or `{pull-quote}`, a directive in
+  the lines of an attribution (`-- Author`) was read. MyST takes those
+  lines for text.
+- In RST, a directive in lines indented under an attribution in a block
+  quote is read, and docutils takes those lines for text too. This one is
+  not fixed: it is on the list of
+  [known differences](reference.md#what-the-command-line-reads-differently-from-sphinx).
 
 Found by a review of 0.9.1 by three AI reviewers (two Fable, one Opus),
 each finding reproduced before it was fixed; the full list is in the
