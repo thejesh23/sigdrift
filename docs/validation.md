@@ -13,7 +13,7 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 | [Generated pages](#generated-pages) | The command line reading a construct differently from Sphinx, in places real docs rarely go | Every night, 5,000 pages from a new seed, built with the newest Sphinx: the parsers and Sphinx agree on every signature, about 17,000 a night. It found fourteen parser differences on its own, and now shows the others that were found by hand first; all are fixed |
 | [Markdown blocks](#markdown-blocks) | The MyST parser finding a fence where MyST has none, or missing one | Every night, 200,000 random pages given to sigdrift's block reader and to markdown-it, the parser MyST uses: the same fences on every page |
 | [Fuzzing](#fuzzing) | A page, however broken, that makes sigdrift crash or take seconds | Every night on Python 3.11 and 3.15. Run on 1.0.0, it finds that release's three bugs of this kind within a minute |
-| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 333 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3) |
+| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 337 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3). Every night they run again with the newest Sphinx and myst-parser |
 | [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,418 of 11,796 names (96.8%) on 42 projects plus CPython; every gap explained |
 | [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 8,445 of 8,445 agree |
 | [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
@@ -405,6 +405,12 @@ supported Sphinx. They cover the RST and MyST parsers, parameter parsing,
 the matching rules, ignores, baselines, configuration, the command-line output
 formats and the Sphinx extension. Each bug listed below has a test.
 
+They run again every night, with the newest Sphinx and myst-parser
+([workflow](../.github/workflows/nightly-checks.yml)). A release of one can
+change what the comparisons above do not look at: the line numbers the
+extension is given, for one, which decide where a finding points and which
+ignore comment it sees.
+
 ## Parsing and keyword decisions
 
 sigdrift is checked against two independent sources of truth on real projects,
@@ -764,6 +770,17 @@ myst-parser 5.2.1 changed (in 1.0.5):
   quote is read, and docutils takes those lines for text too. This one is
   not fixed: it is on the list of
   [known differences](reference.md#what-the-command-line-reads-differently-from-sphinx).
+
+Found while checking those fixes against Sphinx line by line, where the
+nightly comparison does not look (it compares what is read, not on which
+line):
+
+- On a MyST page, the Sphinx extension reported a directive inside another
+  one a line or more too low, and did not find the ignore comment above
+  it. MyST counts a line too many for each directive written with colons
+  that starts with another one, and the extension is given MyST's numbers.
+  It now looks the line up in the file. The same happened, on the command
+  line too, after a form feed inside a directive.
 
 Found by a review of 0.9.1 by three AI reviewers (two Fable, one Opus),
 each finding reproduced before it was fixed; the full list is in the

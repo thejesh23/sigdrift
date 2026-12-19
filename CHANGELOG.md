@@ -36,6 +36,31 @@
   lines indented under an attribution in a block quote, which docutils
   takes for the attribution's text.
 - The fuzzer writes block quote directives and attributions.
+- **Sphinx extension, MyST pages: a directive inside another one is
+  reported on its own line, and the ignore comment above it is found.**
+  MyST's line numbers are not the file's inside some directives. Where a
+  directive written with colons starts with another one (a `{py:class}`
+  whose first line is a `{py:method}`), MyST counts every line in it one
+  too far down, and one more for each such directive around it. MyST up to
+  5.1 does the same under text that follows a directive's name. The
+  extension is given those numbers: a finding pointed a line or more below
+  the directive, and a `sigdrift: ignore` comment above it was not found,
+  or was taken for the directive after it. The extension now looks up in
+  the file where the directive and its `:param` fields are written.
+  Directives written with backticks were not affected, and neither was the
+  command line. Checked with MyST 4.0, 5.0, 5.1 and 5.2.
+- **MyST: lines after a form feed in a directive are the file's.** MyST
+  cuts a directive's content into lines as Python does, at a form feed and
+  at Unicode line separators too, so everything after one is a line further
+  down for it. The command line counted the same way: it reported such a
+  directive a line too low and did not find the comment above it. Both the
+  command line and the extension now give the line of the file.
+- Documented: MyST up to 5.0 takes a colon fence at the top of a directive
+  for an option line; and where the extension's line numbers and ignore
+  comments still differ from the command line's (later signatures of one
+  directive, table cells).
+- The nightly checks also run the tests, with the newest Sphinx and
+  myst-parser.
 
 ## 1.0.4 (2026-12-13)
 

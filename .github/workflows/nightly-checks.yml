@@ -10,7 +10,9 @@ name: Nightly checks
 #   sigdrift's block reader and to markdown-it, and fails if they find
 #   different fences. Both run with the newest Sphinx, myst-parser and
 #   markdown-it-py, so a release of one that reads pages differently shows
-#   up here first.
+#   up here first. The tests run with them too: they hold what a release
+#   can change without changing what is read, such as the line numbers
+#   Sphinx gives the extension.
 # - fuzz: tools/fuzz.py feeds the parsers and the checker damaged pages, on
 #   the oldest and the newest supported Python, and fails on a crash or on an
 #   input that takes too long.
@@ -77,6 +79,17 @@ jobs:
             echo "python tools/compare_blocks.py --count 200000 --seed $SEED"
             python tools/compare_blocks.py --count 200000 --seed "$SEED"
           } 2>&1 | tee blocks.log
+      - name: Run the tests with the newest Sphinx and myst-parser
+        # Pull requests run them too, but a release of Sphinx or of
+        # myst-parser comes on its own day.
+        if: always()
+        timeout-minutes: 10
+        run: |
+          {
+            python -c 'import docutils, markdown_it, myst_parser, sphinx; print(f"Sphinx {sphinx.__version__}, myst-parser {myst_parser.__version__}, markdown-it-py {markdown_it.__version__}, docutils {docutils.__version__}")'
+            echo "python -m pytest -q"
+            python -m pytest -q
+          } 2>&1 | tee tests.log
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -84,6 +97,7 @@ jobs:
           path: |
             pages.log
             blocks.log
+            tests.log
 
   fuzz:
     runs-on: ubuntu-latest
@@ -165,7 +179,7 @@ jobs:
             if [ "$PAGES" != success ]; then
               echo "### Generated pages: $PAGES"
               echo
-              echo "The parsers and Sphinx read a page differently, or the block reader and markdown-it did, or a check did not finish. Each log starts with the versions and the command that repeats the run:"
+              echo "The parsers and Sphinx read a page differently, or the block reader and markdown-it did, or a test failed with the newest Sphinx and myst-parser, or a check did not finish. Each log starts with the versions and the command that repeats the run:"
               echo
               echo "~~~~text"
               excerpt logs/pages/pages.log
@@ -173,6 +187,10 @@ jobs:
               echo
               echo "~~~~text"
               excerpt logs/pages/blocks.log
+              echo "~~~~"
+              echo
+              echo "~~~~text"
+              excerpt logs/pages/tests.log
               echo "~~~~"
               echo
             fi

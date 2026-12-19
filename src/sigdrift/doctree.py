@@ -58,6 +58,10 @@ def _current(env) -> object:
 _IGNORE = re.compile(r"^\s*(?:\.\.|%|<!--)\s*sigdrift:\s*ignore\b(?P<params>.*)$")
 # docutils turns these into spaces before it splits a file into lines.
 _VERTICAL_SPACE = re.compile(r"[\v\f]")
+#: How many lines above the one Sphinx gives the extension looks for what is
+#: written, on a page MyST parsed (see _written_at).
+MAX_LINES_AHEAD = 10
+_BACKSLASH = re.compile(r"\\(.)")
 
 
 class _SourceLines:
@@ -104,6 +108,45 @@ def _ignored(source: str, line: int, markdown: bool = False) -> frozenset[str]:
     return frozenset()
 
 
+def _written_at(source: str, line: int, holds, after: int = 0) -> int:
+    """The line of a MyST page where something is written, given the line
+    Sphinx has for it. ``holds(text)`` says whether a line is that line.
+
+    MyST's line numbers are the file's at the top of a page, and not always
+    inside a directive:
+
+    - where a directive written with colons starts with another one, MyST
+      puts a blank line before its content and counts it, so every line in
+      that directive is one further down for it, and one more for each such
+      directive around it;
+    - it cuts the content of a directive into lines as Python does, at a
+      form feed too, and counts the lines after one a line further down;
+    - up to 5.1 it counts one line too many under text that follows a
+      directive's name.
+
+    A finding would point below the directive, and the comment above it
+    would be looked for on the wrong line. So the line is looked for where
+    the file has it: at the line Sphinx gives, then on the lines above it,
+    up to MAX_LINES_AHEAD of them and none at or above line ``after``. If no
+    line there holds it, Sphinx's line stands.
+    """
+    lines = _lines(source, True)
+    for candidate in range(min(line, len(lines)), max(line - MAX_LINES_AHEAD - 1, after, 0), -1):
+        if holds(lines[candidate - 1]):
+            return candidate
+    return line
+
+
+def _opens(signature: str):
+    """Whether a line is the first line of a directive with this signature:
+    the signature right after the directive's name (``{py:function} f(a)``,
+    or ``.. py:function:: f(a)`` in an ``{eval-rst}`` block), with nothing
+    but white space after it. Backslashes don't count: Sphinx can be set to
+    drop them from a signature."""
+    pattern = re.compile(r"(?:\}|::)[ \t]+" + re.escape(_BACKSLASH.sub(r"\1", signature)) + r"(?:\s|$)")
+    return lambda text: pattern.search(_BACKSLASH.sub(r"\1", text)) is not None
+
+
 def _is_autodoc(source: str) -> bool:
     """Signatures autodoc wrote from the code itself: nothing to compare.
 
@@ -131,9 +174,11 @@ def _is_static(signode: addnodes.desc_signature) -> bool:
     )
 
 
-def _fields(content: addnodes.desc_content) -> tuple[DocField, ...]:
+def _fields(content: addnodes.desc_content, source: str = "", top: int = 0) -> tuple[DocField, ...]:
     """The directive's own top-level ``:param`` fields. Nested directives have
-    been processed already, and their fields belong to them."""
+    been processed already, and their fields belong to them. ``source``: the
+    MyST page they are on, to give each the line it is written on, below the
+    directive's own line ``top``."""
     fields = []
     for child in content.children:
         if not isinstance(child, nodes.field_list):
@@ -141,9 +186,13 @@ def _fields(content: addnodes.desc_content) -> tuple[DocField, ...]:
         for field in child.children:
             if not isinstance(field, nodes.field) or not len(field):
                 continue
-            parsed = parse_field(f":{field[0].astext()}:")
+            written = f":{field[0].astext()}:"
+            parsed = parse_field(written)
             if parsed:
-                fields.append(DocField(field.line or child.line or 0, *parsed))
+                line = field.line or child.line or 0
+                if source and line:
+                    line = _written_at(source, line, lambda text: written in _BACKSLASH.sub(r"\1", text), top)
+                fields.append(DocField(line, *parsed))
     return tuple(fields)
 
 
@@ -159,7 +208,10 @@ def capture(app, domain: str, objtype: str, content: addnodes.desc_content) -> N
     if _is_autodoc(source):
         return
     suffixes = getattr(app.config, "source_suffix", None) or {}
-    ignored = _ignored(source, line, dict(suffixes).get(Path(source).suffix) == "markdown")
+    markdown = dict(suffixes).get(Path(source).suffix) == "markdown"
+    if markdown and line and signodes[0].rawsource.strip():
+        line = _written_at(source, line, _opens(signodes[0].rawsource.strip()))
+    ignored = _ignored(source, line, markdown)
     if objtype == "method" and _is_static(signodes[0]):
         objtype = "staticmethod"
     sigs = []
@@ -177,7 +229,7 @@ def capture(app, domain: str, objtype: str, content: addnodes.desc_content) -> N
         )
     if not sigs:
         return
-    fields = _fields(content)
+    fields = _fields(content, source if markdown else "", line)
     if fields:
         # As in the RST parser: the first signature carries the fields, and
         # they may describe any of the directive's signatures.

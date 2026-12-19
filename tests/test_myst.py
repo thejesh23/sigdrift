@@ -1,7 +1,9 @@
+import re
 from pathlib import Path
 from textwrap import dedent
 
 from sigdrift.myst import parse_myst
+from sigdrift.rst import IGNORE_ALL
 
 DOC = dedent(
     """\
@@ -1788,6 +1790,197 @@ def test_a_directives_content_is_cut_into_lines_as_python_cuts_them():
         "f_file_separator_in_note", "g_next_line_in_note", "h_paragraph_separator_in_note", "K",
         "K.i_method_after_form_feed", "K.j_method_later", "k_ignored_after_all_that !*",
     ]
+
+
+# Directives in directives. A name says whether the comment above it silences it.
+NESTED_LINES = """\
+# Lines
+
+::::{py:class} Widget
+:::{py:method} resize(width)
+:::
+
+% sigdrift: ignore
+:::{py:method} ignored_move(dx)
+:::
+::::
+
+:::::{note}
+::::{py:class} Gadget
+:::{py:method} first(a)
+:::
+
+% sigdrift: ignore
+:::{py:method} ignored_second(a)
+:::
+
+:::{py:method} first(a)
+:::
+::::
+
+% sigdrift: ignore
+::::{py:function} ignored_one_level_down(a)
+::::
+:::::
+
+::::::{note}
+:::::{note}
+::::{py:function} three_levels_down(a, b)
+:::{note}
+A note.
+:::
+
+:param a: first
+:param zz: none
+::::
+:::::
+::::::
+
+- An item
+
+  ::::{py:class} InAnItem
+  :::{py:method} first(a)
+  :::
+
+  % sigdrift: ignore
+  :::{py:method} ignored_in_an_item(a)
+  :::
+  ::::
+
+> ::::{note}
+> :::{py:function} last_in_a_quote(a)
+:::{py:function} right_after_the_quote(a)
+:::
+
+::::{note} Text after the name.
+:::{py:function} under_text_after_the_name(a)
+:::
+
+% sigdrift: ignore
+:::{py:function} ignored_under_text_after_the_name(a)
+:::
+::::
+
+:::::{note}
+::::{note}
+```{eval-rst}
+.. py:function:: in_rst(a)
+
+   :param a: first
+
+.. sigdrift: ignore
+.. py:function:: ignored_in_rst(a)
+```
+::::
+:::::
+
+````{py:class} WithBackticks
+```{py:method} first(a)
+```
+
+% sigdrift: ignore
+```{py:method} ignored_with_backticks(a)
+```
+````
+
+% sigdrift: ignore
+:::{py:function} ignored_at_the_top(a)
+:::
+"""
+
+# Form feeds and other characters that end a line for Python, inside directives.
+LINES_AFTER_LINE_ENDS = """\
+# Line ends inside directives
+
+::::{py:class} H1
+text\x0cmore
+
+% sigdrift: ignore
+:::{py:method} h1_ignored_after_form_feed(a)
+:::
+
+text\u2028more\x85and more
+
+:::{py:method} h1_after_three(a, b)
+Text.
+
+:param a: first
+:param zz: none
+:::
+::::
+
+::::{note}
+text\x0c:::{py:function} h_on_the_line_of_a_form_feed(a)
+:::
+
+% sigdrift: ignore
+text\x0c:::{py:function} h_ignored_on_the_line_of_a_form_feed(a)
+:::
+
+```{eval-rst}
+.. sigdrift: ignore
+.. py:function:: h_rst_ignored_after_form_feeds(a)
+
+.. py:function:: h_rst_after_form_feeds(a)
+
+   :param a: first
+```
+
+:::{note}
+deeper\x1cstill
+
+% sigdrift: ignore
+```{py:function} h_ignored_two_levels_down(a)
+```
+:::
+::::
+
+% sigdrift: ignore
+:::{py:function} h_ignored_at_the_top(a)
+:::
+"""
+
+
+def written_where_they_say(sigs, page):
+    """Check signatures against the page itself: each is on the line that
+    holds its name, each of its fields on the line that holds the field, and
+    it is silenced exactly if its name says that it is."""
+    lines = page.split("\n")
+    for sig in sigs:
+        name = sig.qualname.rsplit(".", 1)[-1]
+        assert re.search(r"(?:\}|::) " + re.escape(name) + r"(?:\(|$)", lines[sig.line - 1]), sig
+        assert (sig.ignored == frozenset({IGNORE_ALL})) == ("ignored" in name), sig
+        for field in sig.fields:
+            assert f":param {field.name}:" in lines[field.line - 1], (sig, field)
+
+
+def test_a_nested_directive_is_on_the_line_the_file_has_it_on():
+    # MyST itself counts one line too many for each directive with colons that
+    # starts with another one: `resize` below is on line 5 for Sphinx, and on line 4.
+    found = parse_myst(Path("x.md"), NESTED_LINES)
+    assert [sig.qualname for sig in found] == [
+        "Widget", "Widget.resize", "Widget.ignored_move", "Gadget", "Gadget.first", "Gadget.ignored_second",
+        "Gadget.first", "ignored_one_level_down", "three_levels_down", "InAnItem", "InAnItem.first",
+        "InAnItem.ignored_in_an_item", "last_in_a_quote", "right_after_the_quote", "under_text_after_the_name",
+        "ignored_under_text_after_the_name", "in_rst", "ignored_in_rst", "WithBackticks", "WithBackticks.first",
+        "WithBackticks.ignored_with_backticks", "ignored_at_the_top",
+    ]
+    written_where_they_say(found, NESTED_LINES)
+    assert [field.name for sig in found for field in sig.fields] == ["a", "zz", "a"]
+
+
+def test_lines_are_the_files_after_a_form_feed_in_a_directive():
+    # MyST cuts the content of a directive into lines as Python does, at a form feed
+    # too: for it the lines after one are one further down than the file has them.
+    # The comment above a directive is still the line above it in the file.
+    found = parse_myst(Path("x.md"), LINES_AFTER_LINE_ENDS)
+    assert [sig.qualname for sig in found] == [
+        "H1", "H1.h1_ignored_after_form_feed", "H1.h1_after_three", "h_on_the_line_of_a_form_feed",
+        "h_ignored_on_the_line_of_a_form_feed", "h_rst_ignored_after_form_feeds", "h_rst_after_form_feeds",
+        "h_ignored_two_levels_down", "h_ignored_at_the_top",
+    ]
+    written_where_they_say(found, LINES_AFTER_LINE_ENDS)
+    assert [field.name for sig in found for field in sig.fields] == ["a", "zz", "a"]
 
 
 NAMES = """\

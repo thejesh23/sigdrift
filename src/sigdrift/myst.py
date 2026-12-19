@@ -328,12 +328,30 @@ def parse_myst(path: Path, text: str | None = None) -> list[DocSignature]:
     return page.found
 
 
-def _read(page: _Page, text: str, line_offset: int, depth: int) -> list[DocField]:
+def _cut_as_python_does(content: list[str]) -> tuple[list[str], list[int]]:
+    """The lines of a directive's content as MyST has them: it cuts the
+    content with ``splitlines()``, at a form feed too, and at the other
+    characters markdown-it takes for text. With them, for each line, how
+    many lines further down it is than in the file."""
+    lines, ahead = [], []
+    original = 0  # the line of the content a piece is from
+    for piece in "\n".join(content).splitlines(keepends=True):
+        ahead.append(len(lines) - original)
+        lines.append(piece.splitlines()[0] if piece.splitlines() else "")
+        original += piece.endswith("\n")
+    return lines, ahead
+
+
+def _read(page: _Page, text: str, line_offset: int, depth: int, ahead: list[int] | None = None) -> list[DocField]:
     """Add the signatures in ``text`` to ``page.found``: the page, or a part
     of it that MyST reads as a page of its own (the content of a directive,
     a cell of a ``csv-table``), whose first line is line ``line_offset + 1``
     of the file. Returns the parameter fields at the top of the text: they
-    are the directive's whose content it is."""
+    are the directive's whose content it is.
+
+    ``ahead``: for a text that has more lines than the file has for it (see
+    _cut_as_python_does), how many more there are before each of its lines.
+    Every line number given out is the file's."""
     # The fields so far, and the same list to add to until a heading: MyST
     # starts a section of the document at a heading in an object directive,
     # and the fields after it are in that section, not in the directive.
@@ -346,11 +364,11 @@ def _read(page: _Page, text: str, line_offset: int, depth: int) -> list[DocField
     for block in blocks(text):
         if isinstance(block, Fence):
             if block.footnote not in hidden:
-                _read_fence(page, block, line_offset, depth, fields, other_line_ends)
+                _read_fence(page, block, line_offset, depth, fields, other_line_ends, ahead)
         elif isinstance(block, Field):
             parsed = parse_field(f":{block.name}:")
             if parsed:
-                fields.append(DocField(line_offset + block.line + 1, *parsed))
+                fields.append(DocField(line_offset + block.line + 1 - (ahead[block.line] if ahead else 0), *parsed))
         elif isinstance(block, Footnote):
             if block.parent in hidden or block.label in page.names:
                 hidden.add(block.number)
@@ -364,20 +382,33 @@ def _read(page: _Page, text: str, line_offset: int, depth: int) -> list[DocField
 
 
 def _read_fence(
-    page: _Page, block: Fence, line_offset: int, depth: int, fields: list[DocField], other_line_ends: bool
+    page: _Page,
+    block: Fence,
+    line_offset: int,
+    depth: int,
+    fields: list[DocField],
+    other_line_ends: bool,
+    ahead: list[int] | None = None,
 ) -> None:
     """Read one fenced block of the text ``_read`` is reading. ``fields`` are
-    that text's own: an ``{eval-rst}`` block at its top can add to them."""
-    line = line_offset + block.line + 1  # of the opening fence, counted from 1
+    that text's own: an ``{eval-rst}`` block at its top can add to them.
+    ``ahead``: as in ``_read``, for the lines of that text."""
+    # The opening fence, counted from 1 as the lines of the text are: what
+    # the lines of the content are counted from. `written` is its line in
+    # the file.
+    line = line_offset + block.line + 1
+    written = line - (ahead[block.line] if ahead else 0)
     parts = block.info.strip().split(maxsplit=1)
     name = parts[0] if parts else ""
     arg = parts[1] if len(parts) > 1 else ""
     content = block.content
+    # How far ahead each line of the content is, if any is.
+    inner = ahead[block.line + 1 : block.line + 1 + len(content)] if ahead else None
     if not (name.startswith("{") and name.endswith("}")):
         # A plain ``` or ~~~ fence is code. A colon fence with no directive
         # (`:::` or `:::name`) is a container: MyST renders its content.
         if block.char == ":" and depth < MAX_DEPTH:
-            _read(page, "\n".join(content) + "\n", line, depth + 1)
+            _read(page, "\n".join(content) + "\n", line, depth + 1, inner)
         return
     if name == "{eval-rst}":
         # MyST only knows {eval-rst} on ``` and ~~~ fences; on a colon
@@ -386,9 +417,10 @@ def _read_fence(
             # The block starts where the page is (in a class, under a
             # `:module:` option), and what it sets (`.. currentmodule::`)
             # applies after it.
-            page.found.extend(
-                parse_rst_fragment(page.path, "\n".join(content), context=page.ctx, line_offset=line)
-            )
+            from_rst = parse_rst_fragment(page.path, "\n".join(content), context=page.ctx, line_offset=line)
+            if inner:
+                from_rst = [_in_the_file(sig, line, inner) for sig in from_rst]
+            page.found.extend(from_rst)
             # A field list at the top of the block lands in the body of
             # the directive around it (a common way to write `:param:`
             # fields in MyST without its fieldlist extension).
@@ -397,17 +429,18 @@ def _read_fence(
                     if text[:1] == ":":
                         parsed = parse_field(text)
                         if parsed:
-                            fields.append(DocField(line + 1 + offset, *parsed))
+                            fields.append(DocField(line + 1 + offset - (inner[offset] if inner else 0), *parsed))
         return
     # docutils looks a directive up by its name in lower case.
     name = name[1:-1].lower().removeprefix("py:")
     if name in LITERAL_DIRECTIVES or depth >= MAX_DEPTH:
         return
     if other_line_ends and _OTHER_LINE_ENDS.search("\n".join(content)):
-        # MyST cuts a directive's content into lines as Python does: at a
-        # form feed too, and at the other characters markdown-it takes for
-        # text. The lines below one are counted one further down, as in MyST.
-        content = "\n".join(content).splitlines()
+        # MyST cuts a directive's content into lines as Python does: there
+        # are then more lines than the file has, here and in all that is
+        # nested in the content.
+        content, cut = _cut_as_python_does(content)
+        inner = [more + (inner[index - more] if inner else 0) for index, more in enumerate(cut)]
     options, body, skipped = _content_options(content)
     if name in NO_ARGUMENT_DIRECTIVES and arg:
         body = [arg, *body]
@@ -415,9 +448,15 @@ def _read_fence(
     if body and not body[0].strip():
         body = body[1:]
         skipped += 1
-    inside = line + skipped  # the body's first line is line `inside + 1` of the file
+    # The body's first line is line `inside + 1`, counted as the content's
+    # lines are. `body_ahead`: how far ahead of the file each of its lines
+    # is (the first can be the text after the directive's name).
+    inside = line + skipped
+    body_ahead = None
+    if inner is not None:
+        body_ahead = [inner[skipped + index] if skipped + index >= 0 else line - written for index in range(len(body))]
     if name == "csv-table":
-        _read_csv(page, options, body, line, inside, depth)
+        _read_csv(page, options, body, written, inside, depth, body_ahead)
         return
 
     ctx, found = page.ctx, page.found
@@ -431,9 +470,10 @@ def _read_fence(
             # MyST reads each part of a block quote on its own, and nothing
             # of an attribution between two of them.
             for start, end in _quote_parts(body):
-                _read(page, "\n".join(body[start:end]) + "\n", inside + start, depth + 1)
+                part_ahead = body_ahead[start:end] if body_ahead else None
+                _read(page, "\n".join(body[start:end]) + "\n", inside + start, depth + 1, part_ahead)
             return
-        _read(page, "\n".join(body) + "\n", inside, depth + 1)
+        _read(page, "\n".join(body) + "\n", inside, depth + 1, body_ahead)
         return
 
     # Only something to call is checked. An attribute, and a decorator
@@ -454,28 +494,48 @@ def _read_fence(
             sig_index = len(found)
             # `:module:` names this object's module; empty means its name is complete.
             sig_module = options.get("module", ctx.module)
-            ignored = _ignored_above(page.lines, line)
-            found.append(DocSignature(page.path, line, name, sig_module, named[0], split[1], ignored))
+            ignored = _ignored_above(page.lines, written)
+            found.append(DocSignature(page.path, written, name, sig_module, named[0], split[1], ignored))
     # The content goes under the name, as in the RST reader: under
     # a class, or under the prefix of a dotted name (`{method} C.cm`,
     # `{attribute} C.size`), and under a `:module:` option.
     nesting = name in CLASS_DIRECTIVES
     ctx.enter(named, nesting, options.get("module"))
-    own_fields = _read(page, "\n".join(body) + "\n", inside, depth + 1)
+    own_fields = _read(page, "\n".join(body) + "\n", inside, depth + 1, body_ahead)
     if sig_index is not None and own_fields:
         sig = found[sig_index]
         found[sig_index] = replace(sig, fields=tuple(own_fields), overloads=(sig.params,))
     ctx.leave(nesting, "module" in options)
 
 
+def _in_the_file(sig: DocSignature, line: int, ahead: list[int]) -> DocSignature:
+    """A signature read from an ``{eval-rst}`` block whose fence is counted
+    as ``line``, with its lines and its fields' as the file has them:
+    ``ahead`` says how far ahead each line of the block is counted."""
+
+    def written(counted: int) -> int:
+        index = counted - line - 1
+        return counted - (ahead[index] if 0 <= index < len(ahead) else 0)
+
+    fields = tuple(replace(item, line=written(item.line)) for item in sig.fields)
+    return replace(sig, line=written(sig.line), fields=fields)
+
+
 def _read_csv(
-    page: _Page, options: dict[str, str], body: list[str], line: int, inside: int, depth: int
+    page: _Page,
+    options: dict[str, str],
+    body: list[str],
+    line: int,
+    inside: int,
+    depth: int,
+    ahead: list[int] | None = None,
 ) -> None:
     """Read the cells of a ``{csv-table}`` whose fence is on ``line``. MyST
     reads each cell as a small page of its own: the cells of the ``header``
-    option first, then those of the rows."""
+    option first, then those of the rows. ``ahead``: how far ahead of the
+    file each row is counted, if any is."""
     fmt = csv_format(options)
-    rows = [(inside + n, text) for n, text in enumerate(body)]
+    rows = [(inside + n - (ahead[n] if ahead else 0), text) for n, text in enumerate(body)]
     if fmt is None or "file" in options or "url" in options or not any(text.strip() for text in body):
         return  # no table: an option is wrong, or the rows are elsewhere
     header = [(line - 1, text) for text in options.get("header", "").split("\n")]
