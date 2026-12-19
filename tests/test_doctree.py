@@ -383,10 +383,12 @@ def test_a_line_is_looked_for_just_above_the_one_sphinx_gives(tmp_path):
     assert _written_at(str(page), 14, opens) == 14
     assert _written_at(str(page), 15, _opens("f(a, b)")) == 14
     assert _written_at(str(page), 15, _opens("b)")) == 15
-    # A backslash that Sphinx dropped from the signature, or kept.
-    page.write_text("```{py:function} g(\\*args)\n```\n", encoding="utf-8")
-    assert _written_at(str(page), 2, _opens("g(*args)")) == 1
-    assert _written_at(str(page), 2, _opens("g(\\*args)")) == 1
+    # A backslash that Sphinx dropped from the signature, or kept. (Another
+    # file: the lines of one are read once for each time it was changed.)
+    escaped = tmp_path / "escaped.md"
+    escaped.write_text("```{py:function} g(\\*args)\n```\n", encoding="utf-8")
+    assert _written_at(str(escaped), 2, _opens("g(*args)")) == 1
+    assert _written_at(str(escaped), 2, _opens("g(\\*args)")) == 1
 
 
 def test_the_extension_counts_the_lines_of_a_myst_page_as_myst_does(tmp_path):
