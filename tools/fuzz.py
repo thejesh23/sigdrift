@@ -104,6 +104,8 @@ TOKENS = [
     "<!--", "-->", "<div>", "</div>", "<pre>", "</pre>", "<span>", "(target)=", "| a | b |\n|---|---|", "[x]: /url",
     "[x", "+++", "% comment", "    ", "\t", "> ```{function} f(a)", "[^a]: ```{function} f(a)", ": ```{function} f(a)",
     ":::{note} :::{function} f(a)", "```{Function} f(a)", "~~~{note} first line", "---\n k: v\n--- text",
+    # A block quote directive, where an attribution is text and ends the quote.
+    "````{epigraph}", ":::{pull-quote}", "~~~{highlights} text", "\n\n-- Someone\n", "\n\n\u2014 ", "--- x\n ",
     # MyST options: a `---` block, quoted values, a comment, no space after the colon.
     "---", ':module: "x" y', ":module: 'x'", ":module:x", ":module: x # y", "module: |",
     # .po headers.
