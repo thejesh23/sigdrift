@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.5 (2026-12-18)
 
 - **MyST pages are read as markdown-it-py 4.4, mdit-py-plugins 0.8 and
   myst-parser 5.2.1 read them.** These came out on 16 and 17 December 2026
