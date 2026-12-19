@@ -480,11 +480,9 @@ def _fence(st: _State, start_line: int, end_line: int, silent: bool) -> bool:
         maximum = e_marks[next_line]
         if pos < maximum and s_count[next_line] < blk_indent:
             break  # the block the fence is in ends here
-        if pos >= maximum and next_line == st.unended_line:
-            break  # markdown-it stops at an empty line with no newline after it
         text = st.text[next_line]
         if text[pos] != marker:
-            continue
+            continue  # an empty line too: the character there is its newline
         if s_count[next_line] - blk_indent >= 4:
             continue
         pos = st.skip_chars(next_line, pos, marker)
@@ -496,6 +494,11 @@ def _fence(st: _State, start_line: int, end_line: int, silent: bool) -> bool:
         break
     st.line = next_line + (1 if have_end_marker else 0)
     content = st.get_lines(start_line + 1, next_line, s_count[start_line])
+    if next_line - 1 == st.unended_line and content and not content[-1]:
+        # The page's last line, with no newline after it, and empty once the
+        # markers of a quote are off it (`>`): the fence goes on over it, as
+        # over any empty line, but markdown-it has no line of content for it.
+        content.pop()
     st.out.append(Fence(start_line, st.line, marker, info, content, st.footnote, st.level))
     return True
 

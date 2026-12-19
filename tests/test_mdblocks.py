@@ -1,5 +1,5 @@
 """The block reader against markdown-it: each page here was given to
-markdown-it-py 4.3 as MyST 5.2 sets it up (tools/compare_blocks.py), and what
+markdown-it-py 4.4 as MyST 5.2 sets it up (tools/compare_blocks.py), and what
 is expected is what it found. The tool does the same for random pages."""
 
 from sigdrift.mdblocks import Fence, Field, Footnote, Heading, Target, blocks
@@ -143,9 +143,24 @@ def test_blocks_as_markdown_it_finds_them():
         '> > > > > > > > > > > > > > > > > > > ```a\n> > > > > > > > > > > > > > > > > > > > ```b\n': [
             Fence(line=0, end=2, char='`', info='a', content=['> ```b'], footnote=0, level=19),
         ],
-        # A page with no newline at its end.
+        # A page with no newline at its end: a fence goes on over an empty
+        # last line of a quote (markdown-it-py 4.3 ended it before that line).
         '> ```a\n> x\n>': [
-            Fence(line=0, end=2, char='`', info='a', content=['x'], footnote=0, level=1),
+            Fence(line=0, end=3, char='`', info='a', content=['x'], footnote=0, level=1),
+        ],
+        '> - :::{note}\n>   x\n>': [
+            Fence(line=0, end=3, char=':', info='{note}', content=['x'], footnote=0, level=3),
+        ],
+        # What is left of that line after the marker and one space is content.
+        '> ```a\n> x\n>  ': [
+            Fence(line=0, end=3, char='`', info='a', content=['x', ' '], footnote=0, level=1),
+        ],
+        '> ```a\n> x\n>\n>': [
+            Fence(line=0, end=4, char='`', info='a', content=['x', ''], footnote=0, level=1),
+        ],
+        # A quote in a quote ends where its own markers do.
+        '> > ~~~a\n> > x\n>': [
+            Fence(line=0, end=2, char='~', info='a', content=['x'], footnote=0, level=2),
         ],
         # Line endings of every kind, and a NUL.
         '```a\r\nx\ry\x00\r\n```\r\n': [
