@@ -1199,20 +1199,25 @@ def _deflist(st: _State, start_line: int, end_line: int, silent: bool) -> bool:
 
 
 def _field_marker(st: _State, line: int) -> tuple[int, str]:
-    """The position after ``:name:`` at the start of the line, and the name."""
+    """The position after ``:name:`` at the start of the line, and the name
+    as it is written. A colon after a backslash is part of the name."""
     text = st.text[line]
-    pos = st.b_marks[line] + st.t_shift[line]
-    if pos + 2 >= st.e_marks[line]:
+    start = pos = st.b_marks[line] + st.t_shift[line]
+    maximum = st.e_marks[line]
+    if pos + 2 >= maximum:
         return -1, ""
     if text[pos] != ":":
         return -1, ""
-    close = text.find(":", pos + 1)
-    if close < 0:
-        return -1, ""
-    name = text[pos + 1 : close]
-    if not name.strip():
-        return -1, ""
-    return close + 1, name
+    pos += 1
+    while pos < maximum:
+        char = text[pos]
+        if char == ":":
+            name = text[start + 1 : pos]
+            if name.strip():
+                return pos + 1, name
+            break
+        pos += 2 if char == "\\" else 1  # a backslash, and what it escapes
+    return -1, ""
 
 
 def _fieldlist(st: _State, start_line: int, end_line: int, silent: bool) -> bool:

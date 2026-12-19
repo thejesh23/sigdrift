@@ -137,6 +137,26 @@ def test_blocks_as_markdown_it_finds_them():
             Field(line=3, name='name'),
             Fence(line=4, end=5, char='`', info='', content=[], footnote=0, level=2),
         ],
+        # A backslash takes the character after it into the name of a field,
+        # a colon too: the name ends at the first colon with none before it
+        # (at the first colon, up to mdit-py-plugins 0.7).
+        ':a\\:b: c\n:d\\: e\n:f: g\n': [
+            Field(line=0, name='a\\:b'),
+            Field(line=2, name='f'),
+        ],
+        ':a\\: b: ```x\n         ```\n': [
+            Field(line=0, name='a\\: b'),
+            Fence(line=0, end=2, char='`', info='x', content=[], footnote=0, level=2),
+        ],
+        # A name with no such colon after it is no field.
+        ':a\\: b\n```x\n```\n': [
+            Fence(line=1, end=3, char='`', info='x', content=[], footnote=0, level=0),
+        ],
+        # Other escapes stay in the name as they are written.
+        ':param \\*args: x\n:a\\\\: y\n': [
+            Field(line=0, name='param \\*args'),
+            Field(line=1, name='a\\\\'),
+        ],
         # A table ends at a fence, and can start with one.
         '| a |\n|---|\n```a\n```\n\n```b | c\n---|---\n': [
             Fence(line=2, end=4, char='`', info='a', content=[], footnote=0, level=0),
