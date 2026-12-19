@@ -32,10 +32,6 @@
   [reference](docs/reference.md#what-the-command-line-reads-differently-from-sphinx)
   lists them. The Sphinx extension reads what Sphinx parsed, whichever
   version is installed.
-- One more difference from Sphinx is documented, in RST: a directive in
-  lines indented under an attribution in a block quote, which docutils
-  takes for the attribution's text.
-- The fuzzer writes block quote directives and attributions.
 - **Sphinx extension, MyST pages: a directive inside another one is
   reported on its own line, and the ignore comment above it is found.**
   MyST's line numbers are not the file's inside some directives. Where a
@@ -55,11 +51,14 @@
   down for it. The command line counted the same way: it reported such a
   directive a line too low and did not find the comment above it. Both the
   command line and the extension now give the line of the file.
-- Documented: MyST up to 5.0 takes a colon fence at the top of a directive
-  for an option line; and where the extension's line numbers and ignore
-  comments still differ from the command line's (later signatures of one
-  directive, table cells).
-- The nightly checks also run the tests, with the newest Sphinx and
+- Documented: one more difference from Sphinx, in RST (a directive in
+  lines indented under an attribution in a block quote, which docutils
+  takes for the attribution's text); that MyST up to 5.0 takes a colon
+  fence at the top of a directive for an option line; and where the
+  extension's line numbers and ignore comments still differ from the
+  command line's (later signatures of one directive, table cells).
+- The fuzzer writes block quote directives and attributions, and the
+  nightly checks also run the tests, with the newest Sphinx and
   myst-parser.
 
 ## 1.0.4 (2026-12-13)
