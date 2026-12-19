@@ -122,9 +122,16 @@ def test_generated_pages_put_fences_in_every_block_of_markdown(tmp_path):
 
 def test_the_block_reader_agrees_with_markdown_it(tmp_path):
     markdown_it = pytest.importorskip("markdown_it")
+    plugins = pytest.importorskip("mdit_py_plugins")
     pytest.importorskip("myst_parser")
-    if int(markdown_it.__version__.split(".")[0]) < 4:
-        pytest.skip("the block reader follows markdown-it-py 4")
+
+    def version(module):
+        return tuple(int(part) for part in re.match(r"(\d+)\.(\d+)", module.__version__).groups())
+
+    # An older one reads a few pages in a hundred thousand differently
+    # (docs/reference.md, "Versions"): whether one is among these is chance.
+    if version(markdown_it) < (4, 4) or version(plugins) < (0, 8):
+        pytest.skip("the block reader follows markdown-it-py 4.4 and mdit-py-plugins 0.8")
     result = run("compare_blocks.py", "--count", "3000", "--seed", "7", cwd=tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "3000 pages: 0 read differently, 0 that sigdrift fails on" in result.stdout

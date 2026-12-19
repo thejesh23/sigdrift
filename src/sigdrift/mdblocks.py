@@ -8,7 +8,7 @@ could start. No pattern on the line itself says which.
 
 So this module is markdown-it's block parser again: the same rules, tried in
 the same order, each a port of the function of the same name in
-markdown-it-py 4.3 and mdit-py-plugins 0.7 (which MyST 5 uses), with MyST's
+markdown-it-py 4.4 and mdit-py-plugins 0.8 (which MyST 5 uses), with MyST's
 own rules among them and its ``colon_fence``, ``deflist`` and ``fieldlist``
 extensions switched on. Where the original builds tokens this only moves on,
 and it keeps what sigdrift reads: the fences, and what decides whose a field
