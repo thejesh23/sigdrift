@@ -59,6 +59,8 @@
   for an option line; and where the extension's line numbers and ignore
   comments still differ from the command line's (later signatures of one
   directive, table cells).
+- The nightly checks also run the tests, with the newest Sphinx and
+  myst-parser.
 
 ## 1.0.4 (2026-12-13)
 
