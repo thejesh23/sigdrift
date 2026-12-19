@@ -144,6 +144,22 @@ def test_blocks_as_markdown_it_finds_them():
             Fence(line=1, end=3, char='`', info='a', content=[], footnote=0, level=2),
             Fence(line=6, end=7, char='`', info='', content=[], footnote=0, level=0),
         ],
+        # The label of a link definition has 999 characters at most: with one
+        # more, the line starts a paragraph (not so up to markdown-it-py 4.3).
+        '[' + 'a' * 999 + ']: /url\n2. ```a\n   ```\n': [
+            Fence(line=1, end=3, char='`', info='a', content=[], footnote=0, level=2),
+        ],
+        '[' + 'a' * 1000 + ']: /url\n2. ```a\n   ```\n': [
+            Fence(line=2, end=3, char='`', info='', content=[], footnote=0, level=0),
+        ],
+        # Its title needs a space or a new line before it, also when it goes
+        # on in the next line (there it needed none up to markdown-it-py 4.3).
+        '[a]: <url> "title\nmore"\n2. ```a\n   ```\n': [
+            Fence(line=2, end=4, char='`', info='a', content=[], footnote=0, level=2),
+        ],
+        '[a]: <url>"title\nmore"\n2. ```a\n   ```\n': [
+            Fence(line=3, end=4, char='`', info='', content=[], footnote=0, level=0),
+        ],
         # A setext underline and a break.
         'text\n===\n```a\n```\ntext\n---\n- - -\n```b\n```\n': [
             Heading(line=0),

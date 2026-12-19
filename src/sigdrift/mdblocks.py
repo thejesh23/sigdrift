@@ -27,6 +27,8 @@ from typing import NamedTuple
 
 #: markdown-it reads nothing nested deeper than this (its ``maxNesting``).
 MAX_NESTING = 20
+#: The most characters the label of a link definition can have.
+MAX_LABEL_LENGTH = 999
 
 
 class Fence(NamedTuple):
@@ -909,7 +911,9 @@ def _reference(st: _State, start_line: int, end_line: int, silent: bool) -> bool
 
     label_end = -1
     pos = 1
-    while pos < maximum:
+    # The string starts with the `[`: a label of the most characters ends
+    # with the `]` at MAX_LABEL_LENGTH + 1.
+    while pos < maximum and pos <= MAX_LABEL_LENGTH + 1:
         char = string[pos]
         if char == "[":
             return False
@@ -973,7 +977,6 @@ def _reference(st: _State, start_line: int, end_line: int, silent: bool) -> bool
     if _BAD_LINK.search(link) and not _GOOD_DATA_LINK.search(link):
         return False
     destination_end, destination_end_line = pos, next_line
-    start = pos
     while pos < maximum:
         char = string[pos]
         if char == "\n":
@@ -981,7 +984,9 @@ def _reference(st: _State, start_line: int, end_line: int, silent: bool) -> bool
         elif char not in " \t":
             break
         pos += 1
-    # The title, in quotes or parentheses, which may go on over several lines.
+    # The title, in quotes or parentheses, which may go on over several
+    # lines. A space or a new line has to come before it.
+    title_start = pos
     title = _link_title(string, pos, maximum, None)
     while title.can_continue:
         before = maximum
@@ -991,7 +996,7 @@ def _reference(st: _State, start_line: int, end_line: int, silent: bool) -> bool
         pos = before
         title = _link_title(string, pos, maximum, title)
     has_title = False
-    if pos < maximum and start != pos and title.ok:
+    if pos < maximum and title_start != destination_end and title.ok:
         has_title = title.has_text
         pos = title.pos
     else:
