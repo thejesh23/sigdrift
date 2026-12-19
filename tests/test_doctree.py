@@ -341,6 +341,54 @@ def test_the_parsers_read_myst_blocks_as_sphinx_does(tmp_path):
             assert Counter(map(key, seen[name[:-3]])) == Counter(map(key, from_myst)), name
 
 
+def test_the_extension_gives_the_lines_of_the_file_where_myst_counts_others(tmp_path):
+    # Inside a directive with colons that starts with another one, and after a
+    # form feed in a directive, MyST's line numbers are not the file's. The
+    # extension is given MyST's: it has to find the line a directive is written
+    # on, or it reports another line and takes the wrong line for the comment
+    # above it. The pages say themselves what is right (tests/test_myst.py).
+    pytest.importorskip("myst_parser")
+    import test_myst as pages
+    from sigdrift.myst import parse_myst
+
+    files = {"nested.md": pages.NESTED_LINES, "line_ends.md": pages.LINES_AFTER_LINE_ENDS}
+    conf = 'extensions = ["myst_parser"]\nmyst_enable_extensions = ["colon_fence", "fieldlist", "deflist"]\n'
+    seen = read(tmp_path, {**files, "index.rst": "Index\n=====\n\n.. toctree::\n   :glob:\n\n   *\n"}, conf)
+
+    def key(sig):
+        return (sig.qualname, sig.line, sig.ignored, tuple((field.name, field.line) for field in sig.fields))
+
+    for name, page in files.items():
+        from_sphinx = seen[name[:-3]]
+        pages.written_where_they_say(from_sphinx, page)
+        # And all of it as the command line reads the page.
+        assert [key(sig) for sig in from_sphinx] == [key(sig) for sig in parse_myst(Path(name), page)], name
+
+
+def test_a_line_is_looked_for_just_above_the_one_sphinx_gives(tmp_path):
+    from sigdrift.doctree import MAX_LINES_AHEAD, _opens, _written_at
+
+    page = tmp_path / "page.md"
+    page.write_text(":::{py:function} f(a)\n" + "text\n" * 12 + ":::{py:function} f(a, b)\n", encoding="utf-8")
+    opens = _opens("f(a)")
+    assert _written_at(str(page), 1, opens) == 1
+    assert _written_at(str(page), 3, opens) == 1
+    assert _written_at(str(page), 1 + MAX_LINES_AHEAD, opens) == 1
+    # No further up than that: Sphinx's line stands.
+    assert _written_at(str(page), 2 + MAX_LINES_AHEAD, opens) == 2 + MAX_LINES_AHEAD
+    # Not at or above the line it has to be below, and not past the end of the file.
+    assert _written_at(str(page), 3, opens, after=1) == 3
+    assert _written_at(str(page), 40, opens) == 40
+    # The whole signature, right after the directive's name.
+    assert _written_at(str(page), 14, opens) == 14
+    assert _written_at(str(page), 15, _opens("f(a, b)")) == 14
+    assert _written_at(str(page), 15, _opens("b)")) == 15
+    # A backslash that Sphinx dropped from the signature, or kept.
+    page.write_text("```{py:function} g(\\*args)\n```\n", encoding="utf-8")
+    assert _written_at(str(page), 2, _opens("g(*args)")) == 1
+    assert _written_at(str(page), 2, _opens("g(\\*args)")) == 1
+
+
 def test_the_extension_counts_the_lines_of_a_myst_page_as_myst_does(tmp_path):
     # A line separator is the end of a line to docutils, and text to MyST,
     # whose line numbers the extension is given: it finds the comment above
