@@ -521,16 +521,18 @@ rule. These differences from older ones are known:
   and to sigdrift.
 - On a MyST page, what markdown-it-py up to 4.3 and mdit-py-plugins up to
   0.7 read another way (as sigdrift did up to 1.0.4):
-  - An HTML tag with a no-break space or a form feed inside it started an
-    HTML block, and a fence right under it was not read. It is text now.
+  - A tag that starts an HTML block only when it has a line to itself
+    (`<a b>`, not `<div>`) did so with a no-break space or a form feed
+    inside it, and a fence right under it was not read. Such a tag is
+    text now.
   - A link definition could have a label of more than 999 characters, and
     a title written right against a `<...>` destination when the title
     went on in the next line. Such lines are text now, and the lines
     after them can go on with that text.
   - In a definition list, a line that starts with `:` or `~` and is
-    indented as far as the definition's text ended a block quote there.
-    It goes on with the quote's last paragraph now, and so can the lines
-    after it.
+    indented as far as the lines of the definition (two columns past its
+    marker, or more) ended a block quote there. It goes on with the
+    quote's last paragraph now, and so can the lines after it.
   - A field's name ended at its first colon. A backslash now keeps a
     colon in the name: `:a\:b: text` is the field `a:b`, and
     `:a\: text` is no field.
