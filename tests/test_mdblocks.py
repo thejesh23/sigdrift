@@ -1,5 +1,5 @@
 """The block reader against markdown-it: each page here was given to
-markdown-it-py 4.3 as MyST 5.2 sets it up (tools/compare_blocks.py), and what
+markdown-it-py 4.4 as MyST 5.2 sets it up (tools/compare_blocks.py), and what
 is expected is what it found. The tool does the same for random pages."""
 
 from sigdrift.mdblocks import Fence, Field, Footnote, Heading, Target, blocks
@@ -71,6 +71,23 @@ def test_blocks_as_markdown_it_finds_them():
         '<span>\n```a\n```\n\ntext\n<span>\n```b\n```\n': [
             Fence(line=6, end=8, char='`', info='b', content=[], footnote=0, level=0),
         ],
+        # In a tag only a space or a tab is white space: with a no-break space
+        # or a form feed in it, it is text (a tag up to markdown-it-py 4.3).
+        '<a\xa0b>\n```a\n```\n': [
+            Fence(line=1, end=3, char='`', info='a', content=[], footnote=0, level=0),
+        ],
+        '<a b\xa0=\xa0c>\n```a\n```\n': [
+            Fence(line=1, end=3, char='`', info='a', content=[], footnote=0, level=0),
+        ],
+        '</a\x0c>\n```a\n```\n': [
+            Fence(line=1, end=3, char='`', info='a', content=[], footnote=0, level=0),
+        ],
+        # In a value without quotes, and after the tag, any space still goes.
+        '<a b=\xa0c>\u3000\n```a\n```\n': [
+        ],
+        # A tag that starts a block by its name does, whatever follows the name.
+        '<div\xa0b>\n```a\n```\n': [
+        ],
         # A footnote holds what is indented four columns.
         '[^n]: text\n\n    ```a\n    ```\n\n  ```b\n  ```\n': [
             Footnote(number=1, parent=0, label='n'),
@@ -96,6 +113,17 @@ def test_blocks_as_markdown_it_finds_them():
         ': ```a\n  ```\n\nTerm\n\n\n: ```b\n  ```\n': [
             Fence(line=1, end=8, char='`', info='', content=['', 'Term', '', '', ': ```b'], footnote=0, level=0),
         ],
+        # In a definition, a line with a marker that is indented as far as
+        # the definition's text goes on with the paragraph of a quote there,
+        # and so does the line after it (the marker ended the quote up to
+        # mdit-py-plugins 0.7, and the footnote was one).
+        'Term\n: > quote\n  : x\n[^a]: ```a\n': [
+        ],
+        # A marker to the left of the text starts the next definition.
+        'Term\n: > quote\n : x\n[^a]: ```a\n': [
+            Footnote(number=1, parent=0, label='a'),
+            Fence(line=3, end=4, char='`', info='a', content=[], footnote=1, level=1),
+        ],
         # Fields at the top of the page, and their bodies.
         ':one: text\n:two:\n  ```a\n  ```\n\n> :in a quote: x\n\n- :in a list: x\n': [
             Field(line=0, name='one'),
@@ -108,6 +136,26 @@ def test_blocks_as_markdown_it_finds_them():
             Fence(line=0, end=2, char='`', info='a', content=[], footnote=0, level=2),
             Field(line=3, name='name'),
             Fence(line=4, end=5, char='`', info='', content=[], footnote=0, level=2),
+        ],
+        # A backslash takes the character after it into the name of a field,
+        # a colon too: the name ends at the first colon with none before it
+        # (at the first colon, up to mdit-py-plugins 0.7).
+        ':a\\:b: c\n:d\\: e\n:f: g\n': [
+            Field(line=0, name='a\\:b'),
+            Field(line=2, name='f'),
+        ],
+        ':a\\: b: ```x\n         ```\n': [
+            Field(line=0, name='a\\: b'),
+            Fence(line=0, end=2, char='`', info='x', content=[], footnote=0, level=2),
+        ],
+        # A name with no such colon after it is no field.
+        ':a\\: b\n```x\n```\n': [
+            Fence(line=1, end=3, char='`', info='x', content=[], footnote=0, level=0),
+        ],
+        # Other escapes stay in the name as they are written.
+        ':param \\*args: x\n:a\\\\: y\n': [
+            Field(line=0, name='param \\*args'),
+            Field(line=1, name='a\\\\'),
         ],
         # A table ends at a fence, and can start with one.
         '| a |\n|---|\n```a\n```\n\n```b | c\n---|---\n': [
@@ -127,6 +175,22 @@ def test_blocks_as_markdown_it_finds_them():
             Fence(line=1, end=3, char='`', info='a', content=[], footnote=0, level=2),
             Fence(line=6, end=7, char='`', info='', content=[], footnote=0, level=0),
         ],
+        # The label of a link definition has 999 characters at most: with one
+        # more, the line starts a paragraph (not so up to markdown-it-py 4.3).
+        '[' + 'a' * 999 + ']: /url\n2. ```a\n   ```\n': [
+            Fence(line=1, end=3, char='`', info='a', content=[], footnote=0, level=2),
+        ],
+        '[' + 'a' * 1000 + ']: /url\n2. ```a\n   ```\n': [
+            Fence(line=2, end=3, char='`', info='', content=[], footnote=0, level=0),
+        ],
+        # Its title needs a space or a new line before it, also when it goes
+        # on in the next line (there it needed none up to markdown-it-py 4.3).
+        '[a]: <url> "title\nmore"\n2. ```a\n   ```\n': [
+            Fence(line=2, end=4, char='`', info='a', content=[], footnote=0, level=2),
+        ],
+        '[a]: <url>"title\nmore"\n2. ```a\n   ```\n': [
+            Fence(line=3, end=4, char='`', info='', content=[], footnote=0, level=0),
+        ],
         # A setext underline and a break.
         'text\n===\n```a\n```\ntext\n---\n- - -\n```b\n```\n': [
             Heading(line=0),
@@ -143,9 +207,24 @@ def test_blocks_as_markdown_it_finds_them():
         '> > > > > > > > > > > > > > > > > > > ```a\n> > > > > > > > > > > > > > > > > > > > ```b\n': [
             Fence(line=0, end=2, char='`', info='a', content=['> ```b'], footnote=0, level=19),
         ],
-        # A page with no newline at its end.
+        # A page with no newline at its end: a fence goes on over an empty
+        # last line of a quote (markdown-it-py 4.3 ended it before that line).
         '> ```a\n> x\n>': [
-            Fence(line=0, end=2, char='`', info='a', content=['x'], footnote=0, level=1),
+            Fence(line=0, end=3, char='`', info='a', content=['x'], footnote=0, level=1),
+        ],
+        '> - :::{note}\n>   x\n>': [
+            Fence(line=0, end=3, char=':', info='{note}', content=['x'], footnote=0, level=3),
+        ],
+        # What is left of that line after the marker and one space is content.
+        '> ```a\n> x\n>  ': [
+            Fence(line=0, end=3, char='`', info='a', content=['x', ' '], footnote=0, level=1),
+        ],
+        '> ```a\n> x\n>\n>': [
+            Fence(line=0, end=4, char='`', info='a', content=['x', ''], footnote=0, level=1),
+        ],
+        # A quote in a quote ends where its own markers do.
+        '> > ~~~a\n> > x\n>': [
+            Fence(line=0, end=2, char='~', info='a', content=['x'], footnote=0, level=2),
         ],
         # Line endings of every kind, and a NUL.
         '```a\r\nx\ry\x00\r\n```\r\n': [

@@ -1,5 +1,41 @@
 # Changelog
 
+## Unreleased
+
+- **MyST pages are read as markdown-it-py 4.4, mdit-py-plugins 0.8 and
+  myst-parser 5.2.1 read them.** These came out on 16 and 17 December 2026
+  and changed how a few unusual pages are read. The command line's block
+  reader is a port of their rules, and the nightly comparison with
+  markdown-it showed the changes the day they were released
+  ([issue 72](https://github.com/thejesh23/sigdrift/issues/72)). Now, as in
+  the new versions:
+  - an HTML tag with a no-break space or a form feed inside it is text, and
+    a fence right under it is read;
+  - a link definition has a label of 999 characters at most, and its title
+    needs a space or a new line before it also when the title goes on in
+    the next line;
+  - in a definition list, a line with a marker (`:` or `~`) that is
+    indented as far as the definition's text goes on with a block quote
+    there, instead of ending it;
+  - a colon after a backslash is part of a field's name: `:a\:b: text` is
+    one field, and `:a\: text` is none;
+  - a fence left open in a block quote takes a last line that holds only
+    the quote's `>`, on a page with no newline at its end;
+  - in an `{epigraph}`, a `{highlights}` and a `{pull-quote}`, an
+    attribution (`-- Author`) and the lines right under it are text, and a
+    directive there is no longer read.
+
+  Pages without these read as before: the golden output of the 43 corpus
+  projects is unchanged. With older versions of the three packages Sphinx
+  reads these few constructs the old way; the
+  [reference](docs/reference.md#what-the-command-line-reads-differently-from-sphinx)
+  lists them. The Sphinx extension reads what Sphinx parsed, whichever
+  version is installed.
+- One more difference from Sphinx is documented, in RST: a directive in
+  lines indented under an attribution in a block quote, which docutils
+  takes for the attribution's text.
+- The fuzzer writes block quote directives and attributions.
+
 ## 1.0.4 (2026-12-13)
 
 - **Directives in table cells are read**, in grid tables (`+---+---+`) and

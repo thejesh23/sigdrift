@@ -1440,6 +1440,129 @@ def test_text_after_the_name_of_a_directive_with_no_argument_is_content():
     ]
 
 
+ATTRIBUTIONS = """\
+::::{epigraph}
+A quote.
+
+-- Someone
+:::{function} under_attribution()
+:::
+
+:::{function} after_attribution()
+:::
+
+Another quote.
+
+\u2014 An em dash
+   :::{function} indented_under_em_dash()
+   :::
+
+:::{function} in_the_third_quote()
+:::
+::::
+
+::::{pull-quote} A first line.
+
+--- Three dashes
+:::{function} under_three_dashes()
+:::
+::::
+
+::::{highlights}
+:class: x
+
+A quote.
+
+-- Lines indented differently
+ one
+  two
+:::{function} under_ragged_lines()
+:::
+
+---- Four dashes
+:::{function} under_four_dashes()
+:::
+
+--
+:::{function} under_dashes_alone()
+:::
+::::
+
+:::::{epigraph}
+::::{class} InAFence
+Text.
+
+-- Dashes in a fence
+:::{method} under_dashes_in_a_fence()
+:::
+::::
+
+- An item
+
+  ::::{note}
+  Text.
+
+-- Dashes after a fence left open in an item
+:::{function} under_dashes_after_item()
+:::
+
+  ::::
+
+> A quote
+>
+> -- Dashes in a quote
+> :::{function} under_dashes_in_quote()
+> :::
+
+  -- Dashes indented
+:::{function} under_indented_dashes()
+:::
+:::::
+
+::::{epigraph}
+
+-- Dashes with nothing above
+:::{function} under_first_line()
+:::
+::::
+
+::::{epigraph}
+A quote.
+-- Dashes with no blank line above
+:::{function} under_dashes_with_no_blank_line()
+:::
+::::
+
+::::{note}
+Text.
+
+-- Dashes in a note
+:::{function} under_dashes_in_a_note()
+:::
+::::
+"""
+
+
+def test_an_attribution_in_a_block_quote_directive_is_text():
+    # What Sphinx reads of this page with MyST 5.2.1. In an {epigraph}, a
+    # {highlights} and a {pull-quote}, a line that starts with dashes, after a blank
+    # line and with text above it in the quote, starts an attribution, unless it is in
+    # a fence. That line and the lines right under it are text, also a directive
+    # there, and what follows is the next quote. (MyST up to 5.2.0 showed nothing of
+    # what follows it, and took dashes in a fence for one too.)
+    found = parse_myst(Path("x.md"), ATTRIBUTIONS)
+    assert [sig.qualname for sig in found] == [
+        "after_attribution", "in_the_third_quote", "under_ragged_lines", "under_four_dashes",
+        "under_dashes_alone", "InAFence", "InAFence.under_dashes_in_a_fence", "under_dashes_in_quote",
+        "under_indented_dashes", "under_first_line", "under_dashes_with_no_blank_line",
+        "under_dashes_in_a_note",
+    ]
+    # Each is on the line where it is written, in whichever part of its quote.
+    lines = ATTRIBUTIONS.split("\n")
+    for sig in found:
+        assert "} " + sig.qualname.split(".")[-1] in lines[sig.line - 1], sig
+
+
 FOOTNOTE_NAMES = """\
 Text[^a] and[^b] and[^c] and[^t].
 

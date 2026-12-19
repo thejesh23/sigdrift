@@ -62,6 +62,9 @@ NO_ARGUMENT_DIRECTIVES = frozenset(
         "epigraph", "highlights", "pull-quote", "compound", "hlist",
     }
 )
+#: Directives whose content is a block quote: an attribution (``-- Author``)
+#: in it is text, and ends the quote.
+QUOTE_DIRECTIVES = frozenset({"epigraph", "highlights", "pull-quote"})
 #: Directives nested deeper than this are not read. Sphinx reads some 120
 #: levels of them, and stops with a RecursionError before 150.
 MAX_DEPTH = 150
@@ -186,6 +189,108 @@ def _content_options(content: list[str]) -> tuple[dict[str, str], list[str], int
         block.append(stripped[1:])
         end += 1
     return _options(block), content[end:], end
+
+
+# What MyST looks for in the lines of a block quote directive: the line that
+# starts an attribution (two or three dashes, or an em dash, and text), the
+# opening or closing line of a fence, and the first line of a list item.
+_ATTRIBUTION = re.compile("^((?:---?(?!-)|\u2014) *)(.+)")
+_FENCE_LINE = re.compile("^ {0,3}(`{3,}|~{3,}|:{3,})")
+_LIST_ITEM_LINE = re.compile(r"^( *)([-*+]|[0-9]{1,9}[.)])( +)\S")
+
+
+def _attribution_end(lines: list[str], start: int) -> int | None:
+    """The index of the line after the attribution that line ``start``
+    starts: it goes on to the next blank line. None if the lines it goes on
+    with are not all indented alike: MyST then takes none of it for one."""
+    indent = None
+    for index in range(start + 1, len(lines)):
+        line = lines[index].rstrip()
+        if not line:
+            return index
+        if indent is None:
+            indent = len(line) - len(line.lstrip())
+        elif len(line) - len(line.lstrip()) != indent:
+            return None
+    return len(lines)
+
+
+def _item_text_column(line: str | None, indent: int) -> int:
+    """Where the text of the list item starts that a fence indented by
+    ``indent`` is in, if ``line``, the nearest line above it that starts
+    further left, is the first line of that item. If not, 0."""
+    match = _LIST_ITEM_LINE.match(line) if line is not None else None
+    if not match:
+        return 0
+    spaces = len(match[3])
+    column = len(match[1]) + len(match[2]) + (1 if spaces > 4 else spaces)
+    return column if column <= indent else 0
+
+
+def _quote_parts(lines: list[str]) -> list[tuple[int, int]]:
+    """The parts of the content of a block quote directive that MyST reads
+    as Markdown, each as the indexes of its first line and of the line after
+    its last.
+
+    As docutils does for a block quote in RST, MyST (since 5.2.1) looks for
+    an attribution before it parses anything: the first line after a blank
+    line, with text somewhere above it, that starts with dashes, when it is
+    in no fence. That line and the lines right under it are the
+    attribution, which is text, whatever it holds. What is above it is one
+    part, and what follows is read the same way: the next quote. This is
+    ``block_quote`` and ``split_attribution`` of ``myst_parser.mocking``,
+    which decide with the same patterns where the fences are.
+    """
+    parts = []
+    start, count = 0, len(lines)
+    while start < count:
+        end = after = count  # with no attribution, all that is left is one part
+        blank = None  # the last blank line so far
+        text_seen = False
+        fence = None  # the marker of the fence that is open
+        fence_container = 0  # the indent a line needs to be in the list item the fence is in
+        # nearest[k]: the last line so far with text that starts left of column k.
+        nearest: list[str | None] = [None, None, None, None]
+        for index in range(start, count):
+            line = lines[index]
+            has_text = bool(line.strip())
+            indent = len(line) - len(line.lstrip(" "))
+            fence_line = _FENCE_LINE.match(line)
+            if fence is not None and has_text and indent < fence_container:
+                fence = None  # the list item ends, and the fence in it
+            if fence is not None:
+                if not has_text:
+                    blank = index
+                else:
+                    if (
+                        fence_line
+                        and fence_line[1][0] == fence[0]
+                        and len(fence_line[1]) >= len(fence)
+                        and not line.strip().strip(fence[0])
+                    ):
+                        fence = None
+                    text_seen = True
+            elif not has_text:
+                blank = index
+            elif fence_line:
+                fence = fence_line[1]
+                fence_container = _item_text_column(nearest[indent], indent)
+                text_seen = True
+            else:
+                if text_seen and blank == index - 1 and _ATTRIBUTION.match(line):
+                    attribution_end = _attribution_end(lines, index)
+                    if attribution_end is not None:
+                        end, after = index, attribution_end
+                        break
+                text_seen = True
+            if has_text:
+                for column in range(indent + 1, 4):
+                    nearest[column] = line
+        parts.append((start, end))
+        start = after
+        while start < count and not lines[start].strip():
+            start += 1  # the blank lines before the next quote
+    return parts
 
 
 def _ignored_above(lines: list[str], line: int) -> frozenset[str]:
@@ -322,6 +427,12 @@ def _read_fence(
         # Any other directive is taken to show its content, as most do.
         # (Sphinx shows nothing of one it does not know, or of the content
         # of one that takes none; what it rejects is still read here.)
+        if name in QUOTE_DIRECTIVES:
+            # MyST reads each part of a block quote on its own, and nothing
+            # of an attribution between two of them.
+            for start, end in _quote_parts(body):
+                _read(page, "\n".join(body[start:end]) + "\n", inside + start, depth + 1)
+            return
         _read(page, "\n".join(body) + "\n", inside, depth + 1)
         return
 

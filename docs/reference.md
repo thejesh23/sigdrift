@@ -498,12 +498,19 @@ checked against Sphinx 9.2 and 7.3:
   `fieldlist` and `deflist` extensions on and its other extensions off,
   whatever `conf.py` says. A page that uses the syntax of one of the three
   without the extension shows it as text.
+- In RST, in a block quote (also the content of an `epigraph`, a
+  `highlights` or a `pull-quote`), a directive in lines that are indented
+  under an attribution (`-- Author`). docutils takes those lines for more
+  of the attribution's text. The command line reads them as it does under
+  any other line of text: as a definition, with the directive in it.
 
 **Versions**
 
 The parsers follow the newest of what they stand for: docutils 0.22 and
-later, MyST 5 with markdown-it-py 4. Two differences from older ones are
-known:
+later, and MyST 5.2.1 with markdown-it-py 4.4 and mdit-py-plugins 0.8. A
+[nightly check](validation.md#markdown-blocks) compares them with the
+newest releases, and a patch release follows a release that changes a
+rule. These differences from older ones are known:
 
 - An HTML comment (or `<pre>`, `<script>`, `<style>`) in a list item, a
   footnote or a definition: markdown-it-py 3 ends it at a blank line, and
@@ -512,6 +519,29 @@ known:
 - A grid table with a combining character in a cell (an `e` followed by
   U+0301) is malformed to docutils 0.21 and older, and a table since 0.22
   and to sigdrift.
+- On a MyST page, what markdown-it-py up to 4.3 and mdit-py-plugins up to
+  0.7 read another way (as sigdrift did up to 1.0.4):
+  - An HTML tag with a no-break space or a form feed inside it started an
+    HTML block, and a fence right under it was not read. It is text now.
+  - A link definition could have a label of more than 999 characters, and
+    a title written right against a `<...>` destination when the title
+    went on in the next line. Such lines are text now, and the lines
+    after them can go on with that text.
+  - In a definition list, a line that starts with `:` or `~` and is
+    indented as far as the definition's text ended a block quote there.
+    It goes on with the quote's last paragraph now, and so can the lines
+    after it.
+  - A field's name ended at its first colon. A backslash now keeps a
+    colon in the name: `:a\:b: text` is the field `a:b`, and
+    `:a\: text` is no field.
+  - An unclosed fence in a block quote ended before a last line with only
+    the quote's `>` on it, on a page with no newline at its end. The
+    fence takes that line now. No finding depends on it.
+- In a MyST `{epigraph}`, `{highlights}` or `{pull-quote}`, MyST up to
+  5.2.0 shows nothing of what follows an attribution (`-- Author`), and
+  takes such a line in a nested directive for one. Since 5.2.1 the
+  attribution, with the lines right under it, is text, and what follows it
+  is read: so it is on the command line.
 
 The Sphinx extension has none of these differences: it reads what Sphinx
 parsed.

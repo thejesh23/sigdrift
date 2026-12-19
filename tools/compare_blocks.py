@@ -14,14 +14,16 @@ real pages do.
 The reference is the parser MyST builds, with the ``colon_fence``,
 ``fieldlist`` and ``deflist`` extensions, which is what the command line
 assumes. Two kinds of page are left out, and counted: one markdown-it itself
-fails on (an IndexError on some pages that end without a newline), and one
-it reads wrongly: where a field's text follows a tab in the first line of a
-page, it takes characters from the end of the page for the start of that
-line.
+fails on (up to 4.3, an IndexError on some pages that end without a
+newline), and one it reads wrongly: where a field's text follows a tab in
+the first line of a page, it takes characters from the end of the page for
+the start of that line.
 
-Any difference is a bug in the port, or a change in a newer markdown-it-py
-or mdit-py-plugins: the exit status is then 1. ``--file`` prints what each
-finds in one page. The same seed gives the same pages.
+Any difference is a bug in the port, or a markdown-it-py or mdit-py-plugins
+that is not the one the port follows (4.4 and 0.8; docs/reference.md lists
+what older ones read differently, and a newer one may change a rule again):
+the exit status is then 1. ``--file`` prints what each finds in one page.
+The same seed gives the same pages.
 
 Run it with a Python that has myst-parser. Set SIGDRIFT_SRC=/path/to/sigdrift/src
 to test an unreleased checkout.

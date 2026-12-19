@@ -8,7 +8,7 @@ could start. No pattern on the line itself says which.
 
 So this module is markdown-it's block parser again: the same rules, tried in
 the same order, each a port of the function of the same name in
-markdown-it-py 4.3 and mdit-py-plugins 0.7 (which MyST 5 uses), with MyST's
+markdown-it-py 4.4 and mdit-py-plugins 0.8 (which MyST 5 uses), with MyST's
 own rules among them and its ``colon_fence``, ``deflist`` and ``fieldlist``
 extensions switched on. Where the original builds tokens this only moves on,
 and it keeps what sigdrift reads: the fences, and what decides whose a field
@@ -27,6 +27,8 @@ from typing import NamedTuple
 
 #: markdown-it reads nothing nested deeper than this (its ``maxNesting``).
 MAX_NESTING = 20
+#: The most characters the label of a link definition can have.
+MAX_LABEL_LENGTH = 999
 
 
 class Fence(NamedTuple):
@@ -86,9 +88,15 @@ _HTML_BLOCK_NAMES = (
     "link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|"
     "thead|title|tr|track|ul"
 )
-_ATTRIBUTE = r"(?:\s+[a-zA-Z_:][a-zA-Z0-9:._-]*(?:\s*=\s*(?:[^\"'=<>`\x00-\x20]+|'[^']*'|\"[^\"]*\"))?)"
-_OPEN_TAG = r"<[A-Za-z][A-Za-z0-9\-]*" + _ATTRIBUTE + r"*\s*\/?>"
-_CLOSE_TAG = r"<\/[A-Za-z][A-Za-z0-9\-]*\s*>"
+# The white space a tag may have inside: not all that `\s` takes. A no-break
+# space or a form feed in a tag makes it text (it did not up to markdown-it-py 4.3).
+_TAG_SPACE = r"[ \t\n\r]"
+_ATTRIBUTE = (
+    "(?:" + _TAG_SPACE + "+[a-zA-Z_:][a-zA-Z0-9:._-]*"
+    "(?:" + _TAG_SPACE + "*=" + _TAG_SPACE + r"""*(?:[^"'=<>`\x00-\x20]+|'[^']*'|"[^"]*"))?)"""
+)
+_OPEN_TAG = r"<[A-Za-z][A-Za-z0-9\-]*" + _ATTRIBUTE + "*" + _TAG_SPACE + r"*\/?>"
+_CLOSE_TAG = r"<\/[A-Za-z][A-Za-z0-9\-]*" + _TAG_SPACE + "*>"
 # How each kind of HTML block starts and ends, and whether it can interrupt
 # a paragraph. The last two end at a blank line.
 _HTML_SEQUENCES: list[tuple[re.Pattern[str], re.Pattern[str] | None, bool]] = [
@@ -480,11 +488,9 @@ def _fence(st: _State, start_line: int, end_line: int, silent: bool) -> bool:
         maximum = e_marks[next_line]
         if pos < maximum and s_count[next_line] < blk_indent:
             break  # the block the fence is in ends here
-        if pos >= maximum and next_line == st.unended_line:
-            break  # markdown-it stops at an empty line with no newline after it
         text = st.text[next_line]
         if text[pos] != marker:
-            continue
+            continue  # an empty line too: the character there is its newline
         if s_count[next_line] - blk_indent >= 4:
             continue
         pos = st.skip_chars(next_line, pos, marker)
@@ -496,6 +502,11 @@ def _fence(st: _State, start_line: int, end_line: int, silent: bool) -> bool:
         break
     st.line = next_line + (1 if have_end_marker else 0)
     content = st.get_lines(start_line + 1, next_line, s_count[start_line])
+    if next_line - 1 == st.unended_line and content and not content[-1]:
+        # The page's last line, with no newline after it, and empty once the
+        # markers of a quote are off it (`>`): the fence goes on over it, as
+        # over any empty line, but markdown-it has no line of content for it.
+        content.pop()
     st.out.append(Fence(start_line, st.line, marker, info, content, st.footnote, st.level))
     return True
 
@@ -900,7 +911,9 @@ def _reference(st: _State, start_line: int, end_line: int, silent: bool) -> bool
 
     label_end = -1
     pos = 1
-    while pos < maximum:
+    # The string starts with the `[`: a label of the most characters ends
+    # with the `]` at MAX_LABEL_LENGTH + 1.
+    while pos < maximum and pos <= MAX_LABEL_LENGTH + 1:
         char = string[pos]
         if char == "[":
             return False
@@ -964,7 +977,6 @@ def _reference(st: _State, start_line: int, end_line: int, silent: bool) -> bool
     if _BAD_LINK.search(link) and not _GOOD_DATA_LINK.search(link):
         return False
     destination_end, destination_end_line = pos, next_line
-    start = pos
     while pos < maximum:
         char = string[pos]
         if char == "\n":
@@ -972,7 +984,9 @@ def _reference(st: _State, start_line: int, end_line: int, silent: bool) -> bool
         elif char not in " \t":
             break
         pos += 1
-    # The title, in quotes or parentheses, which may go on over several lines.
+    # The title, in quotes or parentheses, which may go on over several
+    # lines. A space or a new line has to come before it.
+    title_start = pos
     title = _link_title(string, pos, maximum, None)
     while title.can_continue:
         before = maximum
@@ -982,7 +996,7 @@ def _reference(st: _State, start_line: int, end_line: int, silent: bool) -> bool
         pos = before
         title = _link_title(string, pos, maximum, title)
     has_title = False
-    if pos < maximum and start != pos and title.ok:
+    if pos < maximum and title_start != destination_end and title.ok:
         has_title = title.has_text
         pos = title.pos
     else:
@@ -1111,8 +1125,12 @@ def _deflist(st: _State, start_line: int, end_line: int, silent: bool) -> bool:
     if st.is_code_block(start_line):
         return False
     if silent:
-        # Only a new definition can interrupt a paragraph, in a definition.
-        return st.dd_indent >= 0 and _definition_marker(st, start_line) >= 0
+        # Only a new definition can interrupt a paragraph, in a definition,
+        # and only with its marker to the left of the definition's text: one
+        # indented as far as the text goes on with the paragraph.
+        if st.dd_indent < 0:
+            return False
+        return _definition_marker(st, start_line) >= 0 and st.s_count[start_line] < st.blk_indent
     next_line = start_line + 1
     if next_line >= end_line:
         return False
@@ -1181,20 +1199,25 @@ def _deflist(st: _State, start_line: int, end_line: int, silent: bool) -> bool:
 
 
 def _field_marker(st: _State, line: int) -> tuple[int, str]:
-    """The position after ``:name:`` at the start of the line, and the name."""
+    """The position after ``:name:`` at the start of the line, and the name
+    as it is written. A colon after a backslash is part of the name."""
     text = st.text[line]
-    pos = st.b_marks[line] + st.t_shift[line]
-    if pos + 2 >= st.e_marks[line]:
+    start = pos = st.b_marks[line] + st.t_shift[line]
+    maximum = st.e_marks[line]
+    if pos + 2 >= maximum:
         return -1, ""
     if text[pos] != ":":
         return -1, ""
-    close = text.find(":", pos + 1)
-    if close < 0:
-        return -1, ""
-    name = text[pos + 1 : close]
-    if not name.strip():
-        return -1, ""
-    return close + 1, name
+    pos += 1
+    while pos < maximum:
+        char = text[pos]
+        if char == ":":
+            name = text[start + 1 : pos]
+            if name.strip():
+                return pos + 1, name
+            break
+        pos += 2 if char == "\\" else 1  # a backslash, and what it escapes
+    return -1, ""
 
 
 def _fieldlist(st: _State, start_line: int, end_line: int, silent: bool) -> bool:
