@@ -71,6 +71,23 @@ def test_blocks_as_markdown_it_finds_them():
         '<span>\n```a\n```\n\ntext\n<span>\n```b\n```\n': [
             Fence(line=6, end=8, char='`', info='b', content=[], footnote=0, level=0),
         ],
+        # In a tag only a space or a tab is white space: with a no-break space
+        # or a form feed in it, it is text (a tag up to markdown-it-py 4.3).
+        '<a\xa0b>\n```a\n```\n': [
+            Fence(line=1, end=3, char='`', info='a', content=[], footnote=0, level=0),
+        ],
+        '<a b\xa0=\xa0c>\n```a\n```\n': [
+            Fence(line=1, end=3, char='`', info='a', content=[], footnote=0, level=0),
+        ],
+        '</a\x0c>\n```a\n```\n': [
+            Fence(line=1, end=3, char='`', info='a', content=[], footnote=0, level=0),
+        ],
+        # In a value without quotes, and after the tag, any space still goes.
+        '<a b=\xa0c>\u3000\n```a\n```\n': [
+        ],
+        # A tag that starts a block by its name does, whatever follows the name.
+        '<div\xa0b>\n```a\n```\n': [
+        ],
         # A footnote holds what is indented four columns.
         '[^n]: text\n\n    ```a\n    ```\n\n  ```b\n  ```\n': [
             Footnote(number=1, parent=0, label='n'),

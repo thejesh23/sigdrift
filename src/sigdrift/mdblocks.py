@@ -86,9 +86,15 @@ _HTML_BLOCK_NAMES = (
     "link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|"
     "thead|title|tr|track|ul"
 )
-_ATTRIBUTE = r"(?:\s+[a-zA-Z_:][a-zA-Z0-9:._-]*(?:\s*=\s*(?:[^\"'=<>`\x00-\x20]+|'[^']*'|\"[^\"]*\"))?)"
-_OPEN_TAG = r"<[A-Za-z][A-Za-z0-9\-]*" + _ATTRIBUTE + r"*\s*\/?>"
-_CLOSE_TAG = r"<\/[A-Za-z][A-Za-z0-9\-]*\s*>"
+# The white space a tag may have inside: not all that `\s` takes. A no-break
+# space or a form feed in a tag makes it text (it did not up to markdown-it-py 4.3).
+_TAG_SPACE = r"[ \t\n\r]"
+_ATTRIBUTE = (
+    "(?:" + _TAG_SPACE + "+[a-zA-Z_:][a-zA-Z0-9:._-]*"
+    "(?:" + _TAG_SPACE + "*=" + _TAG_SPACE + r"""*(?:[^"'=<>`\x00-\x20]+|'[^']*'|"[^"]*"))?)"""
+)
+_OPEN_TAG = r"<[A-Za-z][A-Za-z0-9\-]*" + _ATTRIBUTE + "*" + _TAG_SPACE + r"*\/?>"
+_CLOSE_TAG = r"<\/[A-Za-z][A-Za-z0-9\-]*" + _TAG_SPACE + "*>"
 # How each kind of HTML block starts and ends, and whether it can interrupt
 # a paragraph. The last two end at a blank line.
 _HTML_SEQUENCES: list[tuple[re.Pattern[str], re.Pattern[str] | None, bool]] = [
