@@ -9,14 +9,15 @@
   markdown-it showed the changes the day they were released
   ([issue 72](https://github.com/thejesh23/sigdrift/issues/72)). Now, as in
   the new versions:
-  - an HTML tag with a no-break space or a form feed inside it is text, and
-    a fence right under it is read;
+  - a tag such as `<a b>` with a no-break space or a form feed inside it
+    is text, and a fence right under it is read (a `<div>` still starts an
+    HTML block by its name);
   - a link definition has a label of 999 characters at most, and its title
     needs a space or a new line before it also when the title goes on in
     the next line;
   - in a definition list, a line with a marker (`:` or `~`) that is
-    indented as far as the definition's text goes on with a block quote
-    there, instead of ending it;
+    indented as far as the lines of the definition, two columns or more,
+    goes on with a block quote there instead of ending it;
   - a colon after a backslash is part of a field's name: `:a\:b: text` is
     one field, and `:a\: text` is none;
   - a fence left open in a block quote takes a last line that holds only
