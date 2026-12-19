@@ -241,6 +241,22 @@ MyST `{eval-rst}` blocks. The extension takes a comment in any of its three
 forms in any file; the command line takes only the RST form in an `.rst`
 file.
 
+A finding points at the line the directive is written on, as on the
+command line. Sphinx's own line numbers are not always those of the file:
+on a MyST page they can be a line or more too far down for a directive
+inside another one, so there the extension looks the line up in the file.
+Where it still differs from the command line:
+
+- For a directive with several signatures, a finding about a later
+  signature points at the directive's first line. On the command line it
+  points at the signature's own line.
+- In a cell of a `csv-table` Sphinx has only the line within the cell, and
+  a finding points there.
+- An ignore comment inside a cell of a grid table, a simple table or a
+  `csv-table` is read by the command line, which reads the cell on its
+  own. The extension looks at the whole line above the directive, which
+  there holds the table's border or other cells too, and does not find it.
+
 Set `sigdrift_reader = "source"` to use the command line's RST and MyST
 parsers instead.
 
@@ -539,6 +555,11 @@ rule. These differences from older ones are known:
   - An unclosed fence in a block quote ended before a last line with only
     the quote's `>` on it, on a page with no newline at its end. The
     fence takes that line now. No finding depends on it.
+- MyST up to 5.0 takes a colon fence (`:::{py:method} f(a)`) for one more
+  option line when it is the first line of a directive written with
+  backticks or tildes, or right under a directive's `:option:` lines, and
+  shows nothing of the directive it opens. Since 5.1 it opens that
+  directive, as on the command line.
 - In a MyST `{epigraph}`, `{highlights}` or `{pull-quote}`, MyST up to
   5.2.0 shows nothing of what follows an attribution (`-- Author`), and
   takes such a line in a nested directive for one. Since 5.2.1 the
