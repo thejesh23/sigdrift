@@ -1,6 +1,6 @@
 {
- "date": "2026-12-19",
- "cpython": "8279de4d74334fa98810d8008cb3337ad13cce28",
+ "date": "2026-12-20",
+ "cpython": "4941cef1099881b076d5fe9c983a2bce3a14f723",
  "sigdrift": "7e8e8c3fee9a56bf35fc11afc5cd31c25e34f041",
  "findings": [
   {
