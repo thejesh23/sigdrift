@@ -99,10 +99,11 @@ S docs/deprecated/distutils/builtdist.rst:340 directory_created unresolved
 S docs/deprecated/distutils/builtdist.rst:341 file_created unresolved
 S docs/deprecated/distutils/builtdist.rst:349 get_special_folder_path unresolved
 S docs/deprecated/distutils/builtdist.rst:378 create_shortcut unresolved
+F docs/deprecated/distutils/apiref.rst:979 SD002 distutils.dir_util.mkpath name | 'name' is positional-only, but the docs do not mark it with '/'
 N signatures 101
 N fields 0
 N checked 71
-N findings 0
+N findings 1
 N unresolved 4
 N no-signature 0
 N unparsable 0

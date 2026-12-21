@@ -8041,7 +8041,7 @@ F library/http.cookies.rst:207 SD001 http.cookies.Morsel.set value | 'value' is 
 F library/http.cookies.rst:257 SD003 http.cookies.Morsel.copy value | no parameter named 'value'
 F library/http.cookies.rst:265 SD001 http.cookies.Morsel.setdefault value | 'value' is not accepted as a keyword; the real name is 'val'
 F library/imaplib.rst:621 SD001 imaplib.IMAP4.store flag_list | 'flag_list' is not accepted as a keyword; the real name is 'flags'
-F library/importlib.resources.rst:84 SD001 importlib.resources.as_file traversable | 'traversable' is not accepted as a keyword; the real name is 'path'
+F library/importlib.resources.rst:84 SD002 importlib.resources.as_file traversable | 'traversable' is positional-only (real name 'path'), but the docs do not mark it with '/'
 F library/importlib.rst:947 SD001 importlib.machinery.ExtensionFileLoader fullname | 'fullname' is not accepted as a keyword; the real name is 'name'
 F library/inspect.rst:479 SD001 inspect.isgeneratorfunction object | 'object' is not accepted as a keyword; the real name is 'obj'
 F library/inspect.rst:503 SD001 inspect.iscoroutinefunction object | 'object' is not accepted as a keyword; the real name is 'obj'
