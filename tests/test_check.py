@@ -503,3 +503,48 @@ def test_object_that_fails_under_inspection_has_no_signature():
     )
     assert [s.qualname for s in report.no_signature] == ["settings"]
     assert report.checked == 1 and len(report.findings) == 1
+
+
+def test_python_refuses_the_dispatch_argument_as_a_keyword():
+    # What the next two tests rest on. (Python 3.11 and 3.12 raise IndexError
+    # from the methods, where later versions raise TypeError.)
+    from sample_pkg import Shape, show
+
+    assert show(1, indent=2) == "base" and Shape().scale(2, origin=0) == "scale"
+    assert Shape.make(1, strict=True) == "make" and Shape.parse("x", strict=True) == "parse"
+    for call in (
+        lambda: show(value=1),
+        lambda: Shape().scale(factor=2),
+        lambda: Shape.make(spec=1),
+        lambda: Shape.parse(text="x"),
+    ):
+        with pytest.raises((TypeError, IndexError)):
+            call()
+
+
+def test_singledispatch_takes_its_first_argument_by_position_only():
+    # importlib.resources.as_file(traversable) documents a singledispatch
+    # function as_file(path). `path=` fails as well ("as_file requires at
+    # least 1 positional argument"): there is no real name to suggest.
+    assert findings(sig("show", "value, indent=0")) == [("SD002", "value", None)]
+    assert findings(sig("show", "item, indent=0")) == [("SD002", "item", None)]
+    assert findings(sig("show", "item, /, indent=0")) == []
+    assert findings(sig("show", "item, /, depth=0")) == [("SD001", "depth", "indent")]
+    # Positional-only findings are opt-in: nothing by default.
+    assert check_signatures([sig("show", "item, indent=0")]).findings == []
+
+
+def test_singledispatchmethod_takes_its_first_argument_by_position_only():
+    assert findings(sig("Shape.scale", "factor, origin=None", directive="method")) == [("SD002", "factor", None)]
+    assert findings(sig("Shape.scale", "amount, origin=None", directive="method")) == [("SD002", "amount", None)]
+    assert findings(sig("Shape.scale", "amount, /, origin=None", directive="method")) == []
+    assert findings(sig("Shape.scale", "self, amount, /, origin=None", directive="method")) == []
+    assert findings(sig("Shape.scale", "amount, /, centre=None", directive="method")) == [("SD001", "centre", "origin")]
+    # Inherited, on a class method and on a static method: the same.
+    assert findings(sig("Square.scale", "amount, origin=None", directive="method")) == [("SD002", "amount", None)]
+    assert findings(sig("Shape.make", "source, strict=False", directive="classmethod")) == [("SD002", "source", None)]
+    assert findings(sig("Shape.make", "source, /, strict=False", directive="classmethod")) == []
+    assert findings(sig("Shape.make", "source, /, exact=False", directive="classmethod")) == [("SD001", "exact", "strict")]
+    assert findings(sig("Shape.parse", "source, strict=False", directive="staticmethod")) == [("SD002", "source", None)]
+    assert findings(sig("Shape.parse", "source, /, strict=False", directive="staticmethod")) == []
+    assert check_signatures([sig("Shape.scale", "amount, origin=None", directive="method")]).findings == []
