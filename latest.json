@@ -1,7 +1,7 @@
 {
- "date": "2026-12-20",
- "cpython": "4941cef1099881b076d5fe9c983a2bce3a14f723",
- "sigdrift": "7e8e8c3fee9a56bf35fc11afc5cd31c25e34f041",
+ "date": "2026-12-21",
+ "cpython": "bb5dc89854e9a31360b07594a0b23541cb5ef2b2",
+ "sigdrift": "976daab871ec41518ab28339ad253e4f742cf1e5",
  "findings": [
   {
    "path": "Doc/builtins/exceptions.rst",
@@ -2616,11 +2616,11 @@
   {
    "path": "Doc/library/importlib.resources.rst",
    "line": 84,
-   "code": "SD001",
+   "code": "SD002",
    "name": "importlib.resources.as_file",
    "param": "traversable",
-   "message": "'traversable' is not accepted as a keyword; the real name is 'path'",
-   "suggestion": "path"
+   "message": "'traversable' is positional-only (real name 'path'), but the docs do not mark it with '/'",
+   "suggestion": null
   },
   {
    "path": "Doc/library/importlib.rst",
@@ -5509,33 +5509,6 @@
    "name": "operator.__ixor__",
    "param": "b",
    "message": "'b' is positional-only, but the docs do not mark it with '/'",
-   "suggestion": null
-  },
-  {
-   "path": "Doc/library/os.rst",
-   "line": 1785,
-   "code": "SD003",
-   "name": "os.sendfile",
-   "param": "headers",
-   "message": "no parameter named 'headers'",
-   "suggestion": null
-  },
-  {
-   "path": "Doc/library/os.rst",
-   "line": 1785,
-   "code": "SD003",
-   "name": "os.sendfile",
-   "param": "trailers",
-   "message": "no parameter named 'trailers'",
-   "suggestion": null
-  },
-  {
-   "path": "Doc/library/os.rst",
-   "line": 1785,
-   "code": "SD003",
-   "name": "os.sendfile",
-   "param": "flags",
-   "message": "no parameter named 'flags'",
    "suggestion": null
   },
   {
@@ -8701,6 +8674,6 @@
  "checked": 3944,
  "unresolved": 279,
  "no_signature": 238,
- "new": 0,
- "gone": 0
+ "new": 1,
+ "gone": 4
 }
