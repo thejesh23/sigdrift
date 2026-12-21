@@ -518,7 +518,8 @@ def _has_exact_form(sig: DocSignature, real: inspect.Signature, implicit_receive
     them on purpose, and this run cannot check them.
     """
     for text in sig.forms:
-        if text is None:
+        # "..." stands for more parameters than are written: not a full list.
+        if text is None or "..." in text:
             continue
         try:
             params = parse_params(text)

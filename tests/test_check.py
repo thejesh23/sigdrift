@@ -597,6 +597,16 @@ def test_without_an_exact_form_every_form_is_reported():
     assert fields_findings(text) == [(3, "SD003", "strict", None)]
 
 
+def test_a_form_that_ends_in_an_ellipsis_is_not_exact():
+    # "..." says there is more than what is written.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None, ...)
+              loads(value, *, fmt=None, strict=False)
+"""
+    assert fields_findings(text) == [(4, "SD003", "strict", None)]
+
+
 def test_an_exact_form_excuses_unknown_names_only():
     # A renamed parameter in another form is still a rename.
     text = """.. module:: sample_pkg
