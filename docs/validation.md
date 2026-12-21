@@ -13,12 +13,12 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 | [Generated pages](#generated-pages) | The command line reading a construct differently from Sphinx, in places real docs rarely go | Every night, 5,000 pages from a new seed, built with the newest Sphinx: the parsers and Sphinx agree on every signature, about 17,000 a night. It found fourteen parser differences on its own, and now shows the others that were found by hand first; all are fixed |
 | [Markdown blocks](#markdown-blocks) | The MyST parser finding a fence where MyST has none, or missing one | Every night, 200,000 random pages given to sigdrift's block reader and to markdown-it, the parser MyST uses: the same fences on every page |
 | [Fuzzing](#fuzzing) | A page, however broken, that makes sigdrift crash or take seconds | Every night on Python 3.11 and 3.15. Run on 1.0.0, it finds that release's three bugs of this kind within a minute |
-| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 337 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3). Every night they run again with the newest Sphinx and myst-parser |
+| [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 349 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3). Every night they run again with the newest Sphinx and myst-parser |
 | [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,418 of 11,796 names (96.8%) on 42 projects plus CPython; every gap explained |
 | [Keyword decisions against code objects](#parsing-and-keyword-decisions) | Wrong accept/reject decisions | 8,445 of 8,445 agree |
 | [Recall on real docs fixes](#recall-on-real-docs-fixes) | Drift that sigdrift misses | 62 of 76 CPython fixes caught; every renamed-parameter fix in 28 other projects caught |
 | [`:param` fields (SD004)](#param-fields-sd004) | Stale `:param` names, as in a half-done rename | 3,283 fields on 42 projects plus CPython: 19 findings, 15 real; the 4 others are Sphinx's test fixtures. SD001 to SD003 output unchanged on every project |
-| [Findings confirmed by calling](#findings-confirmed-by-calling) | False alarms | Every finding filed upstream raised `TypeError` when called as documented |
+| [Findings confirmed by calling](#findings-confirmed-by-calling) | False alarms | Every finding filed upstream raised `TypeError` when called as documented. So did each of the 200 findings of one night on CPython `main` that could be called; reading all 203 of that night showed 4 false alarms, now fixed |
 | [Playground](https://github.com/thejesh23/sigdrift-playground) | Broken setups | 13 scenarios run end to end: command line, MyST, baselines, pre-commit, Sphinx `-W` and GitHub Actions |
 
 Bugs these checks found in sigdrift itself are [listed below](#bugs-this-found); all are fixed.
@@ -623,6 +623,22 @@ The README's [results table](../README.md#results-on-real-projects) lists the
 projects where findings were reported. Findings that turned out to be
 sigdrift's mistakes became the bugs listed below.
 
+**Every finding of one night on CPython.** On 2026-12-20 the 203 findings of
+that night's [run on CPython `main`](#cpython-nightly) (default codes, on
+Linux) were read one by one, with the documented line, the real signature
+and the history of both:
+
+- A build of the same commit on macOS reproduces 200 of them. Each of the
+  200 was called with the documented name as a keyword, and every call
+  raised `TypeError`.
+- 4 of the 203 were sigdrift's mistakes, from two causes
+  ([below](#bugs-this-found)): the 3 that only the Linux run reports, and 1
+  where the name sigdrift suggested fails as well.
+- For the other 199 the documented name does not work as a keyword, as
+  reported. Whether the docs should change is another question, and the
+  maintainers': some names are chosen for the docs on purpose, and an
+  `ignore` entry or a baseline is the answer there.
+
 ## Bugs this found
 
 - Example directives inside `::` literal blocks and `code-block`s were read as
@@ -781,6 +797,20 @@ line):
   that starts with another one, and the extension is given MyST's numbers.
   It now looks the line up in the file. The same happened, on the command
   line too, after a form feed inside a directive.
+
+Found by reading every finding of one night's run on CPython `main`
+(2026-12-20, after 1.0.5):
+
+- `importlib.resources.as_file(traversable)` was reported as renamed, with
+  `path` as the real name. `as_file` is a `functools.singledispatch`
+  function, which takes its first argument by position only: `path=` fails
+  too. Such a parameter is now positional-only, also in a
+  `functools.singledispatchmethod`.
+- On Linux, the `headers`, `trailers` and `flags` of `os.sendfile` were
+  reported as parameters that do not exist. The docs give them in a second
+  signature, for macOS and FreeBSD. When one signature of a directive is
+  exactly the real one, names that only its other signatures have are no
+  longer reported.
 
 Found by a review of 0.9.1 by three AI reviewers (two Fable, one Opus),
 each finding reproduced before it was fixed; the full list is in the
