@@ -55,6 +55,28 @@ def test_findings_become_warnings_with_location(tmp_path):
     assert "SD001 sample_pkg.loads: 'data' is not accepted as a keyword; the real name is 'value'" in lines[0]
 
 
+def test_a_form_of_another_platform_is_left_alone_as_on_the_command_line(tmp_path):
+    page = dedent(
+        """\
+        Sample
+        ======
+
+        .. module:: sample_pkg
+
+        .. function:: loads(value, *, fmt=None)
+                      loads(value, *, fmt=None, strict=False)
+
+           The second form exists on some platforms only.
+
+        .. function:: only_positional(data, /, strict=False)
+        """
+    )
+    _, warnings = build(tmp_path, files={"index.rst": page})
+    lines = [line for line in warnings.splitlines() if "SD0" in line]
+    assert len(lines) == 1, warnings
+    assert "SD003 sample_pkg.only_positional: no parameter named 'strict'" in lines[0]
+
+
 def test_ignore_comment_renders_nothing(tmp_path):
     build(tmp_path)
     html = (tmp_path / "out" / "index.html").read_text()

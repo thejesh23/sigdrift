@@ -488,6 +488,54 @@ def _classify(
     return RENAMED, f"'{param.name}' is not accepted as a keyword; the real name is '{other.name}'", other.name
 
 
+def _lists_exactly(doc_params: list[DocParam], real: inspect.Signature) -> bool:
+    """Whether the documented parameters are the callable's own: every one of
+    them, by its name and in its place, and nothing else. Only ``*args`` and
+    ``**kwargs`` may go by another name."""
+    real_params = list(real.parameters.values())
+    if len(doc_params) != len(real_params):
+        return False
+    for doc, param in zip(doc_params, real_params):
+        if param.kind is param.VAR_POSITIONAL:
+            if doc.kind is not Kind.VAR_POSITIONAL:
+                return False
+        elif param.kind is param.VAR_KEYWORD:
+            if doc.kind is not Kind.VAR_KEYWORD:
+                return False
+        elif doc.kind in (Kind.VAR_POSITIONAL, Kind.VAR_KEYWORD) or doc.name != param.name:
+            return False
+    return True
+
+
+def _has_exact_form(sig: DocSignature, real: inspect.Signature, implicit_receiver: bool) -> bool:
+    """Whether one of the signatures the directive gives this name is the real one.
+
+    CPython documents ``os.sendfile(out_fd, in_fd, offset, count)`` and, under
+    it, ``sendfile(out_fd, in_fd, offset, count, headers=(), trailers=(),
+    flags=0)``: a form that only macOS and FreeBSD have. Where the first form
+    is the whole real signature, as on Linux, the parameters that only the
+    second names belong to another platform (or version): the docs describe
+    them on purpose, and this run cannot check them.
+    """
+    for text in sig.forms:
+        if text is None:
+            continue
+        try:
+            params = parse_params(text)
+        except ParseError:
+            continue
+        # A spelled-out receiver, as check_signatures() takes it off.
+        if (
+            params
+            and params[0].name in ("self", "cls")
+            and (sig.directive not in FUNCTION_DIRECTIVES or implicit_receiver)
+        ):
+            params = params[1:]
+        if _lists_exactly(params, real):
+            return True
+    return False
+
+
 def _lists_base_classes(obj: object, doc_params: list[DocParam], text: str | None) -> bool:
     """``.. class:: Transport(ReadTransport, WriteTransport)`` names bases, not arguments.
 
@@ -689,6 +737,7 @@ def check_signatures(
             add_fields(None, True)
             continue
         report.checked += 1
+        exact_form: bool | None = None  # worked out when a name is unknown
         for param in candidates:
             if _binds_as_keyword(real, param.name):
                 classified = _swallowed_by_var_keyword(doc_params, param, real)
@@ -696,6 +745,13 @@ def check_signatures(
                 classified = _classify(doc_params, param, real)
             if classified is not None:
                 code, message, suggestion = classified
+                if code == UNKNOWN and len(sig.forms) > 1:
+                    # Another form of this callable in the same directive is
+                    # the real signature: this one is for another platform.
+                    if exact_form is None:
+                        exact_form = _has_exact_form(sig, real, implicit_receiver)
+                    if exact_form:
+                        continue
                 add(sig.line, code, param.name, message, suggestion)
         add_fields(real, True)
     return report

@@ -548,3 +548,98 @@ def test_singledispatchmethod_takes_its_first_argument_by_position_only():
     assert findings(sig("Shape.parse", "source, strict=False", directive="staticmethod")) == [("SD002", "source", None)]
     assert findings(sig("Shape.parse", "source, /, strict=False", directive="staticmethod")) == []
     assert check_signatures([sig("Shape.scale", "amount, origin=None", directive="method")]).findings == []
+
+
+def test_a_form_of_another_platform_is_left_alone_when_one_form_is_exact():
+    # os.sendfile in CPython's docs: the form every platform has, then one
+    # with headers=, trailers= and flags= that only macOS and FreeBSD have.
+    # On Linux the first form is the whole real signature.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None)
+              loads(value, *, fmt=None, strict=False, hook=None)
+"""
+    assert fields_findings(text) == []
+    # In either order, and with any number of other forms.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None, strict=False)
+              loads(value, *, fmt=None)
+              loads(value, *, fmt=None, hook=None)
+"""
+    assert fields_findings(text) == []
+
+
+def test_without_an_exact_form_every_form_is_reported():
+    # A form that leaves a parameter out, or renames one, is not the real
+    # signature: nothing then tells another platform's form from a mistake.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value)
+              loads(value, *, fmt=None, strict=False)
+"""
+    assert fields_findings(text) == [(4, "SD003", "strict", None)]
+    text = """.. module:: sample_pkg
+
+.. function:: loads(data, *, fmt=None)
+              loads(data, *, fmt=None, strict=False)
+"""
+    assert fields_findings(text) == [
+        (3, "SD001", "data", "value"),
+        (4, "SD001", "data", "value"),
+        (4, "SD003", "strict", None),
+    ]
+    # One form only: as before.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None, strict=False)
+"""
+    assert fields_findings(text) == [(3, "SD003", "strict", None)]
+
+
+def test_an_exact_form_excuses_unknown_names_only():
+    # A renamed parameter in another form is still a rename.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None)
+              loads(data, *, fmt=None, strict=False)
+"""
+    assert fields_findings(text) == [(4, "SD001", "data", "value")]
+
+
+def test_forms_are_the_signatures_of_one_name_in_one_directive():
+    # Another function in the same directive, or the same function in
+    # another directive, is not a form of this one.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None)
+              only_positional(data, /, strict=False)
+
+.. function:: loads(value, *, fmt=None, strict=False)
+   :no-index:
+"""
+    assert fields_findings(text) == [(4, "SD003", "strict", None), (6, "SD003", "strict", None)]
+
+
+def test_an_exact_form_may_spell_out_the_receiver_and_name_var_arguments_freely():
+    text = """.. module:: sample_pkg
+
+.. class:: Widget(size, colour='red')
+
+   .. method:: resize(self, width, height)
+               resize(self, width, height, depth=0)
+
+      :param depth: Only where the third dimension exists.
+
+.. function:: varargs(first, *others)
+              varargs(first, *others, sep=' ')
+"""
+    assert fields_findings(text) == []
+    # `rest` is not what the function calls its second parameter... but a
+    # plain parameter is never a match for `*rest`.
+    text = """.. module:: sample_pkg
+
+.. function:: varargs(first, rest)
+              varargs(first, *rest, sep=' ')
+"""
+    assert fields_findings(text) == [(4, "SD003", "sep", None)]
