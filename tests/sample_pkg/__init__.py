@@ -188,3 +188,32 @@ class Builder:
     @_init_wrapper
     def __init__(self, name):
         pass
+
+
+@functools.singledispatch
+def show(value, indent=0):
+    """Dispatches on the type of ``value``: ``show(value=1)`` raises TypeError,
+    like ``importlib.resources.as_file(path=...)``."""
+    return "base"
+
+
+class Shape:
+    """Methods that dispatch on the type of their first argument."""
+
+    @functools.singledispatchmethod
+    def scale(self, factor, origin=None):
+        return "scale"
+
+    @functools.singledispatchmethod
+    @classmethod
+    def make(cls, spec, strict=False):
+        return "make"
+
+    @functools.singledispatchmethod
+    @staticmethod
+    def parse(text, strict=False):
+        return "parse"
+
+
+class Square(Shape):
+    pass

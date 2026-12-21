@@ -503,3 +503,186 @@ def test_object_that_fails_under_inspection_has_no_signature():
     )
     assert [s.qualname for s in report.no_signature] == ["settings"]
     assert report.checked == 1 and len(report.findings) == 1
+
+
+def test_python_refuses_the_dispatch_argument_as_a_keyword():
+    # What the next two tests rest on. (Python 3.11 and 3.12 raise IndexError
+    # from the methods, where later versions raise TypeError.)
+    from sample_pkg import Shape, show
+
+    assert show(1, indent=2) == "base" and Shape().scale(2, origin=0) == "scale"
+    assert Shape.make(1, strict=True) == "make" and Shape.parse("x", strict=True) == "parse"
+    for call in (
+        lambda: show(value=1),
+        lambda: Shape().scale(factor=2),
+        lambda: Shape.make(spec=1),
+        lambda: Shape.parse(text="x"),
+    ):
+        with pytest.raises((TypeError, IndexError)):
+            call()
+
+
+def test_singledispatch_takes_its_first_argument_by_position_only():
+    # importlib.resources.as_file(traversable) documents a singledispatch
+    # function as_file(path). `path=` fails as well ("as_file requires at
+    # least 1 positional argument"): there is no real name to suggest.
+    assert findings(sig("show", "value, indent=0")) == [("SD002", "value", None)]
+    assert findings(sig("show", "item, indent=0")) == [("SD002", "item", None)]
+    assert findings(sig("show", "item, /, indent=0")) == []
+    assert findings(sig("show", "item, /, depth=0")) == [("SD001", "depth", "indent")]
+    # Positional-only findings are opt-in: nothing by default.
+    assert check_signatures([sig("show", "item, indent=0")]).findings == []
+
+
+def test_singledispatchmethod_takes_its_first_argument_by_position_only():
+    assert findings(sig("Shape.scale", "factor, origin=None", directive="method")) == [("SD002", "factor", None)]
+    assert findings(sig("Shape.scale", "amount, origin=None", directive="method")) == [("SD002", "amount", None)]
+    assert findings(sig("Shape.scale", "amount, /, origin=None", directive="method")) == []
+    assert findings(sig("Shape.scale", "self, amount, /, origin=None", directive="method")) == []
+    assert findings(sig("Shape.scale", "amount, /, centre=None", directive="method")) == [("SD001", "centre", "origin")]
+    # Inherited, on a class method and on a static method: the same.
+    assert findings(sig("Square.scale", "amount, origin=None", directive="method")) == [("SD002", "amount", None)]
+    assert findings(sig("Shape.make", "source, strict=False", directive="classmethod")) == [("SD002", "source", None)]
+    assert findings(sig("Shape.make", "source, /, strict=False", directive="classmethod")) == []
+    assert findings(sig("Shape.make", "source, /, exact=False", directive="classmethod")) == [("SD001", "exact", "strict")]
+    assert findings(sig("Shape.parse", "source, strict=False", directive="staticmethod")) == [("SD002", "source", None)]
+    assert findings(sig("Shape.parse", "source, /, strict=False", directive="staticmethod")) == []
+    assert check_signatures([sig("Shape.scale", "amount, origin=None", directive="method")]).findings == []
+
+
+def test_a_form_of_another_platform_is_left_alone_when_one_form_is_exact():
+    # os.sendfile in CPython's docs: the form every platform has, then one
+    # with headers=, trailers= and flags= that only macOS and FreeBSD have.
+    # On Linux the first form is the whole real signature.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None)
+              loads(value, *, fmt=None, strict=False, hook=None)
+"""
+    assert fields_findings(text) == []
+    # In either order, and with any number of other forms.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None, strict=False)
+              loads(value, *, fmt=None)
+              loads(value, *, fmt=None, hook=None)
+"""
+    assert fields_findings(text) == []
+
+
+def test_without_an_exact_form_every_form_is_reported():
+    # A form that leaves a parameter out, or renames one, is not the real
+    # signature: nothing then tells another platform's form from a mistake.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value)
+              loads(value, *, fmt=None, strict=False)
+"""
+    assert fields_findings(text) == [(4, "SD003", "strict", None)]
+    text = """.. module:: sample_pkg
+
+.. function:: loads(data, *, fmt=None)
+              loads(data, *, fmt=None, strict=False)
+"""
+    assert fields_findings(text) == [
+        (3, "SD001", "data", "value"),
+        (4, "SD001", "data", "value"),
+        (4, "SD003", "strict", None),
+    ]
+    # One form only: as before.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None, strict=False)
+"""
+    assert fields_findings(text) == [(3, "SD003", "strict", None)]
+
+
+def test_a_form_that_ends_in_an_ellipsis_is_not_exact():
+    # "..." says there is more than what is written.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None, ...)
+              loads(value, *, fmt=None, strict=False)
+"""
+    assert fields_findings(text) == [(4, "SD003", "strict", None)]
+
+
+def test_an_exact_form_excuses_unknown_names_only():
+    # A renamed parameter in another form is still a rename.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None)
+              loads(data, *, fmt=None, strict=False)
+"""
+    assert fields_findings(text) == [(4, "SD001", "data", "value")]
+
+
+def test_forms_are_the_signatures_of_one_name_in_one_directive():
+    # Another function in the same directive, or the same function in
+    # another directive, is not a form of this one.
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None)
+              only_positional(data, /, strict=False)
+
+.. function:: loads(value, *, fmt=None, strict=False)
+   :no-index:
+"""
+    assert fields_findings(text) == [(4, "SD003", "strict", None), (6, "SD003", "strict", None)]
+
+
+def test_an_exact_form_may_spell_out_the_receiver_and_name_var_arguments_freely():
+    text = """.. module:: sample_pkg
+
+.. class:: Widget(size, colour='red')
+
+   .. method:: resize(self, width, height)
+               resize(self, width, height, depth=0)
+
+      :param depth: Only where the third dimension exists.
+
+.. function:: varargs(first, *others)
+              varargs(first, *others, sep=' ')
+"""
+    assert fields_findings(text) == []
+    # `rest` is not what the function calls its second parameter... but a
+    # plain parameter is never a match for `*rest`.
+    text = """.. module:: sample_pkg
+
+.. function:: varargs(first, rest)
+              varargs(first, *rest, sep=' ')
+"""
+    assert fields_findings(text) == [(4, "SD003", "sep", None)]
+
+
+def test_os_sendfile_as_cpython_documents_it():
+    # The real case: on Linux os.sendfile is (out_fd, in_fd, offset, count),
+    # on macOS and FreeBSD it has the three more. Quiet on both; Windows has
+    # no os.sendfile, and an unresolved name is no finding either.
+    text = """.. module:: os
+
+.. function:: sendfile(out_fd, in_fd, offset, count)
+              sendfile(out_fd, in_fd, offset, count, headers=(), trailers=(), flags=0)
+"""
+    assert fields_findings(text) == []
+    # The second form on its own is still checked where the three are missing.
+    import inspect
+    import os
+
+    alone = """.. module:: os
+
+.. function:: sendfile(out_fd, in_fd, offset, count, headers=(), trailers=(), flags=0)
+"""
+    try:
+        has_headers = "headers" in inspect.signature(os.sendfile).parameters
+    except (AttributeError, TypeError, ValueError):
+        has_headers = True  # nothing to compare with: no finding
+    expected = [] if has_headers else [(3, "SD003", name, None) for name in ("headers", "trailers", "flags")]
+    assert fields_findings(alone) == expected
+
+
+def test_importlib_resources_as_file_as_cpython_documents_it():
+    # The real case: as_file(traversable) for a singledispatch as_file(path).
+    assert findings(sig("as_file", "traversable", module="importlib.resources")) == [("SD002", "traversable", None)]
+    assert findings(sig("as_file", "traversable, /", module="importlib.resources")) == []
+    assert check_signatures([sig("as_file", "traversable", module="importlib.resources")]).findings == []

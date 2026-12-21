@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import difflib
 import fnmatch
+import functools
 import importlib
 import inspect
 import re
@@ -225,6 +226,41 @@ def _is_unbound_method(
 FUNCTION_DIRECTIVES = frozenset({"function", "coroutinefunction", "awaitablefunction", "staticmethod"})
 
 
+#: The code every ``functools.singledispatch`` function runs when it is called:
+#: ``wrapper(*args, **kw)``, which raises TypeError ("requires at least 1
+#: positional argument") unless the first argument is passed by position.
+_SINGLEDISPATCH_CODE = functools.singledispatch(lambda arg: None).__code__
+
+
+def _first_by_position(sig: inspect.Signature) -> inspect.Signature:
+    """``sig`` with its first parameter positional-only, as single dispatch takes it."""
+    params = list(sig.parameters.values())
+    if not params or params[0].kind is not inspect.Parameter.POSITIONAL_OR_KEYWORD:
+        return sig
+    first = params[0].replace(kind=inspect.Parameter.POSITIONAL_ONLY)
+    return sig.replace(parameters=[first, *params[1:]])
+
+
+def _dispatch_method(parent: object | None, attr: str) -> tuple[object, bool] | None:
+    """What the ``functools.singledispatchmethod`` named ``attr`` on the class
+    ``parent`` wraps, and whether a call hands it a receiver (``self``/``cls``).
+    None for anything else."""
+    if not isinstance(parent, type):
+        return None
+    try:
+        raw = inspect.getattr_static(parent, attr)
+    except AttributeError:
+        return None
+    if not isinstance(raw, functools.singledispatchmethod):
+        return None
+    func = getattr(raw, "func", None)
+    if isinstance(func, staticmethod):
+        return func.__func__, False
+    if isinstance(func, classmethod):
+        return func.__func__, True
+    return (func, True) if inspect.isfunction(func) else None
+
+
 def _binding_signature(obj: object) -> inspect.Signature:
     """The signature a call binds its keywords against.
 
@@ -242,6 +278,10 @@ def _binding_signature(obj: object) -> inspect.Signature:
             # A class whose __init__ is wrapped: the same rule, on __init__.
             params = list(_binding_signature(init).parameters.values())[1:]  # self
             return inspect.Signature(params)
+    if getattr(obj, "__code__", None) is _SINGLEDISPATCH_CODE:
+        # functools.singledispatch: the function that runs picks what to call
+        # by the type of args[0], so its first argument is never a keyword.
+        return _first_by_position(_binding_signature(obj.__wrapped__))  # type: ignore[attr-defined]
     sig = inspect.signature(obj, **_SIGNATURE_OPTIONS)
     if not hasattr(obj, "__wrapped__"):
         return sig
@@ -291,6 +331,21 @@ def _real_signature(
 ) -> tuple[inspect.Signature | None, bool]:
     """The signature a call binds against, and whether the callable's receiver
     (``self``/``cls``) is implicit: dropped here, already bound, or a class."""
+    dispatched = _dispatch_method(parent, attr)
+    if dispatched is not None:
+        # functools.singledispatchmethod: what a lookup on the class returns
+        # differs between Python versions, so read the wrapped function. The
+        # call dispatches on the first argument after the receiver, which is
+        # therefore never a keyword.
+        func, receiver = dispatched
+        try:
+            sig = _binding_signature(func)
+        except Exception:  # noqa: BLE001 - as below: no signature
+            return None, False
+        params = list(sig.parameters.values())
+        if receiver and params and params[0].kind in (params[0].POSITIONAL_ONLY, params[0].POSITIONAL_OR_KEYWORD):
+            params = params[1:]
+        return _first_by_position(sig.replace(parameters=params)), receiver
     try:
         sig = _binding_signature(obj)
     except Exception:  # noqa: BLE001
@@ -431,6 +486,55 @@ def _classify(
             None,
         )
     return RENAMED, f"'{param.name}' is not accepted as a keyword; the real name is '{other.name}'", other.name
+
+
+def _lists_exactly(doc_params: list[DocParam], real: inspect.Signature) -> bool:
+    """Whether the documented parameters are the callable's own: every one of
+    them, by its name and in its place, and nothing else. Only ``*args`` and
+    ``**kwargs`` may go by another name."""
+    real_params = list(real.parameters.values())
+    if len(doc_params) != len(real_params):
+        return False
+    for doc, param in zip(doc_params, real_params):
+        if param.kind is param.VAR_POSITIONAL:
+            if doc.kind is not Kind.VAR_POSITIONAL:
+                return False
+        elif param.kind is param.VAR_KEYWORD:
+            if doc.kind is not Kind.VAR_KEYWORD:
+                return False
+        elif doc.kind in (Kind.VAR_POSITIONAL, Kind.VAR_KEYWORD) or doc.name != param.name:
+            return False
+    return True
+
+
+def _has_exact_form(sig: DocSignature, real: inspect.Signature, implicit_receiver: bool) -> bool:
+    """Whether one of the signatures the directive gives this name is the real one.
+
+    CPython documents ``os.sendfile(out_fd, in_fd, offset, count)`` and, under
+    it, ``sendfile(out_fd, in_fd, offset, count, headers=(), trailers=(),
+    flags=0)``: a form that only macOS and FreeBSD have. Where the first form
+    is the whole real signature, as on Linux, the parameters that only the
+    second names belong to another platform (or version): the docs describe
+    them on purpose, and this run cannot check them.
+    """
+    for text in sig.forms:
+        # "..." stands for more parameters than are written: not a full list.
+        if text is None or "..." in text:
+            continue
+        try:
+            params = parse_params(text)
+        except ParseError:
+            continue
+        # A spelled-out receiver, as check_signatures() takes it off.
+        if (
+            params
+            and params[0].name in ("self", "cls")
+            and (sig.directive not in FUNCTION_DIRECTIVES or implicit_receiver)
+        ):
+            params = params[1:]
+        if _lists_exactly(params, real):
+            return True
+    return False
 
 
 def _lists_base_classes(obj: object, doc_params: list[DocParam], text: str | None) -> bool:
@@ -634,6 +738,7 @@ def check_signatures(
             add_fields(None, True)
             continue
         report.checked += 1
+        exact_form: bool | None = None  # worked out when a name is unknown
         for param in candidates:
             if _binds_as_keyword(real, param.name):
                 classified = _swallowed_by_var_keyword(doc_params, param, real)
@@ -641,6 +746,13 @@ def check_signatures(
                 classified = _classify(doc_params, param, real)
             if classified is not None:
                 code, message, suggestion = classified
+                if code == UNKNOWN and len(sig.forms) > 1:
+                    # Another form of this callable in the same directive is
+                    # the real signature: this one is for another platform.
+                    if exact_form is None:
+                        exact_form = _has_exact_form(sig, real, implicit_receiver)
+                    if exact_form:
+                        continue
                 add(sig.line, code, param.name, message, suggestion)
         add_fields(real, True)
     return report

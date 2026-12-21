@@ -77,12 +77,12 @@ first, record them as accepted and fail only on new drift:
 
 ```console
 $ sigdrift Doc --baseline sigdrift-baseline.json --update-baseline
-wrote 205 baseline entries (214 finding(s)) to sigdrift-baseline.json
+wrote 204 baseline entries (213 finding(s)) to sigdrift-baseline.json
 $ sigdrift Doc --baseline sigdrift-baseline.json
-0 finding(s) in 3714 checked signature(s); 378 unresolved, 250 without a signature; 214 more accepted by the baseline
+0 finding(s) in 3714 checked signature(s); 378 unresolved, 250 without a signature; 213 more accepted by the baseline
 ```
 
-That's CPython's docs: all 214 existing findings accepted, so the next run
+That's CPython's docs: all 213 existing findings accepted, so the next run
 passes and only new drift fails.
 
 - Commit `sigdrift-baseline.json`.
@@ -453,6 +453,24 @@ parameters taken by a real `*args`, bracketed parameters (unless
 `include-brackets`), a leading `self` or `cls`, and `.. class:: Name(Base)`
 lines that list base classes.
 
+Two more rules, both from CPython's docs:
+
+- **Single dispatch.** A `functools.singledispatch` function picks what to
+  run by the type of its first positional argument, and raises `TypeError`
+  when that argument is passed as a keyword, under any name
+  (`importlib.resources.as_file`). Its first parameter is read as
+  positional-only, and so is the first one after `self` or `cls` of a
+  `functools.singledispatchmethod`. A name the docs give it without `/` is
+  an SD002 finding, not SD001, and no real name is suggested.
+- **A signature for another platform.** A directive can give one callable
+  several signatures. When one of them lists the real parameters exactly
+  (each by its name, in order, nothing more), a name that only the other
+  signatures have is not reported as SD003. It belongs to a form that
+  exists elsewhere, like the `headers`, `trailers` and `flags` of
+  `os.sendfile`, which CPython documents in a second signature and only
+  macOS and FreeBSD have. A renamed parameter (SD001) is reported in every
+  signature, and without an exact one everything is reported.
+
 ## Limits
 
 - Importing a module runs its import-time code. List modules with side effects
@@ -465,6 +483,11 @@ lines that list base classes.
   project's history, then add an `ignore` entry.
 - Before renaming docs to match the code, check type stubs and other platforms'
   implementations: the code can be the side that's wrong.
+- A signature for another platform is told from a mistake only by the exact
+  signature next to it (see [How it works](#how-it-works)). So a parameter
+  that was removed from the code, and that the docs still show in a second
+  signature of the same directive, is not reported either. To check such a
+  form, run sigdrift on a platform that has it.
 - The command line reads pages with its own RST and MyST parsers, not with
   Sphinx. The next section lists every place known where they read a page
   differently.

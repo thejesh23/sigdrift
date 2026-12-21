@@ -179,6 +179,12 @@ class DocSignature:
     #: The parameter text of every signature of the directive (overloads),
     #: set alongside ``fields``: a field may describe any of them.
     overloads: tuple[str | None, ...] = ()
+    #: The parameter text of every signature the directive gives this same
+    #: name, this one included: the forms of one callable, as in
+    #: ``sendfile(out_fd, in_fd, offset, count)`` followed by
+    #: ``sendfile(out_fd, in_fd, offset, count, headers=(), ...)``. Empty
+    #: when the directive names the callable once.
+    forms: tuple[str | None, ...] = ()
 
     @property
     def fullname(self) -> str:
@@ -190,6 +196,19 @@ class DocSignature:
         with an empty ``:module:`` option, which sets ``module`` to "".
         """
         return f"{self.module}.{self.qualname}" if self.module else self.qualname
+
+
+def set_forms(sigs: list[DocSignature], first: int = 0) -> None:
+    """Tell the signatures of one directive, ``sigs[first:]``, which of them
+    document the same name: each gets the parameter text of all of those."""
+    by_name: dict[str, list[int]] = {}
+    for index in range(first, len(sigs)):
+        by_name.setdefault(sigs[index].qualname, []).append(index)
+    for indexes in by_name.values():
+        if len(indexes) > 1:
+            forms = tuple(sigs[index].params for index in indexes)
+            for index in indexes:
+                sigs[index] = replace(sigs[index], forms=forms)
 
 
 def _split_signature(text: str) -> tuple[str, str | None] | None:
@@ -888,6 +907,7 @@ def parse_rst_fragment(
                     DocSignature(path, lineno + line_offset, name, sig_module, named[0], split[1], ignored)
                 )
         if checked:
+            set_forms(found, first)
             fields = _directive_fields(lines, idx, indent)
             if fields and len(found) > first:
                 fields = tuple(replace(f, line=f.line + line_offset) for f in fields)

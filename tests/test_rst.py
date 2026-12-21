@@ -1591,3 +1591,51 @@ def test_quoted_literal_blocks_are_not_read():
         "real_after_blank", "real_after_two", "real_in_item", "real_after_indented_literal", "after_another_quote", "real_after_text",
         "real_in_note", "real_after_dedent", "last",
     ]
+
+
+def test_signatures_of_one_name_in_one_directive_are_its_forms():
+    text = dedent(
+        """\
+        .. module:: pkg
+
+        .. function:: send(out, count)
+                      send(out, count, headers=())
+                      receive(source)
+                      send
+
+        .. function:: send(out, count, flags=0)
+           :no-index:
+
+        .. class:: Box(size)
+
+           .. method:: Box.fill(item)
+                       fill(item, times)
+        """
+    )
+    sigs = parse_rst(Path("doc.rst"), text)
+    assert [(s.line, s.qualname, s.forms) for s in sigs] == [
+        (3, "send", ("out, count", "out, count, headers=()", None)),
+        (4, "send", ("out, count", "out, count, headers=()", None)),
+        (5, "receive", ()),
+        (6, "send", ("out, count", "out, count, headers=()", None)),
+        # Another directive is another description, not a form of the first.
+        (8, "send", ()),
+        (11, "Box", ()),
+        # Written with and without the class: the same method.
+        (13, "Box.fill", ("item", "item, times")),
+        (14, "Box.fill", ("item", "item, times")),
+    ]
+
+
+def test_forms_are_kept_when_the_directive_has_fields():
+    text = dedent(
+        """\
+        .. function:: send(out, count)
+                      send(out, count, headers=())
+
+           :param headers: Only on some platforms.
+        """
+    )
+    first, second = parse_rst(Path("doc.rst"), text)
+    assert first.forms == second.forms == ("out, count", "out, count, headers=()")
+    assert [f.name for f in first.fields] == ["headers"] and first.overloads == first.forms
