@@ -63,9 +63,16 @@ BARE_CONF = (
 def key(sig, root: Path) -> tuple:
     path = Path(sig.path).resolve()
     rel = path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
-    params = re.sub(r"\s+", " ", sig.params) if sig.params else sig.params
+    params = _one_space(sig.params)
+    # The forms too: which signatures of the directive document the same name
+    # decides what is reported of each (see check._has_exact_form).
     return (rel, _SAME_AS.get(sig.directive, sig.directive), sig.module, sig.qualname, params,
-            tuple(f.name for f in sig.fields), tuple(sorted(sig.ignored)))
+            tuple(f.name for f in sig.fields), tuple(sorted(sig.ignored)),
+            tuple(_one_space(form) for form in sig.forms))
+
+
+def _one_space(params: str | None) -> str | None:
+    return re.sub(r"\s+", " ", params) if params else params
 
 
 def main() -> None:
@@ -112,9 +119,10 @@ def main() -> None:
     print(f"{sum(from_sphinx.values())} signatures from Sphinx, {sum(from_source.values())} from "
           f"sigdrift's parsers; {len(only_sphinx)} only from Sphinx, {len(only_source)} only from the parsers")
     for label, group in (("sphinx-only", only_sphinx), ("parser-only", only_source)):
-        for path, directive, module, qualname, params, fields, ignored in group:
+        for path, directive, module, qualname, params, fields, ignored, forms in group:
             name = f"{module}.{qualname}" if module else qualname
-            print(f"{label} {path} {directive} {name}({params if params is not None else ''})")
+            also = f" [{len(forms)} forms]" if forms else ""
+            print(f"{label} {path} {directive} {name}({params if params is not None else ''}){also}")
     if args.strict and (only_sphinx or only_source):
         sys.exit(1)
 
