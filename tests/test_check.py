@@ -653,3 +653,36 @@ def test_an_exact_form_may_spell_out_the_receiver_and_name_var_arguments_freely(
               varargs(first, *rest, sep=' ')
 """
     assert fields_findings(text) == [(4, "SD003", "sep", None)]
+
+
+def test_os_sendfile_as_cpython_documents_it():
+    # The real case: on Linux os.sendfile is (out_fd, in_fd, offset, count),
+    # on macOS and FreeBSD it has the three more. Quiet on both; Windows has
+    # no os.sendfile, and an unresolved name is no finding either.
+    text = """.. module:: os
+
+.. function:: sendfile(out_fd, in_fd, offset, count)
+              sendfile(out_fd, in_fd, offset, count, headers=(), trailers=(), flags=0)
+"""
+    assert fields_findings(text) == []
+    # The second form on its own is still checked where the three are missing.
+    import inspect
+    import os
+
+    alone = """.. module:: os
+
+.. function:: sendfile(out_fd, in_fd, offset, count, headers=(), trailers=(), flags=0)
+"""
+    try:
+        has_headers = "headers" in inspect.signature(os.sendfile).parameters
+    except (AttributeError, TypeError, ValueError):
+        has_headers = True  # nothing to compare with: no finding
+    expected = [] if has_headers else [(3, "SD003", name, None) for name in ("headers", "trailers", "flags")]
+    assert fields_findings(alone) == expected
+
+
+def test_importlib_resources_as_file_as_cpython_documents_it():
+    # The real case: as_file(traversable) for a singledispatch as_file(path).
+    assert findings(sig("as_file", "traversable", module="importlib.resources")) == [("SD002", "traversable", None)]
+    assert findings(sig("as_file", "traversable, /", module="importlib.resources")) == []
+    assert check_signatures([sig("as_file", "traversable", module="importlib.resources")]).findings == []
