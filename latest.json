@@ -1,6 +1,6 @@
 {
  "date": "2026-12-21",
- "cpython": "bb5dc89854e9a31360b07594a0b23541cb5ef2b2",
+ "cpython": "4aedc9f21ec7381755da706b460acea174b7a7d9",
  "sigdrift": "976daab871ec41518ab28339ad253e4f742cf1e5",
  "findings": [
   {
@@ -5657,7 +5657,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 418,
+   "line": 359,
    "code": "SD002",
    "name": "pickle.Pickler.dump",
    "param": "obj",
@@ -5666,7 +5666,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 423,
+   "line": 364,
    "code": "SD002",
    "name": "pickle.Pickler.persistent_id",
    "param": "obj",
@@ -5675,7 +5675,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 539,
+   "line": 480,
    "code": "SD002",
    "name": "pickle.Unpickler.persistent_load",
    "param": "pid",
@@ -5684,7 +5684,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 553,
+   "line": 494,
    "code": "SD002",
    "name": "pickle.Unpickler.find_class",
    "param": "module",
@@ -5693,7 +5693,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 553,
+   "line": 494,
    "code": "SD002",
    "name": "pickle.Unpickler.find_class",
    "param": "name",
@@ -5702,7 +5702,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 566,
+   "line": 507,
    "code": "SD002",
    "name": "pickle.PickleBuffer",
    "param": "buffer",
@@ -5711,7 +5711,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 779,
+   "line": 720,
    "code": "SD002",
    "name": "object.__reduce_ex__",
    "param": "protocol",
@@ -6935,7 +6935,7 @@
   },
   {
    "path": "Doc/library/subprocess.rst",
-   "line": 898,
+   "line": 911,
    "code": "SD001",
    "name": "subprocess.Popen.send_signal",
    "param": "signal",
@@ -8674,6 +8674,6 @@
  "checked": 3944,
  "unresolved": 279,
  "no_signature": 238,
- "new": 1,
- "gone": 4
+ "new": 0,
+ "gone": 0
 }
