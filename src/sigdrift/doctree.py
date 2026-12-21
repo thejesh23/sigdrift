@@ -39,6 +39,7 @@ from .rst import (
     _split_signature,
     ignored_names,
     parse_field,
+    set_forms,
     source_lines,
 )
 
@@ -229,6 +230,7 @@ def capture(app, domain: str, objtype: str, content: addnodes.desc_content) -> N
         )
     if not sigs:
         return
+    set_forms(sigs)
     fields = _fields(content, source if markdown else "", line)
     if fields:
         # As in the RST parser: the first signature carries the fields, and

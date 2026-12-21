@@ -94,6 +94,33 @@ def test_matches_the_rst_parser_except_lines_of_overloads(tmp_path):
     assert [s.line for s in from_rst] == [7, 8, 13, 17, 19, 22]
 
 
+def test_signatures_of_one_name_are_its_forms_as_in_the_rst_parser(tmp_path):
+    page = dedent(
+        """\
+        Sample
+        ======
+
+        .. module:: sample_pkg
+
+        .. function:: loads(value, *, fmt=None)
+                      loads(value, *, fmt=None, strict=False)
+                      only_positional(data, /)
+
+        .. function:: loads(value, *, fmt=None, hook=None)
+           :no-index:
+        """
+    )
+    from_sphinx = read(tmp_path, {"index.rst": page})["index"]
+    from_rst = parse_rst(Path("index.rst"), page)
+    assert [(s.qualname, s.forms) for s in from_sphinx] == [(s.qualname, s.forms) for s in from_rst]
+    assert [s.forms for s in from_sphinx] == [
+        ("value, *, fmt=None", "value, *, fmt=None, strict=False"),
+        ("value, *, fmt=None", "value, *, fmt=None, strict=False"),
+        (),
+        (),
+    ]
+
+
 def test_fields_and_ignores(tmp_path):
     loads, second, nested, *_ = read(tmp_path, {"index.rst": PAGE})["index"]
     assert [(f.line, f.kind, f.name) for f in loads.fields] == [(10, "param", "data"), (11, "type", "data")]
