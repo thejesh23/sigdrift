@@ -26,7 +26,7 @@ keyword argument.
 It runs as a command-line tool, a Sphinx extension, a pre-commit hook or a
 GitHub Action, and reads both reStructuredText and MyST Markdown. It can also
 check [translations](#translations) of the docs. On CPython's own docs it finds
-214 mismatches in under a second.
+213 mismatches in under a second.
 
 ## Install
 
@@ -75,7 +75,7 @@ $ sigdrift docs/ --baseline sigdrift-baseline.json --update-baseline
 $ sigdrift docs/ --baseline sigdrift-baseline.json
 ```
 
-On CPython's docs this accepts all 214 findings, and the next run passes.
+On CPython's docs this accepts all 213 findings, and the next run passes.
 
 ## Run it automatically
 
@@ -131,7 +131,7 @@ In CI, the GitHub Action runs it with `command: translations` and `source:`
 
 | Project | Signatures checked | Findings | Status |
 |---|---|---|---|
-| CPython 3.15.2 docs | 3,714 | 214 | 0.6 seconds; the Sphinx extension reports the same 214 |
+| CPython 3.15.2 docs | 3,714 | 213 | 0.6 seconds; the Sphinx extension reports the same 213 |
 | cryptography 51.0.1 | 465 | 13 reported, plus 14 where the Rust code differs from its own type stubs | [reported](https://github.com/pyca/cryptography/issues/16135), [fixed](https://github.com/pyca/cryptography/pull/16136) |
 | aiohttp 3.14.5 | 183 | 9 reported | [reported](https://github.com/aio-libs/aiohttp/issues/14604), [fix open](https://github.com/aio-libs/aiohttp/pull/14605) |
 | h5py 3.16.0 | 54 | 9 reported | [reported](https://github.com/h5py/h5py/issues/3045), [fixed](https://github.com/h5py/h5py/pull/3046) |
