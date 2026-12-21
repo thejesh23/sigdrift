@@ -14,7 +14,10 @@ documented ([validation](docs/validation.md#findings-confirmed-by-calling)).
   `TypeError` too. The first parameter of such a function is now
   positional-only, and so is the first one after `self` or `cls` of a
   `functools.singledispatchmethod`: a name written for it without `/` is an
-  SD002 finding (off by default), with no name suggested.
+  SD002 finding (off by default), with no name suggested. In the corpus this
+  finds one more of the kind: setuptools documents
+  `distutils.dir_util.mkpath(name[, ...])`, and `mkpath(name=...)` raises
+  `TypeError`.
 - **A signature for another platform is not reported when the one next to it
   is exact.** CPython documents `os.sendfile` twice in one directive: the
   form every platform has, and one with `headers`, `trailers` and `flags`
@@ -24,7 +27,8 @@ documented ([validation](docs/validation.md#findings-confirmed-by-calling)).
   only the other signatures have are now left alone, on the command line and
   in the Sphinx extension. A renamed parameter is still reported in every
   signature, and without an exact signature nothing changes. The
-  [reference](docs/reference.md#limits) says what this can miss.
+  [reference](docs/reference.md#limits) says what this can miss. This rule
+  changes nothing in the output of the 43 corpus projects.
 
 ## 1.0.5 (2026-12-18)
 
