@@ -1,6 +1,6 @@
 {
- "date": "2026-12-21",
- "cpython": "4aedc9f21ec7381755da706b460acea174b7a7d9",
+ "date": "2026-12-22",
+ "cpython": "f50f14d2d079b80c2be7371240e3c3259c741057",
  "sigdrift": "976daab871ec41518ab28339ad253e4f742cf1e5",
  "findings": [
   {
@@ -167,7 +167,7 @@
   },
   {
    "path": "Doc/library/asyncio-eventloop.rst",
-   "line": 1090,
+   "line": 1178,
    "code": "SD001",
    "name": "asyncio.loop.sock_recv",
    "param": "nbytes",
@@ -176,7 +176,7 @@
   },
   {
    "path": "Doc/library/asyncio-eventloop.rst",
-   "line": 1374,
+   "line": 1462,
    "code": "SD001",
    "name": "asyncio.loop.add_signal_handler",
    "param": "signum",
@@ -239,7 +239,7 @@
   },
   {
    "path": "Doc/library/asyncio-task.rst",
-   "line": 1365,
+   "line": 1518,
    "code": "SD002",
    "name": "asyncio.Task.add_done_callback",
    "param": "callback",
@@ -248,7 +248,7 @@
   },
   {
    "path": "Doc/library/asyncio-task.rst",
-   "line": 1374,
+   "line": 1527,
    "code": "SD002",
    "name": "asyncio.Task.remove_done_callback",
    "param": "callback",
@@ -257,7 +257,7 @@
   },
   {
    "path": "Doc/library/asyncio-task.rst",
-   "line": 1448,
+   "line": 1601,
    "code": "SD002",
    "name": "asyncio.Task.set_name",
    "param": "value",
@@ -5657,7 +5657,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 359,
+   "line": 353,
    "code": "SD002",
    "name": "pickle.Pickler.dump",
    "param": "obj",
@@ -5666,7 +5666,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 364,
+   "line": 358,
    "code": "SD002",
    "name": "pickle.Pickler.persistent_id",
    "param": "obj",
@@ -5675,7 +5675,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 480,
+   "line": 474,
    "code": "SD002",
    "name": "pickle.Unpickler.persistent_load",
    "param": "pid",
@@ -5684,7 +5684,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 494,
+   "line": 488,
    "code": "SD002",
    "name": "pickle.Unpickler.find_class",
    "param": "module",
@@ -5693,7 +5693,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 494,
+   "line": 488,
    "code": "SD002",
    "name": "pickle.Unpickler.find_class",
    "param": "name",
@@ -5702,7 +5702,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 507,
+   "line": 500,
    "code": "SD002",
    "name": "pickle.PickleBuffer",
    "param": "buffer",
@@ -5711,7 +5711,7 @@
   },
   {
    "path": "Doc/library/pickle.rst",
-   "line": 720,
+   "line": 713,
    "code": "SD002",
    "name": "object.__reduce_ex__",
    "param": "protocol",
@@ -6935,7 +6935,7 @@
   },
   {
    "path": "Doc/library/subprocess.rst",
-   "line": 911,
+   "line": 915,
    "code": "SD001",
    "name": "subprocess.Popen.send_signal",
    "param": "signal",
@@ -6980,7 +6980,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 464,
+   "line": 465,
    "code": "SD002",
    "name": "sys.excepthook",
    "param": "type",
@@ -6989,7 +6989,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 464,
+   "line": 465,
    "code": "SD002",
    "name": "sys.excepthook",
    "param": "value",
@@ -6998,7 +6998,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 464,
+   "line": 465,
    "code": "SD002",
    "name": "sys.excepthook",
    "param": "traceback",
@@ -7007,7 +7007,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 973,
+   "line": 974,
    "code": "SD002",
    "name": "sys.getrefcount",
    "param": "object",
@@ -7016,7 +7016,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1374,
+   "line": 1375,
    "code": "SD002",
    "name": "sys.intern",
    "param": "string",
@@ -7025,7 +7025,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1478,
+   "line": 1479,
    "code": "SD002",
    "name": "sys._is_immortal",
    "param": "op",
@@ -7034,7 +7034,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1496,
+   "line": 1497,
    "code": "SD002",
    "name": "sys._is_interned",
    "param": "string",
@@ -7043,7 +7043,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1807,
+   "line": 1808,
    "code": "SD002",
    "name": "sys.setdlopenflags",
    "param": "n",
@@ -7052,7 +7052,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1891,
+   "line": 1892,
    "code": "SD002",
    "name": "sys.setprofile",
    "param": "profilefunc",
@@ -7061,7 +7061,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1942,
+   "line": 1943,
    "code": "SD002",
    "name": "sys.setrecursionlimit",
    "param": "limit",
@@ -7070,7 +7070,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1961,
+   "line": 1962,
    "code": "SD002",
    "name": "sys.setswitchinterval",
    "param": "interval",
@@ -7079,7 +7079,7 @@
   },
   {
    "path": "Doc/library/sys.rst",
-   "line": 1974,
+   "line": 1975,
    "code": "SD002",
    "name": "sys.settrace",
    "param": "tracefunc",
