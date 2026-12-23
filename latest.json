@@ -1,6 +1,6 @@
 {
- "date": "2026-12-22",
- "cpython": "f50f14d2d079b80c2be7371240e3c3259c741057",
+ "date": "2026-12-23",
+ "cpython": "ebb6414ec0328e48c08f8d6a5226b24a7cfecbb4",
  "sigdrift": "976daab871ec41518ab28339ad253e4f742cf1e5",
  "findings": [
   {
@@ -182,6 +182,24 @@
    "param": "signum",
    "message": "'signum' is not accepted as a keyword; the real name is 'sig'",
    "suggestion": "sig"
+  },
+  {
+   "path": "Doc/library/asyncio-extending.rst",
+   "line": 51,
+   "code": "SD003",
+   "name": "asyncio.BaseEventLoop._make_socket_transport",
+   "param": "context",
+   "message": "no parameter named 'context'",
+   "suggestion": null
+  },
+  {
+   "path": "Doc/library/asyncio-extending.rst",
+   "line": 132,
+   "code": "SD002",
+   "name": "asyncio._set_running_loop",
+   "param": "loop",
+   "message": "'loop' is positional-only, but the docs do not mark it with '/'",
+   "suggestion": null
   },
   {
    "path": "Doc/library/asyncio-future.rst",
@@ -7268,7 +7286,7 @@
   },
   {
    "path": "Doc/library/test.rst",
-   "line": 1145,
+   "line": 1167,
    "code": "SD001",
    "name": "test.support.check_disallow_instantiation",
    "param": "test_case",
@@ -7277,7 +7295,7 @@
   },
   {
    "path": "Doc/library/test.rst",
-   "line": 1596,
+   "line": 1618,
    "code": "SD002",
    "name": "test.support.os_helper.EnvironmentVarGuard.unset",
    "param": "envvar",
@@ -7286,7 +7304,7 @@
   },
   {
    "path": "Doc/library/test.rst",
-   "line": 1647,
+   "line": 1669,
    "code": "SD001",
    "name": "test.support.os_helper.rmdir",
    "param": "filename",
@@ -8671,9 +8689,9 @@
    "suggestion": null
   }
  ],
- "checked": 3944,
+ "checked": 3955,
  "unresolved": 279,
  "no_signature": 238,
- "new": 0,
+ "new": 2,
  "gone": 0
 }
