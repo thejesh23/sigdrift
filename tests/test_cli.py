@@ -144,7 +144,7 @@ def test_nothing_checked_is_an_error_not_a_pass(tmp_path, monkeypatch, capsys):
     text = ".. module:: sample_pkg.broken\n\n.. function:: loads(data)\n"
     assert run_doc(tmp_path, monkeypatch, text) == 2
     err = capsys.readouterr().err
-    assert "none of the 1 documented name(s) could be imported" in err
+    assert "none of the 1 documented name(s) could be found" in err
     assert "ModuleNotFoundError: No module named 'a_dependency_that_is_not_installed'" in err
 
 
@@ -272,7 +272,7 @@ def test_no_signature_is_not_reported_as_not_importable(tmp_path, monkeypatch, c
         ".. function:: getattr(object, name)\n   :module: builtins\n\n.. module:: not_here\n\n.. function:: f(x)\n"
     )
     assert main(["doc.rst"]) == 0
-    assert "could be imported" not in capsys.readouterr().err
+    assert "could be found" not in capsys.readouterr().err
 
 
 def test_an_empty_folder_next_to_a_file_is_an_error(doc, capsys):
@@ -383,3 +383,57 @@ def test_closed_stdout_and_stderr(tmp_path, monkeypatch):
     assert out.getvalue().splitlines() == [
         f"{path}:3: SD001 sample_pkg.loads: 'data' is not accepted as a keyword; the real name is 'value'"
     ]
+
+
+def test_pages_without_a_module_get_advice_about_default_module(tmp_path, monkeypatch, capsys):
+    # psutil, curio and huey: "install the package" while it was installed.
+    assert run_doc(tmp_path, monkeypatch, ".. function:: loads(data)\n.. function:: Widget(size)\n") == 2
+    err = capsys.readouterr().err
+    assert "none of the 2 documented name(s) could be found" in err
+    assert "2 of them are on pages that declare no module" in err and "--default-module mypkg" in err
+    assert "installed" not in err
+
+
+def test_a_module_without_the_documented_names_gets_advice_about_aliases(tmp_path, monkeypatch, capsys):
+    assert run_doc(tmp_path, monkeypatch, ".. module:: sample_pkg\n\n.. function:: nothing_here(data)\n") == 2
+    err = capsys.readouterr().err
+    assert "sample_pkg has no nothing_here" in err and "aliases" in err and "installed" not in err
+
+
+def test_names_not_found_on_pages_without_a_module_are_pointed_out(tmp_path, monkeypatch, capsys):
+    text = ".. module:: sample_pkg\n\n.. function:: loads(value)\n"
+    (tmp_path / "other.rst").write_text(".. function:: not_a_builtin(data)\n")
+    assert run_doc(tmp_path, monkeypatch, text, str(tmp_path / "other.rst")) == 0
+    assert "1 signature(s) on pages that declare no module" in capsys.readouterr().err
+
+
+def test_an_old_baseline_entry_with_the_default_module_twice_still_matches(tmp_path, monkeypatch, capsys):
+    text = ".. function:: sample_pkg.loads(data)\n"
+    baseline = tmp_path / "b.json"
+    baseline.write_text(json.dumps(
+        {"version": 1, "findings": [{"name": "sample_pkg.sample_pkg.loads", "param": "data", "code": "SD001"}]}
+    ))
+    args = ("--default-module", "sample_pkg", "--baseline", str(baseline))
+    assert run_doc(tmp_path, monkeypatch, text, *args) == 0
+    assert "1 more accepted by the baseline" in capsys.readouterr().err
+    assert run_doc(tmp_path, monkeypatch, text, *args, "--update-baseline") == 0
+    assert json.loads(baseline.read_text())["findings"] == [{"name": "sample_pkg.loads", "param": "data", "code": "SD001"}]
+
+
+def test_an_unclosed_parenthesis_is_explained(tmp_path, monkeypatch, capsys):
+    text = ".. module:: sample_pkg\n\n.. function:: loads(value, *, fmt=None,\n              strict=False)\n"
+    assert run_doc(tmp_path, monkeypatch, text, "-v") == 0
+    err = capsys.readouterr().err
+    assert "unparsable sample_pkg.loads(value, *, fmt=None,: no closing parenthesis" in err
+    assert "1 unparsable" in err
+
+
+def test_a_file_name_cannot_print_a_workflow_command(tmp_path, monkeypatch, capsys):
+    # A pull request chooses file names. Notes go to stderr, which GitHub
+    # Actions also reads for workflow commands.
+    name = "x\n::error file=README.md,line=1::injected\n.rst"
+    assert run_doc(tmp_path, monkeypatch, ".. module:: nope\n\n.. function:: f(a)\n", "-v", "--format", "github",
+                   name=name) == 2
+    err = capsys.readouterr().err
+    assert all(not line.startswith("::") for line in err.splitlines()), err
+    assert "x\\n::error file=README.md" in err

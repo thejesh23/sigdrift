@@ -172,7 +172,7 @@ def test_baselined_field_findings_do_not_hide_an_import_failure(tmp_path, monkey
     baseline = tmp_path / "b.json"
     baseline.write_text(json.dumps({"version": 1, "findings": [{"name": "not_here.f", "param": "data", "code": "SD004"}]}))
     assert main(["doc.rst", "--baseline", str(baseline)]) == 2
-    assert "could be imported" in capsys.readouterr().err
+    assert "could be found" in capsys.readouterr().err
 
 
 def test_entries_of_files_not_in_the_run_are_kept(project, capsys):
