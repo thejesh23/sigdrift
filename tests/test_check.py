@@ -534,6 +534,22 @@ def test_singledispatch_takes_its_first_argument_by_position_only():
     assert check_signatures([sig("show", "item, indent=0")]).findings == []
 
 
+def test_singledispatch_needs_its_first_argument_even_with_a_default():
+    # describe(value=None, **options): the default never applies, and without
+    # this rule **options would take `value=` (or the docs' own name for it)
+    # and nothing would be reported. Found by tools/oracle.py.
+    from sample_pkg import describe
+
+    assert describe(1, colour="red") == "base"
+    for call in (lambda: describe(value=1), lambda: describe(item=1), lambda: describe()):
+        with pytest.raises(TypeError, match="requires at least 1 positional argument"):
+            call()
+    assert findings(sig("describe", "value=None, **options")) == [("SD002", "value", None)]
+    assert findings(sig("describe", "item=None, **options")) == [("SD002", "item", None)]
+    assert findings(sig("describe", "value=None, /, **options")) == []
+    assert findings(sig("describe", "item, /, **options")) == []
+
+
 def test_singledispatchmethod_takes_its_first_argument_by_position_only():
     assert findings(sig("Shape.scale", "factor, origin=None", directive="method")) == [("SD002", "factor", None)]
     assert findings(sig("Shape.scale", "amount, origin=None", directive="method")) == [("SD002", "amount", None)]
@@ -686,3 +702,34 @@ def test_importlib_resources_as_file_as_cpython_documents_it():
     assert findings(sig("as_file", "traversable", module="importlib.resources")) == [("SD002", "traversable", None)]
     assert findings(sig("as_file", "traversable, /", module="importlib.resources")) == []
     assert check_signatures([sig("as_file", "traversable", module="importlib.resources")]).findings == []
+
+
+def test_stacked_wrappers_bind_against_the_outermost_one_with_its_own_parameters():
+    # inspect.signature follows __wrapped__ to the innermost function,
+    # (lhs, rhs, name=''). What runs first with named parameters is the
+    # wrapper under the pass-through one: (lhs, rhs, name='', flags=()).
+    # Found by tools/oracle.py.
+    from sample_pkg import cached, stacked
+
+    for function in (stacked, cached):
+        assert function(1, 2, flags=(3,)) == 1
+        with pytest.raises(TypeError):
+            function(1, 2, nam="")
+    for name in ("stacked", "cached"):
+        assert findings(sig(name, "lhs, rhs, name='', flags=()")) == []
+        assert findings(sig(name, "lhs, rhs, nam=''")) == [("SD001", "nam", "name")]
+        assert findings(sig(name, "lhs, rhs, name='', flag=()")) == [("SD001", "flag", "flags")]
+
+
+def test_a_class_with_new_and_init_binds_against_the_one_that_names_its_parameters():
+    # inspect.signature(Flyweight) is (*args, **kwargs), from __new__: every
+    # documented keyword seemed fine. Found by tools/oracle.py.
+    from sample_pkg import Flyweight, Rigid, RigidChild
+
+    assert Flyweight(1, ttl=5).key == 1
+    for cls in (Flyweight, Rigid, RigidChild):
+        with pytest.raises(TypeError):
+            cls(1, timeout=5)
+    for name in ("Flyweight", "Rigid", "RigidChild"):
+        assert findings(sig(name, "key, ttl=60", directive="class")) == []
+        assert findings(sig(name, "key, timeout=60", directive="class")) == [("SD001", "timeout", "ttl")]

@@ -233,11 +233,15 @@ _SINGLEDISPATCH_CODE = functools.singledispatch(lambda arg: None).__code__
 
 
 def _first_by_position(sig: inspect.Signature) -> inspect.Signature:
-    """``sig`` with its first parameter positional-only, as single dispatch takes it."""
+    """``sig`` with its first parameter as single dispatch takes it:
+    positional-only, and required even if the function gives it a default
+    (the call fails without a positional argument to dispatch on)."""
     params = list(sig.parameters.values())
-    if not params or params[0].kind is not inspect.Parameter.POSITIONAL_OR_KEYWORD:
+    if not params or params[0].kind not in (
+        inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD
+    ):
         return sig
-    first = params[0].replace(kind=inspect.Parameter.POSITIONAL_ONLY)
+    first = params[0].replace(kind=inspect.Parameter.POSITIONAL_ONLY, default=inspect.Parameter.empty)
     return sig.replace(parameters=[first, *params[1:]])
 
 
@@ -269,8 +273,10 @@ def _binding_signature(obj: object) -> inspect.Signature:
     wrapper has no ``**kwargs``, its own parameters decide which keywords work.
     llvmlite's ``IRBuilder.add`` is ``wrapped(self, lhs, rhs, name='',
     flags=())`` around ``add(self, lhs, rhs, name='')``, so ``flags=`` works.
-    Only a wrapper that takes ``**kwargs`` passes keywords on, and then the
-    wrapped signature is the one that decides.
+    Only a wrapper that takes ``**kwargs`` passes keywords on, and then what
+    it wraps decides. That may be a wrapper too, and the same rule applies to
+    it: of a stack of decorators, a call binds against the outermost one that
+    has parameters of its own and no ``**kwargs``.
     """
     if isinstance(obj, type):
         init = _wrapped_init(obj)
@@ -278,22 +284,69 @@ def _binding_signature(obj: object) -> inspect.Signature:
             # A class whose __init__ is wrapped: the same rule, on __init__.
             params = list(_binding_signature(init).parameters.values())[1:]  # self
             return inspect.Signature(params)
+        stricter = _new_and_init(obj)
+        if stricter is not None:
+            return stricter
     if getattr(obj, "__code__", None) is _SINGLEDISPATCH_CODE:
         # functools.singledispatch: the function that runs picks what to call
         # by the type of args[0], so its first argument is never a keyword.
         return _first_by_position(_binding_signature(obj.__wrapped__))  # type: ignore[attr-defined]
+    if inspect.ismethod(obj):
+        # A bound method: the rule applies to its function, less the receiver.
+        return _without_receiver(_binding_signature(obj.__func__))
     sig = inspect.signature(obj, **_SIGNATURE_OPTIONS)
-    if not hasattr(obj, "__wrapped__"):
+    # An explicit __signature__ is the last word, as it is for inspect.
+    if not hasattr(obj, "__wrapped__") or getattr(obj, "__signature__", None) is not None:
         return sig
     try:
         raw = inspect.signature(obj, follow_wrapped=False, **_SIGNATURE_OPTIONS)
     except (TypeError, ValueError):
-        return sig
-    if not any(p.kind is p.VAR_KEYWORD for p in raw.parameters.values()):
+        # A wrapper written in C (functools.lru_cache): it passes everything on.
+        raw = None
+    if raw is not None and not any(p.kind is p.VAR_KEYWORD for p in raw.parameters.values()):
         return raw
+    try:
+        inner = _binding_signature(obj.__wrapped__)  # type: ignore[attr-defined]
+    except (TypeError, ValueError):
+        inner = sig
     # The wrapper passes other keywords on, but its own named parameters
     # are keywords too (``wrapped(self, lhs, rhs, flags=(), **kw)``).
-    return _with_wrapper_keywords(sig, raw)
+    return inner if raw is None else _with_wrapper_keywords(inner, raw)
+
+
+def _without_receiver(sig: inspect.Signature) -> inspect.Signature:
+    """``sig`` as a bound method has it: without the first parameter, unless
+    that is ``*args`` (which takes the receiver and goes on taking)."""
+    params = list(sig.parameters.values())
+    if params and params[0].kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD):
+        return sig.replace(parameters=params[1:])
+    return sig
+
+
+def _takes_anything(sig: inspect.Signature) -> bool:
+    kinds = [p.kind for p in sig.parameters.values()]
+    return kinds == [inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD]
+
+
+def _new_and_init(cls: type) -> inspect.Signature | None:
+    """For a class with a ``__new__`` and an ``__init__`` written in Python,
+    one of which takes anything (``*args, **kwargs``): the other one's
+    signature. A call has to get past both, so the one that names its
+    parameters decides which keywords work; inspect.signature() shows only
+    one of the two, and it can be the one that takes anything. None for
+    every other class."""
+    if type(cls).__call__ is not type.__call__:
+        return None
+    new = inspect.getattr_static(cls, "__new__", None)
+    new = getattr(new, "__func__", new)  # kept in the class as a staticmethod
+    init = inspect.getattr_static(cls, "__init__", None)
+    if not (inspect.isfunction(new) and inspect.isfunction(init)):
+        return None
+    new_sig = _without_receiver(_binding_signature(new))
+    init_sig = _without_receiver(_binding_signature(init))
+    if _takes_anything(new_sig) == _takes_anything(init_sig):
+        return None
+    return init_sig if _takes_anything(new_sig) else new_sig
 
 
 def _wrapped_init(cls: type) -> object | None:
