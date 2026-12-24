@@ -12,6 +12,7 @@ The harnesses are in [`tools/`](../tools), so every number here can be rerun.
 | [Two readers](#two-readers-sphinx-and-sigdrifts-parsers) | The command line reading docs differently from Sphinx | CPython: 7,958 signatures from Sphinx, 7,956 from the parsers, the 4 differences explained. 37 of the 41 corpus projects with Sphinx docs identical, the other 4 explained. It found five parser bugs, now fixed |
 | [Generated pages](#generated-pages) | The command line reading a construct differently from Sphinx, in places real docs rarely go | Every night, 5,000 pages from a new seed, built with the newest Sphinx: the parsers and Sphinx agree on every signature, about 17,000 a night. It found fourteen parser differences on its own, and now shows the others that were found by hand first; all are fixed |
 | [Markdown blocks](#markdown-blocks) | The MyST parser finding a fence where MyST has none, or missing one | Every night, 200,000 random pages given to sigdrift's block reader and to markdown-it, the parser MyST uses: the same fences on every page |
+| [Checked against real calls](#checked-against-real-calls) | Wrong answers of the checker itself: a false alarm, a miss, a wrong suggestion or code | Every night, thousands of generated callables (functions, methods, classes, 20 kinds of wrapper) documented right and wrong, and every documented keyword called: sigdrift must agree with Python. On 140,000 callables and over 2 million calls it does; it found three bugs on its first runs |
 | [Fuzzing](#fuzzing) | A page, however broken, that makes sigdrift crash or take seconds | Every night on Python 3.11 and 3.15. Run on 1.0.0, it finds that release's three bugs of this kind within a minute |
 | [Unit tests](#unit-tests) | Regressions in parsing, matching and output | 352 tests, passing on Linux, macOS and Windows with Python 3.11 to 3.15, and with the oldest supported Sphinx (7.3). Every night they run again with the newest Sphinx and myst-parser |
 | [Parsing against Sphinx's inventory](#parsing-and-keyword-decisions) | Names read wrong: wrong module, wrong class nesting, example text read as real docs | 11,418 of 11,796 names (96.8%) on 42 projects plus CPython; every gap explained |
@@ -363,6 +364,37 @@ same 19, 14 and 15 pages. The part that follows MyST's attributions was
 compared with MyST's own code on four million random contents, and the
 generated pages of the three nights matched Sphinx 9.2.0 with the new
 versions on all 50,498 signatures.
+
+## Checked against real calls
+
+The checks above compare sigdrift with Sphinx (what is read) and with
+golden files (what changed). This one compares its answers with Python's
+([`tools/oracle.py`](../tools/oracle.py), every night next to the fuzzer).
+
+- It writes small callables at random: plain and async functions,
+  generators, methods, class and static methods, inherited ones, classes
+  built by `__init__`, `__new__`, both, or a metaclass, exceptions,
+  dataclasses, named tuples, callable instances, and functions behind
+  `functools.wraps`, stacked decorators, `partial`, `partialmethod`,
+  `lru_cache`, `singledispatch`, `singledispatchmethod` and
+  `contextmanager`.
+- Each gets several documented signatures: the exact one, and versions
+  with a parameter renamed, added, dropped or swapped, a missing `/` or
+  `*`, the old bracket notation, names for what `*args` takes, a spelled-out
+  `self`, and a second signature in the same directive.
+- Every parameter a signature presents as a keyword is then really passed
+  as a keyword, with a call that is right in every other way, and the result
+  is compared: a finding must mean the call fails, a failing call must mean
+  a finding (where the docs describe keywords), a suggested name must work,
+  and the code must fit. A call that fails over something else, such as a
+  required parameter the docs leave out, is not counted either way.
+
+On its first runs it found three bugs, now fixed: stacked decorators, a
+class with both `__new__` and `__init__`, and a single-dispatch function
+whose first parameter has a default. Against 1.0.5 it reports the
+single-dispatch bug fixed after that release within seconds; a test keeps
+it that way. Since then: 140,000 callables, over 2 million calls, on Python
+3.11 to 3.16, without a disagreement.
 
 ## Fuzzing
 

@@ -30,6 +30,28 @@ documented ([validation](docs/validation.md#findings-confirmed-by-calling)).
   [reference](docs/reference.md#limits) says what this can miss. This rule
   changes nothing in the output of the 43 corpus projects.
 
+Three more wrong answers, found by a new check of the checker against real
+calls ([validation](docs/validation.md#checked-against-real-calls)):
+
+- **Stacked decorators.** Under a decorator that passes everything on
+  (`*args, **kwargs`), sigdrift followed the chain to the innermost
+  function, though a decorator in between that has parameters of its own
+  decides which keywords work. That gave false findings for keywords that
+  work, and missed some that fail. Every level of a stack now follows the
+  same rule as a single wrapper, also under a wrapper written in C such as
+  `functools.lru_cache`.
+- **A class with both `__new__` and `__init__`.** When one of them takes
+  anything (`*args, **kwargs`) and the other names its parameters, Python's
+  `inspect.signature` shows only one, sometimes the loose one, so no
+  documented keyword was ever reported. A call must get past both; the one
+  that names its parameters now decides.
+- **A single-dispatch function whose first parameter has a default.** The
+  default never applies, because the call needs a positional argument to
+  dispatch on. The first parameter is now required as well as
+  positional-only, so a `**kwargs` no longer hides it.
+
+None of the three changes the output of the 43 corpus projects.
+
 ## 1.0.5 (2026-12-18)
 
 - **MyST pages are read as markdown-it-py 4.4, mdit-py-plugins 0.8 and
