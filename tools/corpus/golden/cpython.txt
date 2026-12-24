@@ -7712,7 +7712,7 @@ S reference/datamodel.rst:3402 object.__lshift__ unresolved
 S reference/datamodel.rst:3403 object.__rshift__ unresolved
 S reference/datamodel.rst:3404 object.__and__ unresolved
 S reference/datamodel.rst:3405 object.__xor__ unresolved
-S reference/datamodel.rst:3406 object.__or__ builtins
+S reference/datamodel.rst:3406 object.__or__ unresolved
 S reference/datamodel.rst:3428 object.__radd__ unresolved
 S reference/datamodel.rst:3429 object.__rsub__ unresolved
 S reference/datamodel.rst:3430 object.__rmul__ unresolved
@@ -7726,7 +7726,7 @@ S reference/datamodel.rst:3437 object.__rlshift__ unresolved
 S reference/datamodel.rst:3438 object.__rrshift__ unresolved
 S reference/datamodel.rst:3439 object.__rand__ unresolved
 S reference/datamodel.rst:3440 object.__rxor__ unresolved
-S reference/datamodel.rst:3441 object.__ror__ builtins
+S reference/datamodel.rst:3441 object.__ror__ unresolved
 S reference/datamodel.rst:3476 object.__iadd__ unresolved
 S reference/datamodel.rst:3477 object.__isub__ unresolved
 S reference/datamodel.rst:3478 object.__imul__ unresolved
@@ -8519,7 +8519,6 @@ F library/types.rst:282 SD002 types.GenericAlias t_args | 't_args' is positional
 F library/types.rst:282 SD002 types.GenericAlias t_origin | 't_origin' is positional-only (real name 'origin'), but the docs do not mark it with '/'
 F library/types.rst:427 SD002 types.MappingProxyType.get key | 'key' is positional-only, but the docs do not mark it with '/'
 F library/types.rst:536 SD001 types.coroutine gen_func | 'gen_func' is not accepted as a keyword; the real name is 'func'
-F library/typing.rst:2693 SD002 typing.TypedDict dict | 'dict' is positional-only (real name 'typename'), but the docs do not mark it with '/'
 F library/typing.rst:3615 SD002 typing.get_protocol_members tp | 'tp' is positional-only, but the docs do not mark it with '/'
 F library/typing.rst:3632 SD002 typing.is_protocol tp | 'tp' is positional-only, but the docs do not mark it with '/'
 F library/unittest.rst:931 SD001 unittest.TestCase.assertIs first | 'first' is not accepted as a keyword; the real name is 'expr1'
@@ -8662,14 +8661,12 @@ F reference/datamodel.rst:2382 SD002 object.__setattr__ value | 'value' is posit
 F reference/datamodel.rst:2399 SD002 object.__delattr__ name | 'name' is positional-only, but the docs do not mark it with '/'
 F reference/datamodel.rst:3006 SD002 type.__instancecheck__ instance | 'instance' is positional-only, but the docs do not mark it with '/'
 F reference/datamodel.rst:3013 SD002 type.__subclasscheck__ subclass | 'subclass' is positional-only, but the docs do not mark it with '/'
-F reference/datamodel.rst:3406 SD002 object.__or__ other | 'other' is positional-only (real name 'value'), but the docs do not mark it with '/'
-F reference/datamodel.rst:3441 SD002 object.__ror__ other | 'other' is positional-only (real name 'value'), but the docs do not mark it with '/'
 F tutorial/datastructures.rst:61 SD002 list.index value | 'value' is positional-only, but the docs do not mark it with '/'
 N signatures 7779
 N fields 313
-N checked 3671
-N findings 888
-N unresolved 421
+N checked 3668
+N findings 885
+N unresolved 423
 N no-signature 250
 N unparsable 0
 N builtins 127
