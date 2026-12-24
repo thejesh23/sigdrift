@@ -58,6 +58,11 @@ docs/api.rst:3: SD001 mypkg.loads: 'data' is not accepted as a keyword; the real
 It exits 1 while there are findings. Fix the docs, or, if a name is
 deliberate, put `.. sigdrift: ignore data` on the line above the directive.
 
+If your pages never say which module they document (no `.. module::` or
+`.. currentmodule::`, often because `conf.py` sets it), tell sigdrift:
+`sigdrift docs/ --default-module mypkg`, or `default-module = "mypkg"` in
+`[tool.sigdrift]` ([Configuration](docs/reference.md#configuration)).
+
 | Code | Meaning | Default |
 |---|---|---|
 | SD001 | The parameter exists, but under a different name | on |
