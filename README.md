@@ -72,6 +72,8 @@ If your pages never say which module they document (no `.. module::` or
 | SD005 | A translation changed or dropped a parameter name ([`sigdrift translations`](#translations)) | on |
 | SD006 | The parameter is keyword-only, but the docs don't show `*` before it | off |
 
+Running it on CPython's own docs? See [docs/cpython.md](docs/cpython.md).
+
 ## Already have many findings?
 
 Accept today's findings with a baseline, so only new drift fails:
