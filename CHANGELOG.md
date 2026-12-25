@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.6 (2026-12-24)
 
 Two false findings, both met in CPython's own docs. They came out when every
 finding of one night's run on CPython `main` was read and called as

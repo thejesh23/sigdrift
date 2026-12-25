@@ -100,7 +100,7 @@ extensions = [..., "sigdrift.sphinxext"]
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v1.0.5
+    rev: v1.0.6
     hooks:
       - id: sigdrift
         args: [docs/]
@@ -110,7 +110,7 @@ repos:
 the pull request:
 
 ```yaml
-      - uses: thejesh23/sigdrift@v1.0.5
+      - uses: thejesh23/sigdrift@v1.0.6
         with:
           paths: docs/
           baseline: sigdrift-baseline.json  # optional: fail only on new drift
