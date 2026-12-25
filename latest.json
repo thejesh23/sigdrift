@@ -1,7 +1,7 @@
 {
- "date": "2026-12-24",
- "cpython": "3a30a9b57e90b2af5b82139dbd14a34804623af3",
- "sigdrift": "976daab871ec41518ab28339ad253e4f742cf1e5",
+ "date": "2026-12-25",
+ "cpython": "887cfa4c282b9e3cb70a72330d8f55d0ef31adf7",
+ "sigdrift": "c1e8bc7637d7e487b9976aa3899375ed59147c71",
  "findings": [
   {
    "path": "Doc/builtins/exceptions.rst",
@@ -2651,7 +2651,7 @@
   },
   {
    "path": "Doc/library/inspect.rst",
-   "line": 490,
+   "line": 495,
    "code": "SD001",
    "name": "inspect.isgeneratorfunction",
    "param": "object",
@@ -2660,7 +2660,7 @@
   },
   {
    "path": "Doc/library/inspect.rst",
-   "line": 514,
+   "line": 519,
    "code": "SD001",
    "name": "inspect.iscoroutinefunction",
    "param": "object",
@@ -2669,7 +2669,7 @@
   },
   {
    "path": "Doc/library/inspect.rst",
-   "line": 586,
+   "line": 591,
    "code": "SD001",
    "name": "inspect.isasyncgenfunction",
    "param": "object",
@@ -2678,7 +2678,7 @@
   },
   {
    "path": "Doc/library/inspect.rst",
-   "line": 856,
+   "line": 861,
    "code": "SD001",
    "name": "inspect.signature",
    "param": "callable",
@@ -2687,7 +2687,7 @@
   },
   {
    "path": "Doc/library/inspect.rst",
-   "line": 1606,
+   "line": 1611,
    "code": "SD001",
    "name": "inspect.getinnerframes",
    "param": "traceback",
@@ -7367,15 +7367,6 @@
   },
   {
    "path": "Doc/library/typing.rst",
-   "line": 2693,
-   "code": "SD002",
-   "name": "typing.TypedDict",
-   "param": "dict",
-   "message": "'dict' is positional-only (real name 'typename'), but the docs do not mark it with '/'",
-   "suggestion": null
-  },
-  {
-   "path": "Doc/library/typing.rst",
    "line": 3621,
    "code": "SD002",
    "name": "typing.get_protocol_members",
@@ -8662,24 +8653,6 @@
    "suggestion": null
   },
   {
-   "path": "Doc/reference/datamodel.rst",
-   "line": 3413,
-   "code": "SD002",
-   "name": "object.__or__",
-   "param": "other",
-   "message": "'other' is positional-only (real name 'value'), but the docs do not mark it with '/'",
-   "suggestion": null
-  },
-  {
-   "path": "Doc/reference/datamodel.rst",
-   "line": 3448,
-   "code": "SD002",
-   "name": "object.__ror__",
-   "param": "other",
-   "message": "'other' is positional-only (real name 'value'), but the docs do not mark it with '/'",
-   "suggestion": null
-  },
-  {
    "path": "Doc/tutorial/datastructures.rst",
    "line": 61,
    "code": "SD002",
@@ -8689,9 +8662,9 @@
    "suggestion": null
   }
  ],
- "checked": 3955,
- "unresolved": 279,
+ "checked": 3952,
+ "unresolved": 281,
  "no_signature": 238,
  "new": 0,
- "gone": 0
+ "gone": 3
 }
