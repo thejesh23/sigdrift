@@ -26,10 +26,21 @@ way to run sigdrift, every setting, and how it decides.
 | SD002 | The parameter is positional-only, but the docs don't show `/` | off |
 | SD003 | The callable has no such parameter | on |
 | SD004 | A `:param` field names a parameter the callable doesn't have | on |
+| SD006 | The parameter is keyword-only, but the docs don't show `*` before it | off |
 
 SD002 is off by default: many C functions are positional-only and their docs
 predate the `/` notation, which makes it a much larger, separate cleanup.
 Turn it on with `--select SD001,SD002,SD003,SD004`.
+
+SD006 is the other half of that rule, and off by default too: a parameter
+that the code makes keyword-only, shown where a reader could pass it by
+position (`relative_to(other, walk_up=False)` for `def relative_to(self,
+other, *, walk_up=False)`), so `p.relative_to(q, True)` fails. It stays
+quiet when the callable takes `*args` (a value passed by position goes
+there) and behind a wrapper that takes `*args` itself, which may still
+accept the old positional call. CPython's documentation style guide asks
+for both markers ([Function signatures](https://devguide.python.org/documentation/style-guide/#function-signatures));
+on CPython's `main` SD006 reports 20 parameters in 7 signatures.
 
 SD004 reads the fields in a directive's body: `:param name:`,
 `:param type name:`, `:type name:`, `:keyword name:` and Sphinx's other
@@ -177,6 +188,20 @@ steps:
       - run: sigdrift docs/ --format github
 ```
 
+### Introducing it step by step
+
+A check that fails on day one is hard to merge into a large project. Two
+ways to start softer, which can be combined:
+
+- **Report first:** `--exit-zero` (or `exit-zero = true`, or `args:
+  --exit-zero` for the action) lists the findings and passes. With
+  `--format github` they show as warnings on the pull request, not errors.
+  CPython introduced its stricter docs build this way.
+- **Fail on new drift only:** accept today's findings in a baseline (next
+  section).
+
+Remove `--exit-zero` once the baseline is in place.
+
 ### Adding it to a project with existing drift
 
 Most docs already have some findings, so the first run would fail. Accept
@@ -280,6 +305,7 @@ ignore = [
     "mypkg.legacy.*",
 ]
 include-brackets = false               # also check old-style foo(a[, b]) parameters
+exit-zero = false                      # list findings but pass (to introduce the check)
 skip-modules = ["mypkg.gui"]           # never import these
 aliases = { "mypkg.loop" = "mypkg.events.EventLoop" }  # names the docs use that don't exist at runtime
 baseline = "sigdrift-baseline.json"    # accepted findings, relative to this file
@@ -410,6 +436,7 @@ installed, since nothing is imported.
 | `--select CODES` | comma-separated codes to report |
 | `--ignore PATTERN` | like `ignore`; repeatable |
 | `--include-brackets` | like `include-brackets` |
+| `--exit-zero` | like `exit-zero`: list findings, exit 0 |
 | `--skip-module MODULE` | like `skip-modules`; repeatable |
 | `--alias OLD=NEW` | like `aliases`; repeatable |
 | `--format text\|json\|github` | output format (default `text`) |
@@ -626,7 +653,7 @@ these keep working as documented, and a change that breaks one waits for 2.0:
   (`--sel` works for `--select` today, but a new option can make a shortened
   one ambiguous);
 - `[tool.sigdrift]` settings and the Sphinx extension's `sigdrift_*` settings;
-- the finding codes (SD001 to SD005) and what each means;
+- the finding codes (SD001 to SD006) and what each means;
 - the exit statuses;
 - the JSON output's fields, and the text and `github` line formats;
 - the baseline file format: a 1.x baseline keeps working in every later 1.x;

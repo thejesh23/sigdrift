@@ -90,6 +90,24 @@ On CPython's docs this removes three false positional-only findings
 (`object.__or__`, `object.__ror__`, `typing.TypedDict`) and changes nothing
 else in the corpus.
 
+New, off by default or opt-in, so no check that passed starts failing:
+
+- **SD006: keyword-only in the code, shown as positional in the docs.**
+  The other half of SD002, and of CPython's style rule for signatures
+  (show `/` and `*` where the code has them). `--select` it to use it. On
+  CPython's `main` it reports 20 parameters in 7 signatures, each confirmed
+  by binding the positional call the docs suggest; on the 43 corpus
+  projects it adds nothing to the default output.
+- **`--exit-zero` (and `exit-zero = true`)**: list the findings but pass,
+  to introduce the check before it may fail. GitHub annotations become
+  warnings. Errors still exit 2 or 3.
+- **Python 3.16** (CPython's `main` branch) joins the test matrix.
+
+Also fixed: a wrapper with `**kwargs` and no `*args` passes only its own
+positional parameters on by position, so the wrapped function's later
+positional parameters can only be passed by keyword. sigdrift now reads
+them that way.
+
 ## 1.0.5 (2026-12-18)
 
 - **MyST pages are read as markdown-it-py 4.4, mdit-py-plugins 0.8 and
