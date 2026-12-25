@@ -7852,6 +7852,7 @@ F library/codecs.rst:530 SD002 codecs.namereplace_errors exception | 'exception'
 F library/codecs.rst:639 SD001 codecs.IncrementalEncoder.encode object | 'object' is not accepted as a keyword; the real name is 'input'
 F library/codecs.rst:696 SD001 codecs.IncrementalDecoder.decode object | 'object' is not accepted as a keyword; the real name is 'input'
 F library/compression.zstd.rst:252 SD002 compression.zstd.ZstdCompressor.set_pledged_input_size size | 'size' is positional-only, but the docs do not mark it with '/'
+F library/concurrent.futures.rst:377 SD006 concurrent.futures.ProcessPoolExecutor max_tasks_per_child | 'max_tasks_per_child' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 F library/concurrent.interpreters.rst:240 SD002 concurrent.interpreters.Interpreter id | 'id' is positional-only, but the docs do not mark it with '/'
 F library/concurrent.interpreters.rst:323 SD002 concurrent.interpreters.Queue id | 'id' is positional-only, but the docs do not mark it with '/'
 F library/configparser.rst:767 SD001 configparser.ConfigParser.optionxform option | 'option' is not accepted as a keyword; the real name is 'optionstr'
@@ -8006,6 +8007,12 @@ F library/email.utils.rst:111 SD001 email.utils.parsedate date | 'date' is not a
 F library/email.utils.rst:122 SD001 email.utils.parsedate_tz date | 'date' is not accepted as a keyword; the real name is 'data'
 F library/email.utils.rst:132 SD001 email.utils.parsedate_to_datetime date | 'date' is not accepted as a keyword; the real name is 'data'
 F library/email.utils.rst:149 SD001 email.utils.mktime_tz tuple | 'tuple' is not accepted as a keyword; the real name is 'data'
+F library/ensurepip.rst:109 SD006 ensurepip.bootstrap altinstall | 'altinstall' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F library/ensurepip.rst:109 SD006 ensurepip.bootstrap default_pip | 'default_pip' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F library/ensurepip.rst:109 SD006 ensurepip.bootstrap root | 'root' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F library/ensurepip.rst:109 SD006 ensurepip.bootstrap upgrade | 'upgrade' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F library/ensurepip.rst:109 SD006 ensurepip.bootstrap user | 'user' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F library/ensurepip.rst:109 SD006 ensurepip.bootstrap verbosity | 'verbosity' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 F library/enum.rst:204 SD001 enum.EnumType.__contains__ member | 'member' is not accepted as a keyword; the real name is 'value'
 F library/enum.rst:611 SD001 enum.Flag.__contains__ value | 'value' is not accepted as a keyword; the real name is 'other'
 F library/faulthandler.rst:210 SD002 faulthandler.unregister signum | 'signum' is positional-only, but the docs do not mark it with '/'
@@ -8036,6 +8043,7 @@ F library/heapq.rst:133 SD002 heapq.heapreplace_max heap | 'heap' is positional-
 F library/heapq.rst:133 SD002 heapq.heapreplace_max item | 'item' is positional-only, but the docs do not mark it with '/'
 F library/hmac.rst:124 SD002 hmac.compare_digest a | 'a' is positional-only, but the docs do not mark it with '/'
 F library/hmac.rst:124 SD002 hmac.compare_digest b | 'b' is positional-only, but the docs do not mark it with '/'
+F library/http.client.rst:36 SD006 http.client.HTTPConnection max_response_headers | 'max_response_headers' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 F library/http.cookies.rst:207 SD001 http.cookies.Morsel.set coded_value | 'coded_value' is not accepted as a keyword; the real name is 'coded_val'
 F library/http.cookies.rst:207 SD001 http.cookies.Morsel.set value | 'value' is not accepted as a keyword; the real name is 'val'
 F library/http.cookies.rst:257 SD003 http.cookies.Morsel.copy value | no parameter named 'value'
@@ -8106,6 +8114,7 @@ F library/math.rst:341 SD002 math.ldexp i | 'i' is positional-only, but the docs
 F library/math.rst:341 SD002 math.ldexp x | 'x' is positional-only, but the docs do not mark it with '/'
 F library/math.rst:347 SD002 math.nextafter x | 'x' is positional-only, but the docs do not mark it with '/'
 F library/math.rst:347 SD002 math.nextafter y | 'y' is positional-only, but the docs do not mark it with '/'
+F library/math.rst:347 SD006 math.nextafter steps | 'steps' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 F library/math.rst:368 SD002 math.signbit x | 'x' is positional-only, but the docs do not mark it with '/'
 F library/math.rst:377 SD002 math.ulp x | 'x' is positional-only, but the docs do not mark it with '/'
 F library/math.rst:405 SD002 math.cbrt x | 'x' is positional-only, but the docs do not mark it with '/'
@@ -8360,6 +8369,7 @@ F library/os.rst:5460 SD001 os.spawnle path | 'path' is not accepted as a keywor
 F library/os.rst:5463 SD001 os.spawnv path | 'path' is not accepted as a keyword; the real name is 'file'
 F library/os.rst:5464 SD001 os.spawnve path | 'path' is not accepted as a keyword; the real name is 'file'
 F library/pathlib.rst:622 SD001 pathlib.PurePath.match pattern | 'pattern' is not accepted as a keyword; the real name is 'path_pattern'
+F library/pathlib.rst:646 SD006 pathlib.PurePath.relative_to walk_up | 'walk_up' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 F library/pdb.rst:331 SD001 pdb.Pdb.run statement | 'statement' is not accepted as a keyword; the real name is 'cmd'
 F library/pdb.rst:332 SD001 pdb.Pdb.runeval expression | 'expression' is not accepted as a keyword; the real name is 'expr'
 F library/pdb.rst:333 SD002 pdb.Pdb.runcall function | 'function' would go into **kwds, leaving the required 'func' unset (it is positional-only, but the docs do not mark it with '/')
@@ -8496,6 +8506,15 @@ F library/sys.rst:1910 SD002 sys.setswitchinterval interval | 'interval' is posi
 F library/sys.rst:1923 SD002 sys.settrace tracefunc | 'tracefunc' is positional-only (real name 'function'), but the docs do not mark it with '/'
 F library/syslog.rst:96 SD002 syslog.setlogmask maskpri | 'maskpri' is positional-only, but the docs do not mark it with '/'
 F library/tabnanny.rst:22 SD001 tabnanny.check file_or_dir | 'file_or_dir' is not accepted as a keyword; the real name is 'file'
+F library/tarfile.rst:950 SD006 tarfile.TarInfo.replace deep | 'deep' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F library/tarfile.rst:950 SD006 tarfile.TarInfo.replace gid | 'gid' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F library/tarfile.rst:950 SD006 tarfile.TarInfo.replace gname | 'gname' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F library/tarfile.rst:950 SD006 tarfile.TarInfo.replace linkname | 'linkname' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F library/tarfile.rst:950 SD006 tarfile.TarInfo.replace mode | 'mode' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F library/tarfile.rst:950 SD006 tarfile.TarInfo.replace mtime | 'mtime' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F library/tarfile.rst:950 SD006 tarfile.TarInfo.replace name | 'name' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F library/tarfile.rst:950 SD006 tarfile.TarInfo.replace uid | 'uid' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F library/tarfile.rst:950 SD006 tarfile.TarInfo.replace uname | 'uname' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 F library/tarfile.rst:1095 SD001 tarfile.fully_trusted_filter path | 'path' is not accepted as a keyword; the real name is 'dest_path'
 F library/tarfile.rst:1101 SD001 tarfile.tar_filter path | 'path' is not accepted as a keyword; the real name is 'dest_path'
 F library/tarfile.rst:1131 SD001 tarfile.data_filter path | 'path' is not accepted as a keyword; the real name is 'dest_path'
@@ -8515,6 +8534,7 @@ F library/termios.rst:97 SD002 termios.tcsetwinsize fd | 'fd' is positional-only
 F library/termios.rst:97 SD002 termios.tcsetwinsize winsize | 'winsize' is positional-only, but the docs do not mark it with '/'
 F library/tkinter.rst:6487 SD002 tkinter.getdouble s | 's' is positional-only (real name 'x'), but the docs do not mark it with '/'
 F library/tracemalloc.rst:366 SD002 tracemalloc.start nframe | 'nframe' is positional-only, but the docs do not mark it with '/'
+F library/turtle.rst:2123 SD006 turtle.save overwrite | 'overwrite' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 F library/types.rst:282 SD002 types.GenericAlias t_args | 't_args' is positional-only (real name 'args'), but the docs do not mark it with '/'
 F library/types.rst:282 SD002 types.GenericAlias t_origin | 't_origin' is positional-only (real name 'origin'), but the docs do not mark it with '/'
 F library/types.rst:427 SD002 types.MappingProxyType.get key | 'key' is positional-only, but the docs do not mark it with '/'
@@ -8665,7 +8685,7 @@ F tutorial/datastructures.rst:61 SD002 list.index value | 'value' is positional-
 N signatures 7779
 N fields 313
 N checked 3668
-N findings 885
+N findings 905
 N unresolved 423
 N no-signature 250
 N unparsable 0

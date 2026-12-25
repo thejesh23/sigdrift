@@ -354,15 +354,21 @@ F docs/client_reference.rst:2285 SD001 aiohttp.ETag name | 'name' is not accepte
 F docs/client_reference.rst:2637 SD004 aiohttp.CookieJar.filter_cookies response_url | ':param response_url:' names no parameter; the real name is 'request_url'
 F docs/client_reference.rst:2732 SD001 aiohttp.Fingerprint digest | 'digest' is not accepted as a keyword; the real name is 'fingerprint'
 F docs/client_reference.rst:2752 SD001 aiohttp.set_zlib_backend lib | 'lib' is not accepted as a keyword; the real name is 'new_zlib_backend'
+F docs/client_reference.rst:2810 SD006 aiohttp.FormData.add_field content_transfer_encoding | 'content_transfer_encoding' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F docs/client_reference.rst:2810 SD006 aiohttp.FormData.add_field content_type | 'content_type' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F docs/client_reference.rst:2810 SD006 aiohttp.FormData.add_field filename | 'filename' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 F docs/multipart_reference.rst:203 SD003 aiohttp.MultipartWriter close_boundary | no parameter named 'close_boundary'
 F docs/testing.rst:382 SD003 aiohttp.test_utils.make_mocked_request reader | no parameter named 'reader'
 F docs/testing.rst:634 SD001 aiohttp.test_utils.TestClient app_or_server | 'app_or_server' would go into **kwargs, leaving the required 'server' unset; the real name is 'server'
 F docs/web_reference.rst:1744 SD001 aiohttp.web.Application.add_routes routes_table | 'routes_table' is not accepted as a keyword; the real name is 'routes'
+F docs/web_reference.rst:1764 SD006 aiohttp.web.Application.make_handler loop | 'loop' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 F docs/web_reference.rst:1971 SD001 aiohttp.web.UrlDispatcher.add_routes routes_table | 'routes_table' is not accepted as a keyword; the real name is 'routes'
+F docs/web_reference.rst:2377 SD006 aiohttp.web.StaticResource.url_for append_version | 'append_version' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F docs/web_reference.rst:2377 SD006 aiohttp.web.StaticResource.url_for filename | 'filename' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 N signatures 349
 N fields 457
 N checked 183
-N findings 12
+N findings 18
 N unresolved 2
 N no-signature 2
 N unparsable 0

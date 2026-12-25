@@ -71,12 +71,18 @@ S docs/reference/internal_modules.rst:52 PIL._typing.StrOrBytesPath -
 S docs/reference/internal_modules.rst:56 PIL._typing.SupportsRead -
 S docs/reference/internal_modules.rst:92 PIL.Image.core.ImagingCore -
 F docs/PIL.rst:106 SD004 PIL.PngImagePlugin.iTXt.__new__ value | ':param value:' names no parameter; the real name is 'text'
+F docs/reference/ImageDraw.rst:378 SD006 PIL.ImageDraw.ImageDraw.rounded_rectangle corners | 'corners' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F docs/reference/ImageDraw.rst:478 SD006 PIL.ImageDraw.ImageDraw.multiline_text font_size | 'font_size' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F docs/reference/ImageDraw.rst:548 SD006 PIL.ImageDraw.ImageDraw.textlength font_size | 'font_size' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F docs/reference/ImageDraw.rst:619 SD006 PIL.ImageDraw.ImageDraw.textbbox font_size | 'font_size' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F docs/reference/ImageDraw.rst:679 SD006 PIL.ImageDraw.ImageDraw.multiline_textbbox font_size | 'font_size' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
+F docs/reference/ImageGrab.rst:12 SD006 PIL.ImageGrab.grab scale_down | 'scale_down' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 F docs/reference/ImageMath.rst:138 SD002 abs image | 'image' is positional-only (real name 'x'), but the docs do not mark it with '/'
 F docs/reference/ImageMath.rst:149 SD002 float image | 'image' is positional-only (real name 'x'), but the docs do not mark it with '/'
 N signatures 72
 N fields 141
 N checked 38
-N findings 3
+N findings 9
 N unresolved 9
 N no-signature 4
 N unparsable 0

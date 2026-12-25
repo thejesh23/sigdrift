@@ -112,10 +112,11 @@ S docs/topics/spider-middleware.rst:353 scrapy.spidermiddlewares.referer.Referer
 S docs/topics/spider-middleware.rst:491 scrapy.spidermiddlewares.urllength.UrlLengthMiddleware -
 S docs/topics/spiders.rst:64 scrapy.Spider.closed unresolved
 S docs/topics/telnetconsole.rst:186 scrapy.extensions.telnet.update_telnet_vars no-signature fields=telnet_vars,telnet_vars
+F docs/topics/exporters.rst:228 SD006 scrapy.exporters.BaseItemExporter dont_fail | 'dont_fail' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 N signatures 114
 N fields 172
 N checked 26
-N findings 0
+N findings 1
 N unresolved 21
 N no-signature 21
 N unparsable 0
