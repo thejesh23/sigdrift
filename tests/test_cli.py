@@ -428,6 +428,7 @@ def test_an_unclosed_parenthesis_is_explained(tmp_path, monkeypatch, capsys):
     assert "1 unparsable" in err
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows file names cannot hold a line break or ':'")
 def test_a_file_name_cannot_print_a_workflow_command(tmp_path, monkeypatch, capsys):
     # A pull request chooses file names. Notes go to stderr, which GitHub
     # Actions also reads for workflow commands.
