@@ -29,11 +29,15 @@ jobs:
           - {os: macos-26, python: "3.15"}
           - {os: windows-latest, python: "3.11"}
           - {os: windows-latest, python: "3.15"}
+          # CPython's main branch, which documents and checks its docs with
+          # its own build: a pre-release until October 2027.
+          - {os: ubuntu-latest, python: "3.16"}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
+          allow-prereleases: true
       - run: python -m pip install -e ".[test]"
       - run: python -m pytest -q
 
