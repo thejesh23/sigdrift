@@ -21,6 +21,7 @@ from . import __version__
 from .baseline import BaselineError, load_baseline, split, write_baseline
 from .check import ALL_CODES, Finding, Report, Resolver, check_signatures
 from .config import ConfigError, load_config
+from .rst import UNCLOSED
 from .sources import iter_doc_files, parse_doc
 
 
@@ -41,8 +42,15 @@ def _alias(text: str) -> tuple[str, str]:
     return old, new
 
 
+class _Parser(argparse.ArgumentParser):
+    """Error messages may hold file names: print them as _note() would."""
+
+    def error(self, message: str):  # type: ignore[override]
+        super().error(_clean(message))
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="sigdrift",
         description="Find parameter names in Sphinx docs (RST or MyST) that the real callable rejects as keywords.",
         epilog="To check gettext translations of the docs: sigdrift translations --help",
@@ -167,11 +175,23 @@ def _reader_may_leave(stream: TextIO | None) -> Iterator[None]:
             pass
 
 
+def _clean(text: str) -> str:
+    """A note or an error as one line that no CI system reads as a command.
+
+    Notes hold file names, which a pull request chooses: a name with a line
+    break and ``::error ...`` after it would otherwise print a line that
+    GitHub Actions reads as a workflow command, as would a line that starts
+    with ``::``. Control characters are written as escapes.
+    """
+    text = "".join(ch if ch.isprintable() or ch == " " else repr(ch)[1:-1] for ch in text)
+    return " " + text if text.startswith("::") else text
+
+
 def _note(text: str) -> None:
     """Print to stderr. If it is closed there is nowhere to say it; print()
     would then write to stdout, into the findings."""
     if sys.stderr is not None:
-        print(text, file=sys.stderr)
+        print(_clean(text), file=sys.stderr)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -262,6 +282,14 @@ def _main(argv: Sequence[str] | None) -> int:
     documented = {
         f"{default_module}.{s.qualname}" if s.module is None and default_module else s.fullname for s in sigs
     }
+    # A name written in full on a page without a module is reported as
+    # written (sigdrift 1.0.5 put the default module in front of it too).
+    documented |= {s.qualname for s in sigs if s.module is None and default_module and "." in s.qualname}
+    renamed = report.as_written
+
+    def current(entries: set) -> set:
+        """Baseline entries under the names this version reports."""
+        return {(renamed.get(n, n), p, c) for n, p, c in entries}
     if args.update_baseline:
         if report.checked == 0 and report.unresolved:
             parser.error(
@@ -276,7 +304,7 @@ def _main(argv: Sequence[str] | None) -> int:
             try:
                 keep = {
                     k
-                    for k in load_baseline(baseline_path)
+                    for k in current(load_baseline(baseline_path))
                     if k[2] not in select or k[0] in unchecked or k[0] not in documented
                 }
             except BaselineError as exc:
@@ -296,7 +324,7 @@ def _main(argv: Sequence[str] | None) -> int:
     stale: list[tuple[str, str, str]] = []
     if baseline_path is not None:
         try:
-            baseline = load_baseline(baseline_path)
+            baseline = current(load_baseline(baseline_path))
             not_run = {k[0] for k in baseline if k[0] not in documented}
             parts = split(report.findings, baseline, select, unchecked | not_run)
         except BaselineError as exc:
@@ -340,14 +368,28 @@ def _main(argv: Sequence[str] | None) -> int:
                 for sig in report.no_signature:
                     _note(f"{sig.path}:{sig.line}: no signature {sig.fullname}")
                 for sig in report.unparsable:
-                    _note(f"{sig.path}:{sig.line}: unparsable {sig.fullname}({sig.params})")
+                    if sig.params is not None and sig.params.endswith(UNCLOSED):
+                        _note(
+                            f"{sig.path}:{sig.line}: unparsable {sig.fullname}({sig.params[:-1]}: no closing "
+                            "parenthesis (a signature that goes on in the next line needs a backslash at the "
+                            "end of the line)"
+                        )
+                    else:
+                        _note(f"{sig.path}:{sig.line}: unparsable {sig.fullname}({sig.params})")
             _note(_summary(report, len(baselined)))
-            if report.via_builtins and not (args.default_module or config.default_module):
+            no_module = sum(r.endswith("(no module declared)") for r in report.unresolved_reasons)
+            if report.via_builtins and not default_module:
                 n = len(report.via_builtins)
                 _note(
                     f"note: {n} signature(s) with no module were checked against Python's "
                     "builtins; if they belong to your package, set default-module "
                     "(e.g. --default-module mypkg)"
+                )
+            elif no_module and not nothing_imported and not default_module:
+                _note(
+                    f"note: {no_module} signature(s) on pages that declare no module (no `module` or "
+                    "`currentmodule` directive) were not found; if they belong to your package, set "
+                    "default-module (e.g. --default-module mypkg)"
                 )
             if stale:
                 _note(
@@ -359,17 +401,34 @@ def _main(argv: Sequence[str] | None) -> int:
             # isn't importable here, which must not pass as "no drift".
             first = report.unresolved_reasons[0]
             _note(
-                f"error: none of the {len(report.unresolved)} documented name(s) could be imported "
-                f"(first: {report.unresolved[0].fullname}: {first}). Run sigdrift with the Python "
-                "that has the documented package installed; -v lists every name."
+                f"error: none of the {len(report.unresolved)} documented name(s) could be found "
+                f"(first: {report.unresolved[0].fullname}: {first}). "
+                f"{_why_nothing(report.unresolved_reasons, bool(default_module))}; -v lists every name."
             )
     if report.findings:
         return EXIT_FINDINGS
     return EXIT_ERROR if nothing_imported else 0
 
 
+def _why_nothing(reasons: list[str], default_module: bool) -> str:
+    """What to do when no documented name could be found, by the reasons."""
+    no_module = sum(r.endswith("(no module declared)") for r in reasons)
+    not_imported = sum(r.startswith("cannot import ") for r in reasons)
+    if no_module * 2 >= len(reasons) and not default_module:
+        return (
+            f"{no_module} of them are on pages that declare no module (no `module` or `currentmodule` "
+            "directive): set default-module to the package they document (e.g. --default-module mypkg)"
+        )
+    if not_imported * 2 >= len(reasons):
+        return "Run sigdrift with the Python that has the documented package installed"
+    return (
+        "The modules were imported but do not have these names: check them, or map names that "
+        "exist only in the docs with aliases (e.g. --alias mypkg.loop=mypkg.events.EventLoop)"
+    )
+
+
 def build_translations_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="sigdrift translations",
         description=(
             "Find parameter names that a translation (gettext .po files) changed or dropped: "

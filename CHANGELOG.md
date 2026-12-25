@@ -52,6 +52,44 @@ calls ([validation](docs/validation.md#checked-against-real-calls)):
 
 None of the three changes the output of the 43 corpus projects.
 
+Found by adopting sigdrift in other projects (psutil, Shapely, python-ldap,
+six, factory_boy, curio, typing_extensions, and CPython's positional-only
+findings, each proved by calling):
+
+- **Names written in full on a page without a module keep their name.**
+  With `default-module = "shapely"`, `.. function:: shapely.transform(...)`
+  was reported as `shapely.shapely.transform`, in messages, JSON, ignore
+  patterns and the baseline. It is now `shapely.transform`, as Sphinx
+  registers it. Ignore patterns and baseline entries with the old name
+  still match, and `--update-baseline` rewrites them to the new one.
+- **No more "install the package" when it is installed.** When no
+  documented name can be found, the error now says what to do by the
+  reasons: install the package, set `default-module` because the pages
+  declare no module, or map names that exist only in the docs with
+  aliases. When only some names on pages without a module are not found,
+  the summary suggests `default-module` too. The README mentions
+  `default-module` in its first steps.
+- **A method only the metaclass has is not compared.** CPython's data model
+  page documents `object.__or__`, the method instances may define; looking
+  it up on `object` found `type.__or__`. Such a method directive is now
+  unresolved, with the reason.
+- **A function documented as a class may list base classes.**
+  `.. class:: TypedDict(dict)` is quiet again: `typing.TypedDict` is a
+  function now, and `dict` was read as its first parameter.
+- **A signature with no closing parenthesis is unparsable**, not half
+  checked. A signature that goes on in the next line needs a backslash at
+  the end of the first; without it Sphinx cannot parse it, and sigdrift
+  checked the first half and counted it as checked. `-v` says what is
+  wrong.
+- **File names in notes and errors are escaped.** A file name with a line
+  break could print a line that GitHub Actions reads as a workflow command
+  (stderr is read too); control characters are now written as escapes, and
+  no note starts with `::`.
+
+On CPython's docs this removes three false positional-only findings
+(`object.__or__`, `object.__ror__`, `typing.TypedDict`) and changes nothing
+else in the corpus.
+
 ## 1.0.5 (2026-12-18)
 
 - **MyST pages are read as markdown-it-py 4.4, mdit-py-plugins 0.8 and

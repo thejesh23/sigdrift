@@ -7,6 +7,7 @@ ever called; only the modules named in the docs are imported.
 
 from __future__ import annotations
 
+import builtins
 import contextlib
 import difflib
 import fnmatch
@@ -31,7 +32,7 @@ else:
     # Annotations never matter here, and evaluating one that names a
     # TYPE_CHECKING-only import raises NameError: keep them as references.
     _SIGNATURE_OPTIONS = {"annotation_format": _Format.FORWARDREF}
-from .rst import IGNORE_ALL, DocField, DocSignature
+from .rst import CLASS_DIRECTIVES, IGNORE_ALL, UNCLOSED, DocField, DocSignature
 
 #: Modules whose import has visible side effects.
 DEFAULT_SKIP_MODULES = ("antigravity", "this", "__main__", "__hello__", "__phello__")
@@ -84,6 +85,10 @@ class Report:
     #: Resolved, but inspect.signature() has nothing to offer (some C callables).
     no_signature: list[DocSignature] = field(default_factory=list)
     unparsable: list[DocSignature] = field(default_factory=list)
+    #: Names written in full on a page without a module (``shapely.transform``
+    #: with default-module ``shapely``), each under the name with the
+    #: default module in front, as 1.0.5 and earlier reported it.
+    as_written: dict[str, str] = field(default_factory=dict)
     #: Documented without a module and found only among Python's builtins.
     #: Right for docs of builtins; a false match if the page belongs to a
     #: package that defines the same name (set ``default_module`` then).
@@ -111,6 +116,8 @@ class Resolver:
         self.import_errors: dict[str, str] = {}
         #: Whether the last successful resolve() fell back to builtins.
         self.last_via_builtins = False
+        #: Whether it found a name written in full, the default module aside.
+        self.last_as_written = False
 
     def _alias(self, dotted: str) -> str:
         # The longest matching alias wins, whatever order they were given in.
@@ -188,6 +195,7 @@ class Resolver:
             except _Unresolved:
                 continue
             self.last_via_builtins = not sig.module and dotted.startswith("builtins.")
+            self.last_as_written = absolute and dotted == sig.qualname
             return found
         if sig.module:
             raise _Unresolved(f"{sig.module} has no {sig.qualname}")
@@ -590,19 +598,56 @@ def _has_exact_form(sig: DocSignature, real: inspect.Signature, implicit_receive
     return False
 
 
-def _lists_base_classes(obj: object, doc_params: list[DocParam], text: str | None) -> bool:
+def _lists_base_classes(
+    obj: object, doc_params: list[DocParam], text: str | None, directive: str | None = None
+) -> bool:
     """``.. class:: Transport(ReadTransport, WriteTransport)`` names bases, not arguments.
 
     Only when every documented name is a base class, written bare: ``str(object)``
     and ``ast.MatchAs(pattern, name)`` document arguments that happen to share
     a base's name (every class has ``object`` among its bases).
+
+    The callable may also be a function that makes classes, documented as a
+    class: ``.. class:: TypedDict(dict)`` for ``def TypedDict(typename,
+    fields, /, ...)``. Then the names are bases if each is a class (among the
+    builtins or in the function's module) and none is a parameter.
     """
-    if not isinstance(obj, type) or not doc_params or text is None:
+    if not doc_params or text is None or any(ch in text for ch in "=:*/["):
         return False
-    bases = {cls.__name__ for cls in obj.__mro__[1:-1]}  # all but object
-    if any(ch in text for ch in "=:*/["):
+    if not all(p.kind is Kind.POSITIONAL_OR_KEYWORD for p in doc_params):
         return False
-    return all(p.kind is Kind.POSITIONAL_OR_KEYWORD and p.name in bases for p in doc_params)
+    if isinstance(obj, type):
+        bases = {cls.__name__ for cls in obj.__mro__[1:-1]}  # all but object
+        return all(p.name in bases for p in doc_params)
+    if directive not in CLASS_DIRECTIVES or not callable(obj):
+        return False
+    try:
+        params = set(inspect.signature(obj, **_SIGNATURE_OPTIONS).parameters)
+    except Exception:  # noqa: BLE001 - no signature: nothing to tell bases from
+        return False
+    module = sys.modules.get(getattr(obj, "__module__", None) or "")
+
+    def a_class(name: str) -> bool:
+        return isinstance(getattr(builtins, name, None), type) or isinstance(getattr(module, name, None), type)
+
+    return all(p.name not in params and a_class(p.name) for p in doc_params)
+
+
+#: Directives for methods of instances, which a class's metaclass never provides.
+INSTANCE_METHOD_DIRECTIVES = frozenset({"method", "abstractmethod", "coroutinemethod", "awaitablemethod"})
+
+
+def _only_on_metaclass(parent: object | None, attr: str) -> bool:
+    """Whether looking ``attr`` up on the class ``parent`` found its
+    metaclass's attribute: no class in its MRO has it. ``object.__or__`` is
+    ``type.__or__`` (the ``int | str`` of classes), not the method of
+    instances that CPython's data model page describes."""
+    if not isinstance(parent, type):
+        return False
+    try:
+        return not any(attr in vars(klass) for klass in parent.__mro__)
+    except TypeError:  # a class without a __dict__ to look in: assume it has it
+        return False
 
 
 def _binds_as_keyword(real: inspect.Signature, name: str) -> bool:
@@ -726,11 +771,17 @@ def check_signatures(
         if sig.module is None and default_module:
             sig = replace(sig, module=default_module)
             absolute = True
-        if IGNORE_ALL in sig.ignored or ignored(ignore, sig.fullname):
+        # Written in full on such a page (``shapely.transform``), the name may
+        # need no default module: an ignore pattern may use either name.
+        written = sig.qualname if absolute and "." in sig.qualname else None
+        if IGNORE_ALL in sig.ignored or ignored(ignore, sig.fullname) or (written and ignored(ignore, written)):
             continue
         check_fields = FIELD in select and bool(sig.fields)
         doc_params: list[DocParam] = []
         if sig.params is not None:
+            if sig.params.endswith(UNCLOSED):
+                report.unparsable.append(sig)
+                continue
             try:
                 doc_params = parse_params(sig.params)
             except ParseError:
@@ -749,8 +800,17 @@ def check_signatures(
         if not candidates and not check_fields:
             continue
 
+        # The name with the default module in front, which ignore patterns
+        # written for 1.0.5 and earlier may use.
+        default_name = sig.fullname
+
         def add(line: int, code: str, param: str, message: str, suggestion: str | None) -> None:
-            if code in select and param not in sig.ignored and not ignored(ignore, sig.fullname, param):
+            if (
+                code in select
+                and param not in sig.ignored
+                and not ignored(ignore, sig.fullname, param)
+                and not ignored(ignore, default_name, param)
+            ):
                 report.findings.append(
                     Finding(sig.path, line, code, sig.fullname, param, message, suggestion)
                 )
@@ -767,10 +827,22 @@ def check_signatures(
             report.unresolved_reasons.append(str(exc))
             add_fields(None, False)
             continue
+        if resolver.last_as_written:
+            # Found as written: report it under that name, as Sphinx does.
+            report.as_written[sig.fullname] = sig.qualname
+            sig = replace(sig, module="")
         if resolver.last_via_builtins:
             report.via_builtins.append(sig)
+        if sig.directive in INSTANCE_METHOD_DIRECTIVES and _only_on_metaclass(parent, attr):
+            report.unresolved.append(sig)
+            report.unresolved_reasons.append(
+                f"{getattr(parent, '__qualname__', parent)} has no {attr}; "
+                f"only its metaclass {type(parent).__qualname__} has"
+            )
+            add_fields(None, False)
+            continue
         try:
-            if _lists_base_classes(obj, doc_params, sig.params):
+            if _lists_base_classes(obj, doc_params, sig.params, sig.directive):
                 continue
             real, implicit_receiver = _real_signature(obj, parent, attr, sig.directive)
         except KeyboardInterrupt:

@@ -733,3 +733,60 @@ def test_a_class_with_new_and_init_binds_against_the_one_that_names_its_paramete
     for name in ("Flyweight", "Rigid", "RigidChild"):
         assert findings(sig(name, "key, ttl=60", directive="class")) == []
         assert findings(sig(name, "key, timeout=60", directive="class")) == [("SD001", "timeout", "ttl")]
+
+
+def test_a_method_only_the_metaclass_has_is_not_the_documented_one():
+    # object.__or__ in CPython's data model page found type.__or__. Found by
+    # adopting sigdrift on CPython (SD002 audit).
+    report = check_signatures([sig("Plugin.describe", "verbose=False", directive="method")], select=ALL_CODES)
+    assert report.findings == [] and report.checked == 0
+    assert [s.qualname for s in report.unresolved] == ["Plugin.describe"]
+    assert "only its metaclass _Registry has" in report.unresolved_reasons[0]
+    # As a class method it is what a call on the class runs: checked.
+    assert findings(sig("Plugin.describe", "verbose=False", directive="classmethod")) == [("SD001", "verbose", "style")]
+
+
+def test_a_function_documented_as_a_class_may_list_its_base_classes():
+    # `.. class:: TypedDict(dict)` in CPython's typing docs, for a function.
+    assert findings(sig("Record", "dict", directive="class")) == []
+    assert findings(sig("Record", "dict, OrderedDict", directive="class")) == [
+        ("SD001", "dict", "typename"), ("SD001", "OrderedDict", "fields"),
+    ]  # OrderedDict is no class of builtins or of the module: arguments
+    assert findings(sig("Record", "typename, fields=None", directive="class")) == []
+    assert findings(sig("Record", "name, fields=None", directive="class")) == [("SD001", "name", "typename")]
+    # Under a function directive the names are arguments.
+    assert findings(sig("Record", "dict")) == [("SD001", "dict", "typename")]
+
+
+def test_a_signature_without_its_closing_parenthesis_is_unparsable():
+    # typing_extensions wraps three signatures onto a second line without a
+    # backslash: Sphinx cannot parse them, and sigdrift checked the first half.
+    from sigdrift.rst import parse_rst
+
+    text = """.. module:: sample_pkg
+
+.. function:: loads(value, *, fmt=None,
+              strict=False)
+.. function:: loads(value, *, fmt=None, \\
+              fmts=None)
+"""
+    report = check_signatures(parse_rst(Path("doc.rst"), text), select=ALL_CODES)
+    assert [s.line for s in report.unparsable] == [3]
+    assert [(f.line, f.param) for f in report.findings] == [(5, "fmts")]
+
+
+def test_a_name_written_in_full_on_a_page_without_a_module_keeps_its_name():
+    # shapely's manual: `.. function:: shapely.transform(...)` and no module
+    # directive. With default-module shapely, 1.0.5 reported
+    # shapely.shapely.transform.
+    report = check_signatures(
+        [sig("sample_pkg.loads", "data", module=None), sig("loads", "data", module=None)],
+        default_module="sample_pkg", select=ALL_CODES,
+    )
+    assert [f.name for f in report.findings] == ["sample_pkg.loads", "sample_pkg.loads"]
+    assert report.as_written == {"sample_pkg.sample_pkg.loads": "sample_pkg.loads"}
+    for pattern in ("sample_pkg.loads:data", "sample_pkg.sample_pkg.loads:data"):
+        quiet = check_signatures(
+            [sig("sample_pkg.loads", "data", module=None)], default_module="sample_pkg", ignore=[pattern]
+        )
+        assert quiet.findings == [], pattern

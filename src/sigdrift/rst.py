@@ -211,6 +211,12 @@ def set_forms(sigs: list[DocSignature], first: int = 0) -> None:
                 sigs[index] = replace(sigs[index], forms=forms)
 
 
+#: Ends the parameter text of a signature whose parenthesis is never closed
+#: (``foo(a, b,`` with the rest on the next line and no backslash): the
+#: check reports it as unparsable instead of checking half a signature.
+UNCLOSED = "\x00"
+
+
 def _split_signature(text: str) -> tuple[str, str | None] | None:
     """Split ``name(params) -> ret`` into ``(name, params)``."""
     text = text.strip()
@@ -251,9 +257,9 @@ def _split_signature(text: str) -> tuple[str, str | None] | None:
             depth -= 1
             if depth == 0:
                 return name, rest[1:i]
-    # Unbalanced: keep the text, so the check reports it as unparsable
-    # instead of the signature silently disappearing.
-    return name, rest[1:]
+    # Unbalanced: keep the text, marked, so the check reports it as
+    # unparsable instead of checking what is there or dropping it.
+    return name, rest[1:] + UNCLOSED
 
 
 def _is_argument_line(line: str, indent: int) -> bool:

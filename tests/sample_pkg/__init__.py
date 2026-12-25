@@ -265,3 +265,19 @@ class Rigid:
 class RigidChild(Rigid):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+
+class _Registry(type):
+    def describe(cls, style=None):
+        """A metaclass method: ``Shape.describe`` finds it, instances never do."""
+        return style
+
+
+class Plugin(metaclass=_Registry):
+    """Docs may describe ``Plugin.describe`` as a method plugins write; the
+    class itself does not define one."""
+
+
+def Record(typename, fields=None):  # noqa: N802 - a function that makes classes
+    """Documented as ``.. class:: Record(dict)``: a dict subclass is made."""
+    return type(typename, (dict,), dict(fields or {}))

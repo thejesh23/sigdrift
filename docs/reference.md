@@ -63,12 +63,18 @@ The summary line also counts the signatures it could not check:
 - **without a signature**: the object was imported, but Python can't
   introspect its signature (some C functions).
 - **unparsable**: the signature text itself is broken, such as an unclosed
-  quote or bracket.
+  quote or bracket. A signature that goes on in the next line without a
+  backslash at the end of the first is one too: Sphinx cannot parse it
+  either, and shows it as plain text.
 
 Run with `-v` to list them; for unresolved names, `-v` also says why (the
-import error, or which module lacks the name). If nothing at all could be
-imported, sigdrift exits with status 2 instead of passing: the documented
-package is almost certainly not installed in the Python running it.
+import error, which module lacks the name, or that the page declares no
+module). If no documented name could be found at all, sigdrift exits with
+status 2 instead of passing, and says what to do by the reasons: install
+the package in the Python running sigdrift, set `default-module` when the
+pages declare no module, or map names that exist only in the docs with
+`aliases`. When only some names on pages without a module are not found,
+the summary suggests `default-module` too.
 
 ## Baselines
 
@@ -453,7 +459,26 @@ parameters taken by a real `*args`, bracketed parameters (unless
 `include-brackets`), a leading `self` or `cls`, and `.. class:: Name(Base)`
 lines that list base classes.
 
-Two more rules, both from CPython's docs:
+Rules for some callables, each from real docs:
+
+- **Stacked decorators.** A call binds against the outermost decorator that
+  has parameters of its own and no `**kwargs`; one that passes everything
+  on hands the keywords to what it wraps.
+- **A class with both `__new__` and `__init__`.** When one takes anything
+  (`*args, **kwargs`), the other one decides which keywords work.
+- **A method only the metaclass has.** `.. method:: Plugin.describe`, for a
+  class that does not define `describe` while its metaclass does, is
+  unresolved: instances never see the metaclass's method, so the docs
+  describe something else (CPython's `object.__or__` is `type.__or__`).
+- **A function documented as a class.** `.. class:: TypedDict(dict)` for a
+  function that makes classes names a base class when each name is a class
+  among the builtins or in the function's module, and not a parameter.
+- **Names written in full on a page without a module.** With
+  `default-module = "shapely"`, `.. function:: shapely.transform(...)` is
+  reported as `shapely.transform`, as Sphinx registers it. (1.0.5 and
+  earlier put the default module in front once more; ignore patterns and
+  baseline entries with that name still match, and `--update-baseline`
+  rewrites them.)
 
 - **Single dispatch.** A `functools.singledispatch` function picks what to
   run by the type of its first positional argument, and raises `TypeError`
