@@ -88,7 +88,7 @@ LITERAL_DIRECTIVES = frozenset(
 # and the name may be written in any case (`.. Function::`).
 _LIST_MARKERS = r"(?:(?:[*+-]|#\.|\d+[.)])[ \t]+)*"
 _DIRECTIVE = re.compile(
-    rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.\s+(?i:py:)?(?P<name>[A-Za-z][A-Za-z-]*) ?::\s*(?P<arg>.*)$"
+    rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.\s+(?i:py:)?(?P<name>[A-Za-z][A-Za-z0-9]*(?:[-_.+][A-Za-z0-9]+)*) ?::\s*(?P<arg>.*)$"
 )
 # Any directive, of any domain (`.. rst:directive::`): its arguments may run on.
 _ANY_DIRECTIVE = re.compile(rf"^(?P<indent>\s*{_LIST_MARKERS})\.\.\s+[\w.:-]+ ?::(?:\s|$)")

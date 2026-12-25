@@ -202,7 +202,8 @@ def _clean(text: str) -> str:
     with ``::``. Control characters are written as escapes.
     """
     text = "".join(ch if ch.isprintable() or ch == " " else repr(ch)[1:-1] for ch in text)
-    return " " + text if text.startswith("::") else text
+    # The runner may skip leading spaces before "::": a word in front does not.
+    return "sigdrift: " + text if text.lstrip().startswith("::") else text
 
 
 def _note(text: str) -> None:
@@ -304,7 +305,7 @@ def _main(argv: Sequence[str] | None) -> int:
     }
     # A name written in full on a page without a module is reported as
     # written (sigdrift 1.0.5 put the default module in front of it too).
-    documented |= {s.qualname for s in sigs if s.module is None and default_module and "." in s.qualname}
+    documented |= set(report.as_written.values())
     renamed = report.as_written
 
     def current(entries: set) -> set:
@@ -418,7 +419,8 @@ def _main(argv: Sequence[str] | None) -> int:
                     f"{len(stale)} baseline entr{'y no longer occurs' if len(stale) == 1 else 'ies no longer occur'}; "
                     "run with --update-baseline to drop them"
                 )
-        if nothing_imported and not report.findings:
+        exit_zero = config.exit_zero or bool(args.exit_zero)
+        if nothing_imported and (not report.findings or exit_zero):
             # Nothing could be compared: almost always the documented package
             # isn't importable here, which must not pass as "no drift".
             first = report.unresolved_reasons[0]
@@ -510,10 +512,14 @@ def _translations_main(argv: Sequence[str]) -> int:
         if all(p.is_file() for p in args.po):
             # Files named one by one, as pre-commit and changed-files jobs pass
             # them: one without a page (sphinx.po, a removed page) is normal.
-            _note(
-                f"{len(report.unmatched)} .po file(s) with no English source under {args.source}: "
-                "nothing to check"
-            )
+            if args.format == "json":
+                print(json.dumps({"findings": [], "baselined": 0, "stale_baseline": [], "files": 0, "checked": 0,
+                                  "unmatched": [str(p) for p in report.unmatched]}, indent=2))
+            else:
+                _note(
+                    f"{len(report.unmatched)} .po file(s) with no English source under {args.source}: "
+                    "nothing to check"
+                )
             return 0
         parser.error(
             f"none of the {len(report.unmatched)} .po file(s) has an English source under {args.source} "

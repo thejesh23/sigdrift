@@ -112,7 +112,9 @@ def _report(app: Sphinx, docname: str, sigs: list) -> None:
         default_module=app.config.sigdrift_default_module or None,
     )
     _counts(app.env)[docname] = (report.checked, len(report.unresolved), len(report.no_signature))
-    accepted = _baseline(app)
+    # Entries written by 1.0.5 and earlier put the default module in front
+    # of a name written in full: read them under the name reported now.
+    accepted = {(report.as_written.get(n, n), p, c) for n, p, c in _baseline(app)}
     doc_path = Path(app.env.doc2path(docname)).resolve()
     for finding in report.findings:
         if key(finding) in accepted:

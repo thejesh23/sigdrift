@@ -124,6 +124,13 @@ positional parameters on by position, so the wrapped function's later
 positional parameters can only be passed by keyword. sigdrift now reads
 them that way.
 
+A review of these changes before release found nine more defects, each
+reproduced and fixed with a test. Among them: the Sphinx extension did not
+yet match old baseline names, an unclosed signature could hide a parameter
+of the next one and of a translation, SD006 spoke up behind a class whose
+`__init__` accepts positional values for keyword-only parameters, and
+directive names with `_` or digits were not read.
+
 ## 1.0.5 (2026-12-18)
 
 - **MyST pages are read as markdown-it-py 4.4, mdit-py-plugins 0.8 and

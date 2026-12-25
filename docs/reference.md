@@ -466,9 +466,9 @@ Exit status:
 
 | Status | Means |
 |---|---|
-| 0 | no findings (baselined ones don't count) |
+| 0 | no findings (baselined ones don't count), or findings with `--exit-zero` |
 | 1 | findings |
-| 2 | a usage or input error (bad option or setting, unreadable file, no `.rst` or `.md` files in the paths given), or nothing could be checked because no documented name could be imported |
+| 2 | a usage or input error (bad option or setting, unreadable file, no `.rst` or `.md` files in the paths given), or nothing could be checked because no documented name could be found (also with `--exit-zero`) |
 | 3 | sigdrift itself failed; please report it |
 
 What a documented module prints while it is imported goes to stderr, so it

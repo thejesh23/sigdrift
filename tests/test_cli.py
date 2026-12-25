@@ -478,3 +478,23 @@ def test_a_mapped_directive_in_markdown(tmp_path, monkeypatch, capsys):
     text = "```{module} sample_pkg\n```\n\n```{asyncfunction} loads(data)\n```\n"
     assert run_doc(tmp_path, monkeypatch, text, "--directive", "asyncfunction=function", name="api.md") == 1
     assert "SD001 sample_pkg.loads: 'data'" in capsys.readouterr().out
+
+
+def test_exit_zero_still_explains_why_nothing_was_checked(tmp_path, monkeypatch, capsys):
+    text = ".. module:: not_installed_pkg\n\n.. function:: f(a)\n\n   :param b: x\n"
+    assert run_doc(tmp_path, monkeypatch, text, "--exit-zero") == 2
+    assert "none of the 1 documented name(s) could be found" in capsys.readouterr().err
+
+
+def test_a_note_never_starts_a_workflow_command_even_after_spaces():
+    from sigdrift.cli import _clean
+
+    assert _clean("::error::x").startswith("sigdrift: ")
+    assert _clean("  ::error::x").startswith("sigdrift: ")
+    assert _clean("doc.rst:3: x") == "doc.rst:3: x"
+
+
+def test_a_project_directive_name_may_hold_underscores_and_digits(tmp_path, monkeypatch, capsys):
+    text = ".. module:: sample_pkg\n\n.. async_function2:: loads(data)\n"
+    assert run_doc(tmp_path, monkeypatch, text, "--directive", "async_function2=function") == 1
+    assert "SD001 sample_pkg.loads: 'data'" in capsys.readouterr().out

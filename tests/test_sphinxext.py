@@ -222,3 +222,33 @@ def test_a_projects_own_directive_is_read_when_mapped(tmp_path):
     _, warnings = build(tmp_path / "unmapped", conf=conf.replace("sigdrift_directives", "_unused"),
                         files={"index.rst": page})
     assert "SD001" not in warnings
+
+
+def test_an_old_baseline_name_with_the_default_module_twice_still_matches(tmp_path):
+    import json
+
+    page = "Sample\n======\n\n.. function:: sample_pkg.loads(data)\n"
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "b.json").write_text(json.dumps(
+        {"version": 1, "findings": [{"name": "sample_pkg.sample_pkg.loads", "param": "data", "code": "SD001"}]}
+    ))
+    conf = 'sigdrift_default_module = "sample_pkg"\nsigdrift_baseline = "b.json"\n'
+    _, warnings = build(tmp_path, conf=conf, files={"index.rst": page}, mkdir=False)
+    assert "SD001" not in warnings, warnings
+
+
+def test_mapped_directive_keys_are_read_like_the_command_line(tmp_path):
+    conf = dedent(
+        """\
+        import functools
+        from sphinx.domains.python import PyFunction
+
+        def setup(app):
+            app.add_directive("asyncfunction", PyFunction)
+
+        sigdrift_directives = {"py:asyncfunction": "function"}
+        """
+    )
+    page = "Sample\n======\n\n.. module:: sample_pkg\n\n.. asyncfunction:: loads(data)\n"
+    _, warnings = build(tmp_path, conf=conf, files={"index.rst": page})
+    assert "SD001 sample_pkg.loads: 'data'" in warnings, warnings

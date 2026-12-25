@@ -369,3 +369,18 @@ def test_exit_zero_lists_translation_findings_and_passes(tree, capsys):
     capsys.readouterr()
     assert main([*args, "--exit-zero", "--format", "github"]) == 0
     assert capsys.readouterr().out.startswith("::warning file=")
+
+
+def test_a_lone_po_file_without_a_page_still_prints_json(tree, capsys):
+    (tree / "fr" / "sphinx.po").write_text(PO, encoding="utf-8")
+    args = ["translations", str(tree / "fr" / "sphinx.po"), "--source", str(tree / "Doc"), "--format", "json"]
+    assert main(args) == 0
+    assert json.loads(capsys.readouterr().out)["unmatched"] == [str(tree / "fr" / "sphinx.po")]
+
+
+def test_names_of_an_unclosed_english_signature_still_count(tmp_path):
+    from sigdrift.translations import parameter_names
+
+    page = tmp_path / "p.rst"
+    page.write_text(".. function:: draw(shape, weights\n", encoding="utf-8")
+    assert parameter_names([page]) == {"shape", "weights"}
