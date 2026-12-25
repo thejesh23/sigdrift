@@ -790,3 +790,30 @@ def test_a_name_written_in_full_on_a_page_without_a_module_keeps_its_name():
             [sig("sample_pkg.loads", "data", module=None)], default_module="sample_pkg", ignore=[pattern]
         )
         assert quiet.findings == [], pattern
+
+
+def test_sd006_keyword_only_in_the_code_shown_as_positional():
+    # CPython's style guide asks for '*' where the code has it; 20
+    # parameters in CPython's docs miss it (PurePath.relative_to's walk_up).
+    assert findings(sig("loads", "value, fmt=None")) == [("SD006", "fmt", None)]
+    assert findings(sig("loads", "value, *, fmt=None")) == []
+    assert findings(sig("loads", "value[, fmt]"), include_brackets=True) == [("SD006", "fmt", None)]
+    assert findings(sig("loads", "value[, fmt]")) == []
+    # Off by default, like SD002.
+    assert check_signatures([sig("loads", "value, fmt=None")]).findings == []
+    # A real *args takes a value passed by position: no SD006.
+    assert findings(sig("varargs", "first, extra")) == []
+    # A wrapper that takes *args may still accept the positional call.
+    assert findings(sig("passed", "value, fmt=None")) == []
+
+
+def test_a_wrapper_without_args_takes_only_its_own_parameters_by_position():
+    # tally(1, "x") fails: the wrapper has one positional parameter. So
+    # `name` can only be passed by keyword (found by tools/oracle.py).
+    from sample_pkg import tally
+
+    assert tally(1, name="x", verbose=True) == 1
+    with pytest.raises(TypeError, match="positional"):
+        tally(1, "x")
+    assert findings(sig("tally", "count, *, name=None, verbose=False")) == []
+    assert findings(sig("tally", "count, name=None")) == [("SD006", "name", None)]

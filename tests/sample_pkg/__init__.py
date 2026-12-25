@@ -281,3 +281,16 @@ class Plugin(metaclass=_Registry):
 def Record(typename, fields=None):  # noqa: N802 - a function that makes classes
     """Documented as ``.. class:: Record(dict)``: a dict subclass is made."""
     return type(typename, (dict,), dict(fields or {}))
+
+
+def _count_only(fn):
+    """Passes its own positional parameter on by position, and keywords."""
+    @functools.wraps(fn)
+    def wrapper(count, *, verbose=False, **kw):
+        return fn(count, **kw)
+    return wrapper
+
+
+@_count_only
+def tally(count, name=None):
+    return count

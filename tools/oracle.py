@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import inspect
 import json
 import os
 import random
@@ -679,8 +680,12 @@ def _judge(case: Case, module: types.ModuleType, change: str, text: str) -> list
                 fail("finding on a parameter the docs do not present as a keyword", p.name, "")
             continue
         index = plain.index(p) if p.kind is Kind.POSITIONAL_OR_KEYWORD else None
-        state, shown = answer(p.name, index)
         said = found.get(p.name)
+        if said is not None and said.code == "SD006" or _expects_sd006(case, module, model, p):
+            # SD006 is about a value passed by position, not about the keyword.
+            failures += _judge_sd006(case, module, model, p, said, fail)
+            continue
+        state, shown = answer(p.name, index)
         STATES[state] += 1
         if state == "unclear":
             continue
@@ -714,6 +719,48 @@ def _judge(case: Case, module: types.ModuleType, change: str, text: str) -> list
         elif said.code == "SD003" and p.name in real and real[p.name].kind in ("po", "pk", "ko"):
             fail("SD003 for a name the callable has", p.name, shown)
     return failures
+
+
+def _shimmed(target: object) -> bool:
+    """Behind a wrapper whose own signature takes *args (or cannot be read),
+    which may accept a positional call for a keyword-only parameter: sigdrift
+    leaves SD006 alone there on purpose."""
+    if not hasattr(target, "__wrapped__"):
+        return False
+    try:
+        outer = inspect.signature(target, follow_wrapped=False)
+    except (TypeError, ValueError):
+        return True
+    return any(q.kind is q.VAR_POSITIONAL for q in outer.parameters.values())
+
+
+def _expects_sd006(case: Case, module: types.ModuleType, model: list[P], p) -> bool:
+    mine = next((q for q in model if q.name == p.name), None)
+    if p.kind is not Kind.POSITIONAL_OR_KEYWORD or mine is None or mine.kind != "ko":
+        return False
+    if any(q.kind == "vp" for q in model):
+        return False
+    target = eval(case.call, module.__dict__)  # noqa: S307 - our own text
+    return not _shimmed(target) and not _shimmed(getattr(target, "__func__", None))
+
+
+def _judge_sd006(case: Case, module: types.ModuleType, model: list[P], p, said, fail) -> list:
+    """A positional value for a keyword-only parameter must fail, and SD006
+    must say so exactly when it does."""
+    positional = [q for q in model if q.kind in ("po", "pk")]
+    kwargs = {q.name: VALUE for q in model if q.kind == "ko" and not q.default and q.name != p.name}
+    message = _attempt(eval(case.call, module.__dict__), [VALUE] * (len(positional) + 1), kwargs)  # noqa: S307
+    shown = f"positional value for {p.name} -> {message or 'accepted'}"
+    expected = _expects_sd006(case, module, model, p)
+    if said is not None and not expected:
+        fail("SD006 for a parameter that is not keyword-only", p.name, shown)
+    elif said is None and expected:
+        fail("miss (SD006)", p.name, shown)
+    elif said is not None and (
+        message is None or ("positional argument" not in message and "multiple values" not in message)
+    ):
+        fail("SD006 but the positional call works", p.name, shown)
+    return []
 
 
 def _forms(case: Case, sig: DocSignature, alone, fail) -> list:

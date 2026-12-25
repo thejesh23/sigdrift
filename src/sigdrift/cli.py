@@ -87,6 +87,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--update-baseline", action="store_true",
         help="write all current findings to the baseline file and exit 0",
     )
+    parser.add_argument(
+        "--exit-zero", action="store_true", default=None,
+        help="list findings but exit 0, to introduce the check before it may fail (GitHub "
+        "annotations become warnings); errors still exit 2 or 3",
+    )
     parser.add_argument("--config", type=Path, help="pyproject.toml to read [tool.sigdrift] from")
     parser.add_argument("--verbose", "-v", action="store_true", help="also list names that could not be checked")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -119,10 +124,10 @@ def _annotation_path(path: Path) -> str:
     return str(path)
 
 
-def _format_github(finding: Finding, named: bool = True) -> str:
+def _format_github(finding: Finding, named: bool = True, level: str = "error") -> str:
     message = _escape_data(f"{finding.name}: {finding.message}" if named else finding.message)
     return (
-        f"::error file={_escape_property(_annotation_path(finding.path))},line={finding.line},"
+        f"::{level} file={_escape_property(_annotation_path(finding.path))},line={finding.line},"
         f"title={_escape_property(f'sigdrift {finding.code}')}::{message}"
     )
 
@@ -355,7 +360,9 @@ def _main(argv: Sequence[str] | None) -> int:
                 )
             )
         else:
-            fmt = _format_github if args.format == "github" else _format_text
+            exit_zero = config.exit_zero if args.exit_zero is None else True
+            level = "warning" if exit_zero else "error"
+            fmt = partial(_format_github, level=level) if args.format == "github" else _format_text
             if args.format == "github":
                 _utf8_stdout()
             for finding in report.findings:
@@ -405,9 +412,11 @@ def _main(argv: Sequence[str] | None) -> int:
                 f"(first: {report.unresolved[0].fullname}: {first}). "
                 f"{_why_nothing(report.unresolved_reasons, bool(default_module))}; -v lists every name."
             )
-    if report.findings:
+    if nothing_imported:
+        return EXIT_FINDINGS if report.findings and not (config.exit_zero or args.exit_zero) else EXIT_ERROR
+    if report.findings and not (config.exit_zero or args.exit_zero):
         return EXIT_FINDINGS
-    return EXIT_ERROR if nothing_imported else 0
+    return 0
 
 
 def _why_nothing(reasons: list[str], default_module: bool) -> str:
@@ -449,6 +458,11 @@ def build_translations_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--update-baseline", action="store_true",
         help="write all current findings to the baseline file and exit 0",
+    )
+    parser.add_argument(
+        "--exit-zero", action="store_true", default=None,
+        help="list findings but exit 0, to introduce the check before it may fail (GitHub "
+        "annotations become warnings); errors still exit 2 or 3",
     )
     parser.add_argument("--verbose", "-v", action="store_true", help="also list .po files with no English source")
     return parser
@@ -535,7 +549,8 @@ def _translations_main(argv: Sequence[str]) -> int:
             )
         else:
             # A translation finding's name is an internal message key: not shown.
-            fmt = partial(_format_github, named=False) if args.format == "github" else _format_translation
+            level = "warning" if args.exit_zero else "error"
+            fmt = partial(_format_github, named=False, level=level) if args.format == "github" else _format_translation
             if args.format == "github":
                 _utf8_stdout()
             for finding in report.findings:
@@ -559,4 +574,4 @@ def _translations_main(argv: Sequence[str]) -> int:
                     f"{len(stale)} baseline entr{'y no longer occurs' if len(stale) == 1 else 'ies no longer occur'}; "
                     "run with --update-baseline to drop them"
                 )
-    return EXIT_FINDINGS if report.findings else 0
+    return EXIT_FINDINGS if report.findings and not args.exit_zero else 0

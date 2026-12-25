@@ -70,6 +70,9 @@ If your pages never say which module they document (no `.. module::` or
 | SD003 | The callable has no such parameter | on |
 | SD004 | A `:param` field names a parameter the callable doesn't have | on |
 | SD005 | A translation changed or dropped a parameter name ([`sigdrift translations`](#translations)) | on |
+| SD006 | The parameter is keyword-only, but the docs don't show `*` before it | off |
+
+Running it on CPython's own docs? See [docs/cpython.md](docs/cpython.md).
 
 ## Already have many findings?
 

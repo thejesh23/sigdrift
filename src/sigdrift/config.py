@@ -20,6 +20,8 @@ class Config:
     #: fnmatch patterns over ``module.name`` or ``module.name:param``.
     ignore: list[str] = field(default_factory=list)
     include_brackets: bool = False
+    #: List findings but exit 0 (warnings, not errors, in GitHub annotations).
+    exit_zero: bool = False
     skip_modules: list[str] = field(default_factory=lambda: list(DEFAULT_SKIP_MODULES))
     aliases: dict[str, str] = field(default_factory=dict)
     #: Baseline file of accepted findings, relative to the config file.
@@ -38,6 +40,7 @@ _KEYS = {
     "select": list,
     "ignore": list,
     "include-brackets": bool,
+    "exit-zero": bool,
     "skip-modules": list,
     "aliases": dict,
     "baseline": str,

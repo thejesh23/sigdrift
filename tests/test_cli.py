@@ -438,3 +438,18 @@ def test_a_file_name_cannot_print_a_workflow_command(tmp_path, monkeypatch, caps
     err = capsys.readouterr().err
     assert all(not line.startswith("::") for line in err.splitlines()), err
     assert "x\\n::error file=README.md" in err
+
+
+def test_exit_zero_lists_findings_and_passes(tmp_path, monkeypatch, capsys):
+    # How CPython introduced its last docs check: report first, fail later.
+    text = ".. module:: sample_pkg\n\n.. function:: loads(data)\n"
+    assert run_doc(tmp_path, monkeypatch, text, "--exit-zero") == 0
+    assert "SD001 sample_pkg.loads: 'data'" in capsys.readouterr().out
+    assert run_doc(tmp_path, monkeypatch, text, "--exit-zero", "--format", "github") == 0
+    assert capsys.readouterr().out.startswith("::warning file=")
+    assert run_doc(tmp_path, monkeypatch, text, "--format", "github") == 1
+    assert capsys.readouterr().out.startswith("::error file=")
+    (tmp_path / "pyproject.toml").write_text("[tool.sigdrift]\nexit-zero = true\n")
+    assert run_doc(tmp_path, monkeypatch, text) == 0
+    # Nothing could be checked is still an error.
+    assert run_doc(tmp_path, monkeypatch, ".. module:: nope\n\n.. function:: f(a)\n", "--exit-zero") == 2

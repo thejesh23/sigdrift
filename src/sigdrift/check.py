@@ -45,10 +45,13 @@ POSITIONAL_ONLY = "SD002"
 UNKNOWN = "SD003"
 #: A ``:param name:`` field names a parameter the callable does not have.
 FIELD = "SD004"
+#: The real parameter is keyword-only, but the docs show it before ``*``.
+KEYWORD_ONLY = "SD006"
 
-ALL_CODES = (RENAMED, POSITIONAL_ONLY, UNKNOWN, FIELD)
-#: SD002 is opt-in: many C callables are positional-only and older docs
-#: predate the '/' notation, so it is a different (and much larger) cleanup.
+ALL_CODES = (RENAMED, POSITIONAL_ONLY, UNKNOWN, FIELD, KEYWORD_ONLY)
+#: SD002 and SD006 are opt-in: they are about the ``/`` and ``*`` markers,
+#: which older docs often leave out, so they are a different (and for SD002
+#: much larger) cleanup.
 DEFAULT_CODES = (RENAMED, UNKNOWN, FIELD)
 
 
@@ -367,8 +370,28 @@ def _wrapped_init(cls: type) -> object | None:
 
 
 def _with_wrapper_keywords(sig: inspect.Signature, raw: inspect.Signature) -> inspect.Signature:
-    """``sig`` plus the wrapper's own named parameters it lacks, as keyword-only."""
+    """``sig`` plus the wrapper's own named parameters it lacks, as keyword-only.
+
+    Without ``*args`` the wrapper takes only its own positional parameters by
+    position: ``wrapper(count, *, data=0, **kw)`` around ``f(count, name=0)``
+    can get ``name`` only as a keyword, and nothing reaches ``f``'s ``*args``.
+    """
     params = list(sig.parameters.values())
+    if not any(p.kind is p.VAR_POSITIONAL for p in raw.parameters.values()):
+        room = sum(p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD) for p in raw.parameters.values())
+        narrowed, seen = [], 0
+        for p in params:
+            if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD):
+                seen += 1
+                if seen > room and p.kind is p.POSITIONAL_OR_KEYWORD:
+                    p = p.replace(kind=p.KEYWORD_ONLY)
+            elif p.kind is p.VAR_POSITIONAL:
+                continue
+            narrowed.append(p)
+        # Keyword-only parameters go after every positional one.
+        order = {p.POSITIONAL_ONLY: 0, p.POSITIONAL_OR_KEYWORD: 1, p.KEYWORD_ONLY: 3, p.VAR_KEYWORD: 4} if params else {}
+        params = sorted(narrowed, key=lambda q: order[q.kind])
+        sig = sig.replace(parameters=params)
     extra = [
         p.replace(kind=p.KEYWORD_ONLY)
         for p in raw.parameters.values()
@@ -879,5 +902,41 @@ def check_signatures(
                     if exact_form:
                         continue
                 add(sig.line, code, param.name, message, suggestion)
+            elif KEYWORD_ONLY in select and _keyword_only_shown_positional(obj, param, real):
+                add(
+                    sig.line, KEYWORD_ONLY, param.name,
+                    f"'{param.name}' is keyword-only, but the docs show it where it could be passed "
+                    "by position (it belongs after '*')",
+                    None,
+                )
         add_fields(real, True)
     return report
+
+
+def _keyword_only_shown_positional(obj: object, param: DocParam, real: inspect.Signature) -> bool:
+    """``relative_to(other, walk_up=False)`` documenting ``def relative_to(self,
+    other, *, walk_up=False)``: a reader may pass ``walk_up`` by position, and
+    the call fails. Not when the callable takes ``*args`` (a value given by
+    position goes there instead), and not behind a wrapper that takes
+    ``*args`` itself, which may still accept the old positional call (a
+    deprecation shim)."""
+    if param.kind is not Kind.POSITIONAL_OR_KEYWORD:
+        return False
+    same = real.parameters.get(param.name)
+    if same is None or same.kind is not same.KEYWORD_ONLY:
+        return False
+    if any(p.kind is p.VAR_POSITIONAL for p in real.parameters.values()):
+        return False
+    if hasattr(obj, "__wrapped__"):
+        try:
+            outer = inspect.signature(obj, follow_wrapped=False, **_SIGNATURE_OPTIONS)
+        except (TypeError, ValueError):
+            return False
+        if any(p.kind is p.VAR_POSITIONAL for p in outer.parameters.values()):
+            return False
+        # A wrapper's own parameter, merged in as keyword-only by
+        # _with_wrapper_keywords: the wrapper decides how it is passed.
+        mine = outer.parameters.get(param.name)
+        if mine is not None and mine.kind is not mine.KEYWORD_ONLY:
+            return False
+    return True
