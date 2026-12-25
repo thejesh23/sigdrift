@@ -125,7 +125,7 @@ passes and only new drift fails.
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/thejesh23/sigdrift
-    rev: v1.0.5
+    rev: v1.0.6
     hooks:
       - id: sigdrift
         args: [docs/]
@@ -156,7 +156,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e .
-      - uses: thejesh23/sigdrift@v1.0.5
+      - uses: thejesh23/sigdrift@v1.0.6
         with:
           paths: docs/
 ```
@@ -174,7 +174,7 @@ parameter renamed in code fails even if no docs file changed.
   `python`) and `working-directory`. Leave `paths` and `baseline` empty when
   `[tool.sigdrift]` sets them. `command: translations` and `source` check
   translations instead ([Translations in GitHub Actions](#translations-in-github-actions)).
-- The action installs the sigdrift version of its tag (`@v1.0.5`).
+- The action installs the sigdrift version of its tag (`@v1.0.6`).
 - Platform-specific APIs are only checked where they exist: names missing on
   the runner are unresolved, not checked. Run the job on each platform you
   support to cover them.
@@ -431,7 +431,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - uses: thejesh23/sigdrift@v1.0.5
+      - uses: thejesh23/sigdrift@v1.0.6
         with:
           command: translations
           paths: .               # the .po files (the default)
