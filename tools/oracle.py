@@ -682,9 +682,11 @@ def _judge(case: Case, module: types.ModuleType, change: str, text: str) -> list
         index = plain.index(p) if p.kind is Kind.POSITIONAL_OR_KEYWORD else None
         said = found.get(p.name)
         if said is not None and said.code == "SD006" or _expects_sd006(case, module, model, p):
-            # SD006 is about a value passed by position, not about the keyword.
+            # SD006 is about a value passed by position: judged on its own,
+            # and the keyword test below must find no other finding.
             failures += _judge_sd006(case, module, model, p, said, fail)
-            continue
+            if said is not None and said.code == "SD006":
+                said = None
         state, shown = answer(p.name, index)
         STATES[state] += 1
         if state == "unclear":
@@ -752,7 +754,9 @@ def _judge_sd006(case: Case, module: types.ModuleType, model: list[P], p, said, 
     message = _attempt(eval(case.call, module.__dict__), [VALUE] * (len(positional) + 1), kwargs)  # noqa: S307
     shown = f"positional value for {p.name} -> {message or 'accepted'}"
     expected = _expects_sd006(case, module, model, p)
-    if said is not None and not expected:
+    if said is not None and said.code != "SD006":
+        fail(f"{said.code} on a keyword-only parameter shown as positional", p.name, shown)
+    elif said is not None and not expected:
         fail("SD006 for a parameter that is not keyword-only", p.name, shown)
     elif said is None and expected:
         fail("miss (SD006)", p.name, shown)

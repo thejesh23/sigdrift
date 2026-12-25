@@ -794,10 +794,7 @@ def check_signatures(
         if sig.module is None and default_module:
             sig = replace(sig, module=default_module)
             absolute = True
-        # Written in full on such a page (``shapely.transform``), the name may
-        # need no default module: an ignore pattern may use either name.
-        written = sig.qualname if absolute and "." in sig.qualname else None
-        if IGNORE_ALL in sig.ignored or ignored(ignore, sig.fullname) or (written and ignored(ignore, written)):
+        if IGNORE_ALL in sig.ignored or ignored(ignore, sig.fullname):
             continue
         check_fields = FIELD in select and bool(sig.fields)
         doc_params: list[DocParam] = []
@@ -852,6 +849,8 @@ def check_signatures(
             continue
         if resolver.last_as_written:
             # Found as written: report it under that name, as Sphinx does.
+            if ignored(ignore, sig.qualname):
+                continue
             report.as_written[sig.fullname] = sig.qualname
             sig = replace(sig, module="")
         if resolver.last_via_builtins:
@@ -902,7 +901,7 @@ def check_signatures(
                     if exact_form:
                         continue
                 add(sig.line, code, param.name, message, suggestion)
-            elif KEYWORD_ONLY in select and _keyword_only_shown_positional(obj, param, real):
+            elif KEYWORD_ONLY in select and _guarded(_keyword_only_shown_positional, obj, param, real):
                 add(
                     sig.line, KEYWORD_ONLY, param.name,
                     f"'{param.name}' is keyword-only, but the docs show it where it could be passed "
@@ -911,6 +910,32 @@ def check_signatures(
                 )
         add_fields(real, True)
     return report
+
+
+def _guarded(test, *args) -> bool:
+    """``test(*args)``, False if looking at the object raises (a metaclass
+    __getattr__ that refuses, a property that exits): one such object must
+    not end the run."""
+    try:
+        return test(*args)
+    except KeyboardInterrupt:
+        raise
+    except BaseException:  # noqa: BLE001
+        return False
+
+
+def _deciders(obj: object) -> list[object]:
+    """What a call of ``obj`` runs first: the object, or for a class its
+    own ``__new__`` and ``__init__``."""
+    if not isinstance(obj, type):
+        return [obj]
+    found = []
+    for name in ("__new__", "__init__"):
+        raw = inspect.getattr_static(obj, name, None)
+        raw = getattr(raw, "__func__", raw)
+        if inspect.isfunction(raw) or hasattr(raw, "__wrapped__"):
+            found.append(raw)
+    return found
 
 
 def _keyword_only_shown_positional(obj: object, param: DocParam, real: inspect.Signature) -> bool:
@@ -927,9 +952,11 @@ def _keyword_only_shown_positional(obj: object, param: DocParam, real: inspect.S
         return False
     if any(p.kind is p.VAR_POSITIONAL for p in real.parameters.values()):
         return False
-    if hasattr(obj, "__wrapped__"):
+    for decider in _deciders(obj):
+        if not hasattr(decider, "__wrapped__"):
+            continue
         try:
-            outer = inspect.signature(obj, follow_wrapped=False, **_SIGNATURE_OPTIONS)
+            outer = inspect.signature(decider, follow_wrapped=False, **_SIGNATURE_OPTIONS)
         except (TypeError, ValueError):
             return False
         if any(p.kind is p.VAR_POSITIONAL for p in outer.parameters.values()):

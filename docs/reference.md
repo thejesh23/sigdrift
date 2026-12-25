@@ -234,6 +234,7 @@ Each finding becomes a build warning at its file and line:
 - `suppress_warnings = ["sigdrift.SD003"]` silences one code.
 - The settings are `sigdrift_select`, `sigdrift_ignore`,
   `sigdrift_include_brackets`, `sigdrift_skip_modules`, `sigdrift_aliases`,
+  `sigdrift_directives`,
   `sigdrift_default_module` and `sigdrift_baseline` (relative to `conf.py`),
   with the same meaning as in
   [Configuration](#configuration).
@@ -308,6 +309,7 @@ include-brackets = false               # also check old-style foo(a[, b]) parame
 exit-zero = false                      # list findings but pass (to introduce the check)
 skip-modules = ["mypkg.gui"]           # never import these
 aliases = { "mypkg.loop" = "mypkg.events.EventLoop" }  # names the docs use that don't exist at runtime
+directives = { asyncfunction = "function" }  # the project's own directives, read as these kinds
 baseline = "sigdrift-baseline.json"    # accepted findings, relative to this file
 default-module = "mypkg"               # for docs pages with no module directive
 suffixes = [".txt"]                    # also search folders for these, read as RST
@@ -320,6 +322,13 @@ builtins (CPython's) but wrong for a package that has its own `all` or `any`.
 When signatures were checked that way, the summary says so and suggests
 `default-module`. Docs of builtins can say so explicitly with
 `default-module = "builtins"`, which also silences the note.
+
+`directives` is for a project that defines its own Python directives, as
+curio does with `.. asyncfunction::`: sigdrift reads only the Python
+domain's own, so map each of yours to the kind it documents (`function`,
+`method`, `class`, `classmethod`, `staticmethod`, `exception` and the
+others of the Python domain). The Sphinx extension takes the same mapping
+as `sigdrift_directives`.
 
 `aliases` covers names that exist only in the docs. For example, CPython's
 docs describe event loop methods on `asyncio.loop`, which doesn't exist at
@@ -382,14 +391,19 @@ library/stringprep.po:144: SD005 *code* (a parameter) is missing from the transl
 - Fuzzy and untranslated messages are skipped, and so is emphasis of words
   that aren't parameters on that page (`*mutable*`).
 - Nothing is imported: only the English pages and the `.po` files are read.
-- `--format`, `--baseline` and `--update-baseline` work as for the docs check.
-  A baseline entry names the message (by its English text) and the
-  parameter, so a new mistake in another message still fails.
+- `--format`, `--baseline`, `--update-baseline` and `--exit-zero` work as
+  for the docs check. A baseline entry names the message (by its English
+  text) and the parameter, so a new mistake in another message still fails.
+- No `[tool.sigdrift]` setting applies: those are for the docs check, and
+  its baseline is another file. Pass `--baseline` on the command line.
 - `-v` lists `.po` files with no English source, such as pages removed
   since the translation was made. Use the docs of the version you translate.
 - A `.po` file is read in the charset its header declares.
-- The exit status is 1 with findings, and 2 when no `.po` file matches an
-  English page or a `.po` file can't be read.
+- The exit status is 1 with findings, and 2 when a `.po` file can't be
+  read or, in the folders given, no `.po` file matches an English page.
+  `.po` files named one by one (as pre-commit or a changed-files job passes
+  them) with no English page are only noted, with exit status 0:
+  `sphinx.po` and pages removed since have none.
 
 Known limit: a parameter name that the English text also uses as an ordinary
 word (`*value*` in "the *value* of an object") is checked like a parameter.
@@ -437,6 +451,7 @@ installed, since nothing is imported.
 | `--ignore PATTERN` | like `ignore`; repeatable |
 | `--include-brackets` | like `include-brackets` |
 | `--exit-zero` | like `exit-zero`: list findings, exit 0 |
+| `--directive NAME=KIND` | like `directives`, one at a time; repeatable |
 | `--skip-module MODULE` | like `skip-modules`; repeatable |
 | `--alias OLD=NEW` | like `aliases`; repeatable |
 | `--format text\|json\|github` | output format (default `text`) |
@@ -451,9 +466,9 @@ Exit status:
 
 | Status | Means |
 |---|---|
-| 0 | no findings (baselined ones don't count) |
+| 0 | no findings (baselined ones don't count), or findings with `--exit-zero` |
 | 1 | findings |
-| 2 | a usage or input error (bad option or setting, unreadable file, no `.rst` or `.md` files in the paths given), or nothing could be checked because no documented name could be imported |
+| 2 | a usage or input error (bad option or setting, unreadable file, no `.rst` or `.md` files in the paths given), or nothing could be checked because no documented name could be found (also with `--exit-zero`) |
 | 3 | sigdrift itself failed; please report it |
 
 What a documented module prints while it is imported goes to stderr, so it

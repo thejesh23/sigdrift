@@ -294,3 +294,35 @@ def _count_only(fn):
 @_count_only
 def tally(count, name=None):
     return count
+
+
+def _deprecate_positional(fn):
+    """scikit-learn's pattern: extra positional values become keywords."""
+    params = inspect.signature(fn).parameters.values()
+    kwonly = [p.name for p in params if p.kind is p.KEYWORD_ONLY]
+    npos = sum(p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD) for p in params)
+
+    @functools.wraps(fn)
+    def inner(*args, **kwargs):
+        kwargs.update(zip(kwonly, args[npos:]))
+        return fn(*args[:npos], **kwargs)
+    return inner
+
+
+class Estimator:
+    @_deprecate_positional
+    def __init__(self, a, *, b=1):
+        self.b = b
+
+
+class _Refusing(type):
+    def __getattr__(cls, name):
+        raise RuntimeError(f"not configured: {name}")
+
+
+class Lazy(metaclass=_Refusing):
+    def __new__(cls, *args, **kwargs):
+        return super().__new__(cls)
+
+    def __init__(self, a, *, b=1):
+        self.b = b

@@ -817,3 +817,36 @@ def test_a_wrapper_without_args_takes_only_its_own_parameters_by_position():
         tally(1, "x")
     assert findings(sig("tally", "count, *, name=None, verbose=False")) == []
     assert findings(sig("tally", "count, name=None")) == [("SD006", "name", None)]
+
+
+def test_sd006_is_quiet_for_a_class_whose_init_is_behind_a_positional_shim():
+    from sample_pkg import Estimator
+
+    assert Estimator(1, 2).b == 2  # the positional call works
+    assert findings(sig("Estimator", "a, b=1", directive="class")) == []
+
+
+def test_sd006_survives_an_object_that_refuses_lookups():
+    # A metaclass __getattr__ that raises must not end the run (exit 3).
+    assert findings(sig("Lazy", "a, b=1", directive="class")) == [("SD006", "b", None)]
+
+
+def test_an_unclosed_first_signature_does_not_count_as_an_exact_form():
+    from sigdrift.rst import parse_rst
+
+    text = ".. module:: sample_pkg\n\n.. function:: loads(value, *, fmt=None\n              loads(value, *, fmt=None, strict=False)\n"
+    report = check_signatures(parse_rst(Path("doc.rst"), text), select=ALL_CODES)
+    assert [s.line for s in report.unparsable] == [3]
+    assert [(f.line, f.param, f.code) for f in report.findings] == [(4, "strict", "SD003")]
+
+
+def test_ignoring_the_bare_name_applies_only_to_a_name_found_as_written():
+    # `Widget.resize` on a page without a module is sample_pkg.Widget.resize:
+    # found under the default module, so an ignore of the bare name is not it.
+    widget = sig("Widget.resize", "w, height", module=None, directive="method")
+    report = check_signatures([widget], default_module="sample_pkg", ignore=["Widget.resize"])
+    assert [f.name for f in report.findings] == ["sample_pkg.Widget.resize"] and report.as_written == {}
+    # Written in full, found as written: either name silences it.
+    full = sig("sample_pkg.loads", "data", module=None)
+    for pattern in ("sample_pkg.loads", "sample_pkg.sample_pkg.loads"):
+        assert check_signatures([full], default_module="sample_pkg", ignore=[pattern]).findings == []

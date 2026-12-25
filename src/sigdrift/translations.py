@@ -132,7 +132,8 @@ def parameter_names(paths: Iterable[Path]) -> set[str]:
             for text in (sig.params, *sig.overloads):
                 if text:
                     try:
-                        names.update(p.name.lstrip("*") for p in parse_params(text))
+                        # Unclosed (rst.UNCLOSED), its names still count here.
+                        names.update(p.name.lstrip("*") for p in parse_params(text.rstrip("\x00")))
                     except ParseError:
                         continue  # the docs check reports it as unparsable
             names.update(f.name for f in sig.fields)

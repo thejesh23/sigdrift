@@ -123,6 +123,8 @@ def parse_params(text: str) -> list[DocParam]:
 
     Entries that are not plain parameters (``...``, prose) are skipped.
     """
+    if "\x00" in text:  # rst.UNCLOSED: the signature has no closing parenthesis
+        raise ParseError(f"no closing parenthesis: {text.rstrip(chr(0))!r}")
     params: list[DocParam] = []
     keyword_only = False
     for raw, bracketed in _split_params(text):

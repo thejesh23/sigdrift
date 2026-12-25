@@ -21,7 +21,7 @@ from . import __version__
 from .baseline import BaselineError, load_baseline, split, write_baseline
 from .check import ALL_CODES, Finding, Report, Resolver, check_signatures
 from .config import ConfigError, load_config
-from .rst import UNCLOSED
+from .rst import KNOWN_KINDS, UNCLOSED, directive_kinds
 from .sources import iter_doc_files, parse_doc
 
 
@@ -49,6 +49,15 @@ class _Parser(argparse.ArgumentParser):
         super().error(_clean(message))
 
 
+def _directive(text: str) -> tuple[str, str]:
+    name, sep, kind = text.partition("=")
+    if not sep or not name or kind not in KNOWN_KINDS:
+        raise argparse.ArgumentTypeError(
+            f"expected NAME=KIND with KIND one of {', '.join(sorted(KNOWN_KINDS))}, e.g. asyncfunction=function"
+        )
+    return name, kind
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = _Parser(
         prog="sigdrift",
@@ -69,6 +78,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--alias", action="append", default=[], type=_alias, metavar="OLD=NEW",
         help="resolve a doc-only name through an importable one; repeatable",
+    )
+    parser.add_argument(
+        "--directive", action="append", default=[], type=_directive, metavar="NAME=KIND",
+        help="read the project's own directive NAME as KIND (e.g. asyncfunction=function); repeatable",
     )
     parser.add_argument(
         "--default-module", metavar="MODULE",
@@ -189,7 +202,8 @@ def _clean(text: str) -> str:
     with ``::``. Control characters are written as escapes.
     """
     text = "".join(ch if ch.isprintable() or ch == " " else repr(ch)[1:-1] for ch in text)
-    return " " + text if text.startswith("::") else text
+    # The runner may skip leading spaces before "::": a word in front does not.
+    return "sigdrift: " + text if text.lstrip().startswith("::") else text
 
 
 def _note(text: str) -> None:
@@ -258,9 +272,11 @@ def _main(argv: Sequence[str] | None) -> int:
             f"no .rst or .md files in: {', '.join(empty)} "
             "(--suffix .txt also reads other extensions)"
         )
+    kinds = directive_kinds({**config.directives, **dict(args.directive)})
     for path in files:
         try:
-            sigs.extend(parse_doc(path))
+            with kinds:
+                sigs.extend(parse_doc(path))
         except (OSError, UnicodeDecodeError) as exc:
             reason = "not UTF-8 text" if isinstance(exc, UnicodeDecodeError) else exc.strerror or str(exc)
             unreadable.append(f"{path} ({reason})")
@@ -289,7 +305,7 @@ def _main(argv: Sequence[str] | None) -> int:
     }
     # A name written in full on a page without a module is reported as
     # written (sigdrift 1.0.5 put the default module in front of it too).
-    documented |= {s.qualname for s in sigs if s.module is None and default_module and "." in s.qualname}
+    documented |= set(report.as_written.values())
     renamed = report.as_written
 
     def current(entries: set) -> set:
@@ -403,7 +419,8 @@ def _main(argv: Sequence[str] | None) -> int:
                     f"{len(stale)} baseline entr{'y no longer occurs' if len(stale) == 1 else 'ies no longer occur'}; "
                     "run with --update-baseline to drop them"
                 )
-        if nothing_imported and not report.findings:
+        exit_zero = config.exit_zero or bool(args.exit_zero)
+        if nothing_imported and (not report.findings or exit_zero):
             # Nothing could be compared: almost always the documented package
             # isn't importable here, which must not pass as "no drift".
             first = report.unresolved_reasons[0]
@@ -492,6 +509,18 @@ def _translations_main(argv: Sequence[str]) -> int:
     if report.files == 0 and not report.unmatched:
         parser.error(f"no .po files in: {', '.join(str(p) for p in args.po)}")
     if report.files == 0:
+        if all(p.is_file() for p in args.po):
+            # Files named one by one, as pre-commit and changed-files jobs pass
+            # them: one without a page (sphinx.po, a removed page) is normal.
+            if args.format == "json":
+                print(json.dumps({"findings": [], "baselined": 0, "stale_baseline": [], "files": 0, "checked": 0,
+                                  "unmatched": [str(p) for p in report.unmatched]}, indent=2))
+            else:
+                _note(
+                    f"{len(report.unmatched)} .po file(s) with no English source under {args.source}: "
+                    "nothing to check"
+                )
+            return 0
         parser.error(
             f"none of the {len(report.unmatched)} .po file(s) has an English source under {args.source} "
             "(--source must be the folder the .po paths are relative to)"

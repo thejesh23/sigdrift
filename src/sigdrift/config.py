@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .check import ALL_CODES, DEFAULT_CODES, DEFAULT_SKIP_MODULES
+from .rst import KNOWN_KINDS
 
 
 class ConfigError(ValueError):
@@ -24,6 +25,8 @@ class Config:
     exit_zero: bool = False
     skip_modules: list[str] = field(default_factory=lambda: list(DEFAULT_SKIP_MODULES))
     aliases: dict[str, str] = field(default_factory=dict)
+    #: A project's own directive names, read as these kinds (``function``...).
+    directives: dict[str, str] = field(default_factory=dict)
     #: Baseline file of accepted findings, relative to the config file.
     baseline: str | None = None
     #: Module for docs pages that never declare one (no ``module`` directive).
@@ -43,6 +46,7 @@ _KEYS = {
     "exit-zero": bool,
     "skip-modules": list,
     "aliases": dict,
+    "directives": dict,
     "baseline": str,
     "default-module": str,
     "suffixes": list,
@@ -109,6 +113,12 @@ def load_config(path: Path | None) -> Config:
                 raise ConfigError(f"{path}: [tool.sigdrift] select is empty (leave it out for the default codes)")
             value = [code.upper() for code in value]
         setattr(config, key.replace("-", "_"), value)
+    bad = sorted(kind for kind in config.directives.values() if kind not in KNOWN_KINDS)
+    if bad:
+        raise ConfigError(
+            f"{path}: [tool.sigdrift] directives: unknown kind(s) {', '.join(bad)} "
+            f"(choose from {', '.join(sorted(KNOWN_KINDS))})"
+        )
     unknown = set(config.select) - set(ALL_CODES)
     if unknown:
         raise ConfigError(f"{path}: unknown codes in select: {', '.join(sorted(unknown))}")

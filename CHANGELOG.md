@@ -102,11 +102,34 @@ New, off by default or opt-in, so no check that passed starts failing:
   to introduce the check before it may fail. GitHub annotations become
   warnings. Errors still exit 2 or 3.
 - **Python 3.16** (CPython's `main` branch) joins the test matrix.
+- **`directives` (and `--directive NAME=KIND`, `sigdrift_directives`)**:
+  read a project's own Python directives as the kinds they document. curio
+  writes most of its API as `.. asyncfunction::`, so its four real
+  mismatches there went unseen.
+
+Translations, from trying `sigdrift translations` on four Python docs
+translations (Spanish, Japanese, Korean, Persian):
+
+- **A `.po` file named alone with no English page passes, with a note.**
+  Translation teams check the files a pull request changed, and every
+  repository has a `sphinx.po`, which translates no page: that ended the
+  run with exit status 2. A folder in which nothing matches is still an
+  error.
+- **The docs said `[tool.sigdrift] baseline` applies to translations.** It
+  does not, on purpose: it is the docs check's baseline. The reference and
+  the action's input description now say so.
 
 Also fixed: a wrapper with `**kwargs` and no `*args` passes only its own
 positional parameters on by position, so the wrapped function's later
 positional parameters can only be passed by keyword. sigdrift now reads
 them that way.
+
+A review of these changes before release found nine more defects, each
+reproduced and fixed with a test. Among them: the Sphinx extension did not
+yet match old baseline names, an unclosed signature could hide a parameter
+of the next one and of a translation, SD006 spoke up behind a class whose
+`__init__` accepts positional values for keyword-only parameters, and
+directive names with `_` or digits were not read.
 
 ## 1.0.5 (2026-12-18)
 

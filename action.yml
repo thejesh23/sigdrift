@@ -25,7 +25,8 @@ inputs:
   baseline:
     description: >-
       Baseline file of accepted findings (made with --update-baseline), so only
-      new drift fails. Leave empty when [tool.sigdrift] sets baseline.
+      new drift fails. For the docs check, leave it empty when [tool.sigdrift]
+      sets baseline; command: translations reads no [tool.sigdrift] settings.
     default: ""
   args:
     description: More command-line options, for example "--select SD001,SD003 -v".

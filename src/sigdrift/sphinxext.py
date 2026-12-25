@@ -32,6 +32,7 @@ from . import __version__
 from .baseline import BaselineError, Key, key, load_baseline
 from .check import ALL_CODES, DEFAULT_CODES, DEFAULT_SKIP_MODULES, Resolver, check_signatures
 from .doctree import capture, take_signatures
+from .rst import directive_kinds
 from .sources import parse_doc
 
 logger = logging.getLogger(__name__)
@@ -111,7 +112,9 @@ def _report(app: Sphinx, docname: str, sigs: list) -> None:
         default_module=app.config.sigdrift_default_module or None,
     )
     _counts(app.env)[docname] = (report.checked, len(report.unresolved), len(report.no_signature))
-    accepted = _baseline(app)
+    # Entries written by 1.0.5 and earlier put the default module in front
+    # of a name written in full: read them under the name reported now.
+    accepted = {(report.as_written.get(n, n), p, c) for n, p, c in _baseline(app)}
     doc_path = Path(app.env.doc2path(docname)).resolve()
     for finding in report.findings:
         if key(finding) in accepted:
@@ -149,7 +152,9 @@ def _on_source_read(app: Sphinx, docname: str, source: list[str]) -> None:
     filetype = dict(app.config.source_suffix).get(path.suffix)
     if filetype not in ("restructuredtext", "markdown"):
         return
-    _report(app, docname, parse_doc(path, source[0], filetype))
+    with directive_kinds(dict(app.config.sigdrift_directives)):
+        sigs = parse_doc(path, source[0], filetype)
+    _report(app, docname, sigs)
 
 
 def _purge(app: Sphinx, env: Any, docname: str) -> None:
@@ -193,6 +198,7 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.add_config_value("sigdrift_include_brackets", False, "env", bool)
     app.add_config_value("sigdrift_skip_modules", [], "env", list)
     app.add_config_value("sigdrift_aliases", {}, "env", dict)
+    app.add_config_value("sigdrift_directives", {}, "env", dict)
     app.add_config_value("sigdrift_baseline", "", "env", str)
     app.add_config_value("sigdrift_default_module", "", "env", str)
     app.add_config_value("sigdrift_reader", "doctree", "env", str)
