@@ -492,6 +492,14 @@ def _translations_main(argv: Sequence[str]) -> int:
     if report.files == 0 and not report.unmatched:
         parser.error(f"no .po files in: {', '.join(str(p) for p in args.po)}")
     if report.files == 0:
+        if all(p.is_file() for p in args.po):
+            # Files named one by one, as pre-commit and changed-files jobs pass
+            # them: one without a page (sphinx.po, a removed page) is normal.
+            _note(
+                f"{len(report.unmatched)} .po file(s) with no English source under {args.source}: "
+                "nothing to check"
+            )
+            return 0
         parser.error(
             f"none of the {len(report.unmatched)} .po file(s) has an English source under {args.source} "
             "(--source must be the folder the .po paths are relative to)"

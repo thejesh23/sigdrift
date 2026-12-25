@@ -103,6 +103,18 @@ New, off by default or opt-in, so no check that passed starts failing:
   warnings. Errors still exit 2 or 3.
 - **Python 3.16** (CPython's `main` branch) joins the test matrix.
 
+Translations, from trying `sigdrift translations` on four Python docs
+translations (Spanish, Japanese, Korean, Persian):
+
+- **A `.po` file named alone with no English page passes, with a note.**
+  Translation teams check the files a pull request changed, and every
+  repository has a `sphinx.po`, which translates no page: that ended the
+  run with exit status 2. A folder in which nothing matches is still an
+  error.
+- **The docs said `[tool.sigdrift] baseline` applies to translations.** It
+  does not, on purpose: it is the docs check's baseline. The reference and
+  the action's input description now say so.
+
 Also fixed: a wrapper with `**kwargs` and no `*args` passes only its own
 positional parameters on by position, so the wrapped function's later
 positional parameters can only be passed by keyword. sigdrift now reads

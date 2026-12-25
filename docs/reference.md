@@ -382,14 +382,19 @@ library/stringprep.po:144: SD005 *code* (a parameter) is missing from the transl
 - Fuzzy and untranslated messages are skipped, and so is emphasis of words
   that aren't parameters on that page (`*mutable*`).
 - Nothing is imported: only the English pages and the `.po` files are read.
-- `--format`, `--baseline` and `--update-baseline` work as for the docs check.
-  A baseline entry names the message (by its English text) and the
-  parameter, so a new mistake in another message still fails.
+- `--format`, `--baseline`, `--update-baseline` and `--exit-zero` work as
+  for the docs check. A baseline entry names the message (by its English
+  text) and the parameter, so a new mistake in another message still fails.
+- No `[tool.sigdrift]` setting applies: those are for the docs check, and
+  its baseline is another file. Pass `--baseline` on the command line.
 - `-v` lists `.po` files with no English source, such as pages removed
   since the translation was made. Use the docs of the version you translate.
 - A `.po` file is read in the charset its header declares.
-- The exit status is 1 with findings, and 2 when no `.po` file matches an
-  English page or a `.po` file can't be read.
+- The exit status is 1 with findings, and 2 when a `.po` file can't be
+  read or, in the folders given, no `.po` file matches an English page.
+  `.po` files named one by one (as pre-commit or a changed-files job passes
+  them) with no English page are only noted, with exit status 0:
+  `sphinx.po` and pages removed since have none.
 
 Known limit: a parameter name that the English text also uses as an ordinary
 word (`*value*` in "the *value* of an object") is checked like a parameter.

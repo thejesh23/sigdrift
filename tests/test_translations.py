@@ -349,3 +349,23 @@ def test_a_folder_without_po_files_says_so(tree, capsys):
         main(["translations", str(empty), "--source", str(tree / "Doc")])
     assert exc.value.code == 2
     assert f"no .po files in: {empty}" in capsys.readouterr().err
+
+
+def test_a_po_file_named_alone_without_a_page_is_noted_not_an_error(tree, capsys):
+    # python-docs-es runs its checks on the .po files a pull request changed,
+    # and every repository has a sphinx.po, which translates no page.
+    (tree / "fr" / "sphinx.po").write_text(PO, encoding="utf-8")
+    assert main(["translations", str(tree / "fr" / "sphinx.po"), "--source", str(tree / "Doc")]) == 0
+    assert "1 .po file(s) with no English source" in capsys.readouterr().err
+    # A folder in which nothing matches is still a wrong --source.
+    with pytest.raises(SystemExit) as exc:
+        main(["translations", str(tree / "fr"), "--source", str(tree)])
+    assert exc.value.code == 2
+
+
+def test_exit_zero_lists_translation_findings_and_passes(tree, capsys):
+    args = ["translations", str(tree / "fr"), "--source", str(tree / "Doc")]
+    assert main(args) == 1
+    capsys.readouterr()
+    assert main([*args, "--exit-zero", "--format", "github"]) == 0
+    assert capsys.readouterr().out.startswith("::warning file=")
