@@ -102,6 +102,10 @@ New, off by default or opt-in, so no check that passed starts failing:
   to introduce the check before it may fail. GitHub annotations become
   warnings. Errors still exit 2 or 3.
 - **Python 3.16** (CPython's `main` branch) joins the test matrix.
+- **`directives` (and `--directive NAME=KIND`, `sigdrift_directives`)**:
+  read a project's own Python directives as the kinds they document. curio
+  writes most of its API as `.. asyncfunction::`, so its four real
+  mismatches there went unseen.
 
 Translations, from trying `sigdrift translations` on four Python docs
 translations (Spanish, Japanese, Korean, Persian):

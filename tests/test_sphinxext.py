@@ -202,3 +202,23 @@ def test_parallel_build_reports_every_page_and_adds_up(tmp_path):
     found = sorted(line.split("'")[1] for line in warnings.getvalue().splitlines() if "SD001" in line)
     assert found == [f"data{n}" for n in range(8)]
     assert "sigdrift: 8 checked signature(s); 0 unresolved, 0 without a signature" in status.getvalue()
+
+
+def test_a_projects_own_directive_is_read_when_mapped(tmp_path):
+    conf = dedent(
+        """\
+        from sphinx.domains.python import PyFunction
+
+        def setup(app):
+            app.add_directive_to_domain("py", "asyncfunction", PyFunction)
+
+        sigdrift_directives = {"asyncfunction": "function"}
+        """
+    )
+    page = "Sample\n======\n\n.. module:: sample_pkg\n\n.. asyncfunction:: loads(data)\n"
+    _, warnings = build(tmp_path, conf=conf, files={"index.rst": page})
+    assert "SD001 sample_pkg.loads: 'data'" in warnings, warnings
+    (tmp_path / "unmapped").mkdir()
+    _, warnings = build(tmp_path / "unmapped", conf=conf.replace("sigdrift_directives", "_unused"),
+                        files={"index.rst": page})
+    assert "SD001" not in warnings

@@ -200,6 +200,7 @@ def _fields(content: addnodes.desc_content, source: str = "", top: int = 0) -> t
 def capture(app, domain: str, objtype: str, content: addnodes.desc_content) -> None:
     """``object-description-transform`` handler: record this directive's signatures."""
     desc = content.parent
+    objtype = dict(getattr(app.config, "sigdrift_directives", None) or {}).get(objtype, objtype)
     if domain != "py" or objtype not in CALLABLE_DIRECTIVES or not isinstance(desc, addnodes.desc):
         return
     signodes = [s for s in desc.children if isinstance(s, addnodes.desc_signature)]

@@ -31,6 +31,38 @@ CALLABLE_DIRECTIVES = frozenset(
         "abstractmethod",
     }
 )
+#: Directive names a project defines itself, mapped to the kind sigdrift
+#: reads them as (curio's ``{"asyncfunction": "function"}``). Set from the
+#: ``directives`` setting for the run; see :func:`directive_kinds`.
+_DIRECTIVE_KINDS: dict[str, str] = {}
+#: The kinds a project's directive may be read as.
+KNOWN_KINDS = frozenset(
+    {"function", "method", "class", "exception", "classmethod", "staticmethod", "coroutinefunction",
+     "coroutinemethod", "awaitablefunction", "awaitablemethod", "abstractmethod", "attribute", "data",
+     "property", "decorator", "decoratormethod"}
+)
+
+
+def directive_kind(name: str) -> str:
+    """The kind a directive is read as: its own name, unless the project maps it."""
+    return _DIRECTIVE_KINDS.get(name, name)
+
+
+class directive_kinds:  # noqa: N801 - used like a function: ``with directive_kinds({...}):``
+    """Read a project's own directive names as the kinds given, while in the block."""
+
+    def __init__(self, kinds: dict[str, str]) -> None:
+        self.kinds = {name.lower().removeprefix("py:"): kind for name, kind in kinds.items()}
+
+    def __enter__(self) -> None:
+        self.saved = dict(_DIRECTIVE_KINDS)
+        _DIRECTIVE_KINDS.update(self.kinds)
+
+    def __exit__(self, *exc: object) -> None:
+        _DIRECTIVE_KINDS.clear()
+        _DIRECTIVE_KINDS.update(self.saved)
+
+
 # Directives that open a scope for nested methods.
 CLASS_DIRECTIVES = frozenset({"class", "exception"})
 # The Python domain's other object directives. They document nothing to
@@ -862,7 +894,7 @@ def parse_rst_fragment(
         ignored, pending_ignore = pending_ignore, frozenset()
         # The column of "..": the directive's own body is indented past it.
         indent = len(match["indent"].expandtabs())
-        name, arg = match["name"].lower(), match["arg"]
+        name, arg = directive_kind(match["name"].lower()), match["arg"]
 
         if name in ("module", "currentmodule", "automodule"):
             ctx.module = _module_argument(name, arg)

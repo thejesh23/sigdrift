@@ -452,3 +452,29 @@ def test_exit_zero_lists_findings_and_passes(tmp_path, monkeypatch, capsys):
     assert run_doc(tmp_path, monkeypatch, text) == 0
     # Nothing could be checked is still an error.
     assert run_doc(tmp_path, monkeypatch, ".. module:: nope\n\n.. function:: f(a)\n", "--exit-zero") == 2
+
+
+def test_a_projects_own_directives_are_read_when_mapped(tmp_path, monkeypatch, capsys):
+    # curio's docs use `.. asyncfunction::` for most of the API; 4 real
+    # mismatches were invisible.
+    text = ".. module:: sample_pkg\n\n.. asyncfunction:: loads(data)\n\n.. asyncmethod:: Widget.resize(w, height)\n"
+    assert run_doc(tmp_path, monkeypatch, text) == 0
+    capsys.readouterr()
+    args = ("--directive", "asyncfunction=function", "--directive", "asyncmethod=method")
+    assert run_doc(tmp_path, monkeypatch, text, *args) == 1
+    out = capsys.readouterr().out
+    assert "SD001 sample_pkg.loads: 'data'" in out and "SD001 sample_pkg.Widget.resize: 'w'" in out
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.sigdrift]\ndirectives = { asyncfunction = "function", asyncmethod = "method" }\n'
+    )
+    assert run_doc(tmp_path, monkeypatch, text) == 1
+    (tmp_path / "pyproject.toml").write_text('[tool.sigdrift]\ndirectives = { asyncfunction = "fonction" }\n')
+    with pytest.raises(SystemExit):
+        run_doc(tmp_path, monkeypatch, text)
+    assert "unknown kind(s) fonction" in capsys.readouterr().err
+
+
+def test_a_mapped_directive_in_markdown(tmp_path, monkeypatch, capsys):
+    text = "```{module} sample_pkg\n```\n\n```{asyncfunction} loads(data)\n```\n"
+    assert run_doc(tmp_path, monkeypatch, text, "--directive", "asyncfunction=function", name="api.md") == 1
+    assert "SD001 sample_pkg.loads: 'data'" in capsys.readouterr().out

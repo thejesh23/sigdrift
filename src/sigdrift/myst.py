@@ -41,6 +41,7 @@ from .rst import (
     _split_signature,
     csv_cells,
     csv_format,
+    directive_kind,
     ignored_names,
     parse_field,
     parse_rst_fragment,
@@ -432,7 +433,7 @@ def _read_fence(
                             fields.append(DocField(line + 1 + offset - (inner[offset] if inner else 0), *parsed))
         return
     # docutils looks a directive up by its name in lower case.
-    name = name[1:-1].lower().removeprefix("py:")
+    name = directive_kind(name[1:-1].lower().removeprefix("py:"))
     if name in LITERAL_DIRECTIVES or depth >= MAX_DEPTH:
         return
     if other_line_ends and _OTHER_LINE_ENDS.search("\n".join(content)):

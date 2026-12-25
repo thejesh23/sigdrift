@@ -32,6 +32,7 @@ from . import __version__
 from .baseline import BaselineError, Key, key, load_baseline
 from .check import ALL_CODES, DEFAULT_CODES, DEFAULT_SKIP_MODULES, Resolver, check_signatures
 from .doctree import capture, take_signatures
+from .rst import directive_kinds
 from .sources import parse_doc
 
 logger = logging.getLogger(__name__)
@@ -149,7 +150,9 @@ def _on_source_read(app: Sphinx, docname: str, source: list[str]) -> None:
     filetype = dict(app.config.source_suffix).get(path.suffix)
     if filetype not in ("restructuredtext", "markdown"):
         return
-    _report(app, docname, parse_doc(path, source[0], filetype))
+    with directive_kinds(dict(app.config.sigdrift_directives)):
+        sigs = parse_doc(path, source[0], filetype)
+    _report(app, docname, sigs)
 
 
 def _purge(app: Sphinx, env: Any, docname: str) -> None:
@@ -193,6 +196,7 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.add_config_value("sigdrift_include_brackets", False, "env", bool)
     app.add_config_value("sigdrift_skip_modules", [], "env", list)
     app.add_config_value("sigdrift_aliases", {}, "env", dict)
+    app.add_config_value("sigdrift_directives", {}, "env", dict)
     app.add_config_value("sigdrift_baseline", "", "env", str)
     app.add_config_value("sigdrift_default_module", "", "env", str)
     app.add_config_value("sigdrift_reader", "doctree", "env", str)

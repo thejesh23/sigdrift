@@ -21,7 +21,7 @@ from . import __version__
 from .baseline import BaselineError, load_baseline, split, write_baseline
 from .check import ALL_CODES, Finding, Report, Resolver, check_signatures
 from .config import ConfigError, load_config
-from .rst import UNCLOSED
+from .rst import KNOWN_KINDS, UNCLOSED, directive_kinds
 from .sources import iter_doc_files, parse_doc
 
 
@@ -49,6 +49,15 @@ class _Parser(argparse.ArgumentParser):
         super().error(_clean(message))
 
 
+def _directive(text: str) -> tuple[str, str]:
+    name, sep, kind = text.partition("=")
+    if not sep or not name or kind not in KNOWN_KINDS:
+        raise argparse.ArgumentTypeError(
+            f"expected NAME=KIND with KIND one of {', '.join(sorted(KNOWN_KINDS))}, e.g. asyncfunction=function"
+        )
+    return name, kind
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = _Parser(
         prog="sigdrift",
@@ -69,6 +78,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--alias", action="append", default=[], type=_alias, metavar="OLD=NEW",
         help="resolve a doc-only name through an importable one; repeatable",
+    )
+    parser.add_argument(
+        "--directive", action="append", default=[], type=_directive, metavar="NAME=KIND",
+        help="read the project's own directive NAME as KIND (e.g. asyncfunction=function); repeatable",
     )
     parser.add_argument(
         "--default-module", metavar="MODULE",
@@ -258,9 +271,11 @@ def _main(argv: Sequence[str] | None) -> int:
             f"no .rst or .md files in: {', '.join(empty)} "
             "(--suffix .txt also reads other extensions)"
         )
+    kinds = directive_kinds({**config.directives, **dict(args.directive)})
     for path in files:
         try:
-            sigs.extend(parse_doc(path))
+            with kinds:
+                sigs.extend(parse_doc(path))
         except (OSError, UnicodeDecodeError) as exc:
             reason = "not UTF-8 text" if isinstance(exc, UnicodeDecodeError) else exc.strerror or str(exc)
             unreadable.append(f"{path} ({reason})")
