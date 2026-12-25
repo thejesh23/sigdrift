@@ -215,3 +215,28 @@ def test_the_fuzzer_accepts_what_the_command_line_reports_as_bad_input(fuzz, tmp
     header = 'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=undefined\\n"\n'
     assert fuzz.judge("po", header, scratch, slow=5, hang=20) is None
     assert fuzz.judge("rst", ".. function:: f(a, b='unclosed)\n", scratch, slow=5, hang=20) is None
+
+
+def test_the_checker_agrees_with_real_calls(tmp_path):
+    # tools/oracle.py writes callables, documents them right and wrong, and
+    # calls each documented keyword: sigdrift must agree with Python.
+    result = run("oracle.py", "--count", "400", "--seed", "3", "--out", tmp_path / "out", cwd=tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "0 kind(s) of failure" in result.stdout
+
+
+def test_the_oracle_catches_a_checker_that_ignores_single_dispatch(tmp_path, monkeypatch):
+    # The tool is only worth running if it fails on a known bug: 1.0.5 read
+    # a singledispatch function's first parameter as a keyword.
+    script = tmp_path / "broken.py"
+    script.write_text(
+        "import runpy, sys\n"
+        "import sigdrift.check as check\n"
+        "check._SINGLEDISPATCH_CODE = object()\n"
+        f"sys.argv = ['oracle.py', '--count', '2000', '--seed', '1', '--out', {str(tmp_path / 'out')!r}]\n"
+        f"runpy.run_path({str(TOOLS / 'oracle.py')!r}, run_name='__main__')\n",
+        encoding="utf-8",
+    )
+    result = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, cwd=tmp_path)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "singledispatch" in result.stdout

@@ -124,6 +124,14 @@ jobs:
             echo "python tools/fuzz.py --seconds 300 --jobs $(nproc) --seed $first"
             python tools/fuzz.py --seconds 300 --jobs "$(nproc)" --seed "$first" --out fuzz-failures
           } 2>&1 | tee fuzz.log
+      - name: Check the checker against real calls
+        if: always()
+        timeout-minutes: 10
+        run: |
+          {
+            echo "python tools/oracle.py --seconds 240 --seed $SEED"
+            python tools/oracle.py --seconds 240 --seed "$SEED" --out oracle-failures
+          } 2>&1 | tee oracle.log
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -131,6 +139,8 @@ jobs:
           path: |
             fuzz.log
             fuzz-failures/
+            oracle.log
+            oracle-failures/
 
   report:
     needs: [pages, fuzz]
@@ -197,13 +207,14 @@ jobs:
             if [ "$FUZZ" != success ]; then
               echo "### Fuzzing: $FUZZ"
               echo
-              echo "An input crashed or took too long, or the check did not finish. The failing inputs are in the run's \`fuzz-\` artifacts; \`python tools/fuzz.py --replay FILE\` runs one again."
+              echo "An input crashed or took too long, sigdrift disagreed with a real call, or the check did not finish. The failing inputs are in the run's \`fuzz-\` artifacts; \`python tools/fuzz.py --replay FILE\` or \`python tools/oracle.py --replay FILE\` runs one again."
               echo
               for python in 3.11 3.15; do  # the versions of the fuzz job
                 echo "Python $python:"
                 echo
                 echo "~~~~text"
                 excerpt "logs/fuzz-$python/fuzz.log"
+                excerpt "logs/fuzz-$python/oracle.log"
                 echo "~~~~"
                 echo
               done

@@ -217,3 +217,51 @@ class Shape:
 
 class Square(Shape):
     pass
+
+
+@functools.singledispatch
+def describe(value=None, **options):
+    """The default does not help: ``describe(value=1)`` still raises TypeError,
+    because single dispatch needs a positional argument to dispatch on."""
+    return "base"
+
+
+@_passthrough
+@_with_flags
+def stacked(lhs, rhs, name=""):
+    """Two decorators: the outer one passes everything on, to one that has
+    parameters of its own. ``flags=`` works; nothing reaches this function."""
+    return lhs
+
+
+@functools.lru_cache(maxsize=None)
+@_with_flags
+def cached(lhs, rhs, name=""):
+    """The same under a wrapper written in C, whose own signature cannot be read."""
+    return lhs
+
+
+class Flyweight:
+    """``__new__`` takes anything (it would look an instance up); ``__init__``
+    names the parameters, and a call has to get past both."""
+
+    def __new__(cls, *args, **kwargs):
+        return super().__new__(cls)
+
+    def __init__(self, key, ttl=60):
+        self.key = key
+
+
+class Rigid:
+    """The other way round: ``__new__`` names them, ``__init__`` takes anything."""
+
+    def __new__(cls, key, ttl=60):
+        return super().__new__(cls)
+
+    def __init__(self, *args, **kwargs):
+        pass
+
+
+class RigidChild(Rigid):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
