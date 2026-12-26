@@ -661,8 +661,8 @@ parsed.
 
 ## Compatibility
 
-sigdrift follows [semantic versioning](https://semver.org/). Within 1.x,
-these keep working as documented, and a change that breaks one waits for 2.0:
+Within 1.x, these keep working as documented, and a change that breaks one
+waits for 2.0:
 
 - command-line options, written in full, and the `translations` subcommand
   (`--sel` works for `--select` today, but a new option can make a shortened
@@ -677,17 +677,20 @@ these keep working as documented, and a change that breaks one waits for 2.0:
 What a later 1.x release may still change:
 
 - **Which findings appear.** Better parsing or matching can find drift an
-  earlier version missed, or stop reporting a false finding. A patch release
-  (1.0.1) does this only to fix docs or code that were read wrong; a minor
-  release (1.1) may also check more. Pin the version (as the
-  [pre-commit](#pre-commit) and [GitHub Actions](#github-actions) setups do)
-  to choose when that happens, and run `--update-baseline` to accept new
-  findings you won't fix yet.
-- **New options, settings, codes and JSON fields**, in a minor release. New
-  finding codes start off by default, so they never fail a check that passed
-  before.
+  earlier version missed, or stop reporting a false finding. Pin the version
+  (as the [pre-commit](#pre-commit) and [GitHub Actions](#github-actions)
+  setups do) to choose when that happens, and run `--update-baseline` to
+  accept new findings you won't fix yet.
+- **New options, settings, codes and JSON fields.** Any 1.x release can add
+  them, a patch release too (1.0.6 added SD006, `--exit-zero` and
+  `directives`). New finding codes start off by default, so they never fail a
+  check that passed before.
 - **Python versions.** Each release supports the Python versions that are not
-  end-of-life; one is dropped only in a minor release after its end of life.
+  end-of-life; one is dropped only after its end of life, and the changelog
+  says so.
+
+The [changelog](../CHANGELOG.md) lists what each release adds and which
+findings it changes.
 
 The Python modules inside the package (`sigdrift.check`, `sigdrift.rst` and
 the rest) are internal and may change in any release. Use the command line,
