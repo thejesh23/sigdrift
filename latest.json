@@ -1,6 +1,6 @@
 {
- "date": "2026-12-27",
- "cpython": "debf743c16684b14a9b609fd410d44ee11b52ffc",
+ "date": "2026-12-28",
+ "cpython": "0aed6b58cb9005bf8c565650eb146364ae53ee28",
  "sigdrift": "a2d702682c9c237bb758bd8b8a6d7221ebe8f572",
  "findings": [
   {
@@ -167,7 +167,7 @@
   },
   {
    "path": "Doc/library/asyncio-eventloop.rst",
-   "line": 1178,
+   "line": 1169,
    "code": "SD001",
    "name": "asyncio.loop.sock_recv",
    "param": "nbytes",
@@ -176,7 +176,7 @@
   },
   {
    "path": "Doc/library/asyncio-eventloop.rst",
-   "line": 1462,
+   "line": 1453,
    "code": "SD001",
    "name": "asyncio.loop.add_signal_handler",
    "param": "signum",
@@ -6629,7 +6629,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1798,
+   "line": 1802,
    "code": "SD002",
    "name": "socket.socket.recvfrom",
    "param": "bufsize",
@@ -6638,7 +6638,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1817,
+   "line": 1825,
    "code": "SD002",
    "name": "socket.socket.recvmsg",
    "param": "bufsize",
@@ -6647,7 +6647,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1890,
+   "line": 1902,
    "code": "SD002",
    "name": "socket.socket.recvmsg_into",
    "param": "buffers",
@@ -6656,7 +6656,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1948,
+   "line": 1960,
    "code": "SD002",
    "name": "socket.socket.send",
    "param": "bytes",
@@ -6665,7 +6665,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1963,
+   "line": 1975,
    "code": "SD002",
    "name": "socket.socket.sendall",
    "param": "bytes",
@@ -6674,7 +6674,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1999,
+   "line": 2011,
    "code": "SD002",
    "name": "socket.socket.sendmsg",
    "param": "buffers",
@@ -6683,7 +6683,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 2076,
+   "line": 2088,
    "code": "SD002",
    "name": "socket.socket.setblocking",
    "param": "flag",
@@ -6692,7 +6692,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 2092,
+   "line": 2104,
    "code": "SD002",
    "name": "socket.socket.settimeout",
    "param": "value",
@@ -6701,7 +6701,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 2135,
+   "line": 2147,
    "code": "SD002",
    "name": "socket.socket.shutdown",
    "param": "how",
@@ -7835,7 +7835,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 465,
+   "line": 469,
    "code": "SD001",
    "name": "urllib.request.HTTPDigestAuthHandler",
    "param": "password_mgr",
@@ -7844,7 +7844,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 482,
+   "line": 486,
    "code": "SD001",
    "name": "urllib.request.ProxyDigestAuthHandler",
    "param": "password_mgr",
@@ -7853,7 +7853,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 629,
+   "line": 633,
    "code": "SD001",
    "name": "urllib.request.Request.add_unredirected_header",
    "param": "header",
@@ -7862,7 +7862,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 634,
+   "line": 638,
    "code": "SD001",
    "name": "urllib.request.Request.has_header",
    "param": "header",
@@ -7871,7 +7871,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 640,
+   "line": 644,
    "code": "SD001",
    "name": "urllib.request.Request.remove_header",
    "param": "header",
@@ -7880,7 +7880,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 726,
+   "line": 730,
    "code": "SD001",
    "name": "urllib.request.OpenerDirector.open",
    "param": "url",
@@ -7889,7 +7889,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 785,
+   "line": 789,
    "code": "SD001",
    "name": "urllib.request.BaseHandler.add_parent",
    "param": "director",
@@ -7898,7 +7898,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 921,
+   "line": 925,
    "code": "SD001",
    "name": "urllib.request.HTTPRedirectHandler.redirect_request",
    "param": "hdrs",
@@ -7907,7 +7907,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 940,
+   "line": 944,
    "code": "SD001",
    "name": "urllib.request.HTTPRedirectHandler.http_error_301",
    "param": "hdrs",
@@ -7916,7 +7916,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 946,
+   "line": 950,
    "code": "SD001",
    "name": "urllib.request.HTTPRedirectHandler.http_error_302",
    "param": "hdrs",
@@ -7925,7 +7925,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 951,
+   "line": 955,
    "code": "SD001",
    "name": "urllib.request.HTTPRedirectHandler.http_error_303",
    "param": "hdrs",
@@ -7934,7 +7934,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 956,
+   "line": 960,
    "code": "SD001",
    "name": "urllib.request.HTTPRedirectHandler.http_error_307",
    "param": "hdrs",
@@ -7943,7 +7943,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 963,
+   "line": 967,
    "code": "SD001",
    "name": "urllib.request.HTTPRedirectHandler.http_error_308",
    "param": "hdrs",
@@ -7952,7 +7952,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 1097,
+   "line": 1101,
    "code": "SD001",
    "name": "urllib.request.HTTPBasicAuthHandler.http_error_401",
    "param": "hdrs",
@@ -7961,7 +7961,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 1117,
+   "line": 1121,
    "code": "SD001",
    "name": "urllib.request.ProxyBasicAuthHandler.http_error_407",
    "param": "hdrs",
@@ -7970,7 +7970,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 1136,
+   "line": 1140,
    "code": "SD001",
    "name": "urllib.request.AbstractDigestAuthHandler.http_error_auth_reqed",
    "param": "authreq",
@@ -7979,7 +7979,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 1153,
+   "line": 1157,
    "code": "SD001",
    "name": "urllib.request.HTTPDigestAuthHandler.http_error_401",
    "param": "hdrs",
@@ -7988,7 +7988,7 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 1174,
+   "line": 1178,
    "code": "SD001",
    "name": "urllib.request.ProxyDigestAuthHandler.http_error_407",
    "param": "hdrs",
@@ -8662,7 +8662,7 @@
    "suggestion": null
   }
  ],
- "checked": 3952,
+ "checked": 3954,
  "unresolved": 281,
  "no_signature": 238,
  "new": 0,
