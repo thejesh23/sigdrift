@@ -1,6 +1,6 @@
 {
- "date": "2026-12-28",
- "cpython": "0aed6b58cb9005bf8c565650eb146364ae53ee28",
+ "date": "2026-12-29",
+ "cpython": "2b75bbd19c106cad36693d6c8f9383937771675a",
  "sigdrift": "a2d702682c9c237bb758bd8b8a6d7221ebe8f572",
  "findings": [
   {
@@ -2414,15 +2414,6 @@
    "param": "obj",
    "message": "'obj' is positional-only, but the docs do not mark it with '/'",
    "suggestion": null
-  },
-  {
-   "path": "Doc/library/glob.rst",
-   "line": 141,
-   "code": "SD001",
-   "name": "glob.translate",
-   "param": "pathname",
-   "message": "'pathname' is not accepted as a keyword; the real name is 'pat'",
-   "suggestion": "pat"
   },
   {
    "path": "Doc/library/heapq.rst",
@@ -6368,7 +6359,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 977,
+   "line": 980,
    "code": "SD002",
    "name": "socket.close",
    "param": "fd",
@@ -6377,7 +6368,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1084,
+   "line": 1087,
    "code": "SD002",
    "name": "socket.gethostbyname",
    "param": "hostname",
@@ -6386,7 +6377,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1097,
+   "line": 1100,
    "code": "SD002",
    "name": "socket.gethostbyname_ex",
    "param": "hostname",
@@ -6395,7 +6386,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1126,
+   "line": 1129,
    "code": "SD002",
    "name": "socket.gethostbyaddr",
    "param": "ip_address",
@@ -6404,7 +6395,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1141,
+   "line": 1144,
    "code": "SD002",
    "name": "socket.getnameinfo",
    "param": "sockaddr",
@@ -6413,7 +6404,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1141,
+   "line": 1144,
    "code": "SD002",
    "name": "socket.getnameinfo",
    "param": "flags",
@@ -6422,7 +6413,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1158,
+   "line": 1161,
    "code": "SD002",
    "name": "socket.getprotobyname",
    "param": "protocolname",
@@ -6431,7 +6422,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1191,
+   "line": 1194,
    "code": "SD002",
    "name": "socket.ntohl",
    "param": "x",
@@ -6440,7 +6431,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1198,
+   "line": 1201,
    "code": "SD002",
    "name": "socket.ntohs",
    "param": "x",
@@ -6449,7 +6440,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1209,
+   "line": 1212,
    "code": "SD002",
    "name": "socket.htonl",
    "param": "x",
@@ -6458,7 +6449,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1216,
+   "line": 1219,
    "code": "SD002",
    "name": "socket.htons",
    "param": "x",
@@ -6467,7 +6458,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1227,
+   "line": 1230,
    "code": "SD002",
    "name": "socket.inet_aton",
    "param": "ip_string",
@@ -6476,7 +6467,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1246,
+   "line": 1249,
    "code": "SD002",
    "name": "socket.inet_ntoa",
    "param": "packed_ip",
@@ -6485,7 +6476,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1264,
+   "line": 1267,
    "code": "SD002",
    "name": "socket.inet_pton",
    "param": "address_family",
@@ -6494,7 +6485,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1264,
+   "line": 1267,
    "code": "SD002",
    "name": "socket.inet_pton",
    "param": "ip_string",
@@ -6503,7 +6494,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1283,
+   "line": 1286,
    "code": "SD002",
    "name": "socket.inet_ntop",
    "param": "address_family",
@@ -6512,7 +6503,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1283,
+   "line": 1286,
    "code": "SD002",
    "name": "socket.inet_ntop",
    "param": "packed_ip",
@@ -6521,7 +6512,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1312,
+   "line": 1315,
    "code": "SD002",
    "name": "socket.CMSG_LEN",
    "param": "length",
@@ -6530,7 +6521,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1330,
+   "line": 1333,
    "code": "SD002",
    "name": "socket.CMSG_SPACE",
    "param": "length",
@@ -6539,7 +6530,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1360,
+   "line": 1363,
    "code": "SD002",
    "name": "socket.setdefaulttimeout",
    "param": "timeout",
@@ -6548,7 +6539,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1371,
+   "line": 1374,
    "code": "SD002",
    "name": "socket.sethostname",
    "param": "name",
@@ -6557,7 +6548,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1413,
+   "line": 1416,
    "code": "SD002",
    "name": "socket.if_nametoindex",
    "param": "if_name",
@@ -6566,7 +6557,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1430,
+   "line": 1433,
    "code": "SD002",
    "name": "socket.if_indextoname",
    "param": "if_index",
@@ -6575,7 +6566,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1571,
+   "line": 1574,
    "code": "SD002",
    "name": "socket.socket.bind",
    "param": "address",
@@ -6584,7 +6575,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1605,
+   "line": 1608,
    "code": "SD002",
    "name": "socket.socket.connect",
    "param": "address",
@@ -6593,7 +6584,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1628,
+   "line": 1631,
    "code": "SD002",
    "name": "socket.socket.connect_ex",
    "param": "address",
@@ -6602,7 +6593,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1695,
+   "line": 1698,
    "code": "SD002",
    "name": "socket.socket.getsockopt",
    "param": "level",
@@ -6611,7 +6602,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1695,
+   "line": 1698,
    "code": "SD002",
    "name": "socket.socket.getsockopt",
    "param": "optname",
@@ -6620,7 +6611,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1784,
+   "line": 1787,
    "code": "SD002",
    "name": "socket.socket.recv",
    "param": "bufsize",
@@ -6629,7 +6620,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1802,
+   "line": 1805,
    "code": "SD002",
    "name": "socket.socket.recvfrom",
    "param": "bufsize",
@@ -6638,7 +6629,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1825,
+   "line": 1828,
    "code": "SD002",
    "name": "socket.socket.recvmsg",
    "param": "bufsize",
@@ -6647,7 +6638,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1902,
+   "line": 1905,
    "code": "SD002",
    "name": "socket.socket.recvmsg_into",
    "param": "buffers",
@@ -6656,7 +6647,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1960,
+   "line": 1963,
    "code": "SD002",
    "name": "socket.socket.send",
    "param": "bytes",
@@ -6665,7 +6656,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 1975,
+   "line": 1978,
    "code": "SD002",
    "name": "socket.socket.sendall",
    "param": "bytes",
@@ -6674,7 +6665,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 2011,
+   "line": 2014,
    "code": "SD002",
    "name": "socket.socket.sendmsg",
    "param": "buffers",
@@ -6683,7 +6674,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 2088,
+   "line": 2091,
    "code": "SD002",
    "name": "socket.socket.setblocking",
    "param": "flag",
@@ -6692,7 +6683,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 2104,
+   "line": 2107,
    "code": "SD002",
    "name": "socket.socket.settimeout",
    "param": "value",
@@ -6701,7 +6692,7 @@
   },
   {
    "path": "Doc/library/socket.rst",
-   "line": 2147,
+   "line": 2150,
    "code": "SD002",
    "name": "socket.socket.shutdown",
    "param": "how",
@@ -8666,5 +8657,5 @@
  "unresolved": 281,
  "no_signature": 238,
  "new": 0,
- "gone": 0
+ "gone": 1
 }
