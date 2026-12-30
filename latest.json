@@ -1,6 +1,6 @@
 {
- "date": "2026-12-29",
- "cpython": "2b75bbd19c106cad36693d6c8f9383937771675a",
+ "date": "2026-12-30",
+ "cpython": "ae7ed28ad9c65c2e971735b897da100411dd8feb",
  "sigdrift": "a2d702682c9c237bb758bd8b8a6d7221ebe8f572",
  "findings": [
   {
@@ -7817,33 +7817,6 @@
   },
   {
    "path": "Doc/library/urllib.request.rst",
-   "line": 453,
-   "code": "SD001",
-   "name": "urllib.request.AbstractDigestAuthHandler",
-   "param": "password_mgr",
-   "message": "'password_mgr' is not accepted as a keyword; the real name is 'passwd'",
-   "suggestion": "passwd"
-  },
-  {
-   "path": "Doc/library/urllib.request.rst",
-   "line": 469,
-   "code": "SD001",
-   "name": "urllib.request.HTTPDigestAuthHandler",
-   "param": "password_mgr",
-   "message": "'password_mgr' is not accepted as a keyword; the real name is 'passwd'",
-   "suggestion": "passwd"
-  },
-  {
-   "path": "Doc/library/urllib.request.rst",
-   "line": 486,
-   "code": "SD001",
-   "name": "urllib.request.ProxyDigestAuthHandler",
-   "param": "password_mgr",
-   "message": "'password_mgr' is not accepted as a keyword; the real name is 'passwd'",
-   "suggestion": "passwd"
-  },
-  {
-   "path": "Doc/library/urllib.request.rst",
    "line": 633,
    "code": "SD001",
    "name": "urllib.request.Request.add_unredirected_header",
@@ -8657,5 +8630,5 @@
  "unresolved": 281,
  "no_signature": 238,
  "new": 0,
- "gone": 1
+ "gone": 3
 }
