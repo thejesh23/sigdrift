@@ -1,6 +1,6 @@
 {
- "date": "2026-12-30",
- "cpython": "ae7ed28ad9c65c2e971735b897da100411dd8feb",
+ "date": "2026-12-31",
+ "cpython": "c92078fc78ab462296ea00fe724e14b0f4202d4a",
  "sigdrift": "a2d702682c9c237bb758bd8b8a6d7221ebe8f572",
  "findings": [
   {
@@ -2999,42 +2999,6 @@
    "param": "codeset",
    "message": "'codeset' is positional-only, but the docs do not mark it with '/'",
    "suggestion": null
-  },
-  {
-   "path": "Doc/library/logging.handlers.rst",
-   "line": 539,
-   "code": "SD001",
-   "name": "logging.handlers.SocketHandler.send",
-   "param": "packet",
-   "message": "'packet' is not accepted as a keyword; the real name is 's'",
-   "suggestion": "s"
-  },
-  {
-   "path": "Doc/library/logging.handlers.rst",
-   "line": 792,
-   "code": "SD001",
-   "name": "logging.handlers.SysLogHandler.mapPriority",
-   "param": "levelname",
-   "message": "'levelname' is not accepted as a keyword; the real name is 'levelName'",
-   "suggestion": "levelName"
-  },
-  {
-   "path": "Doc/library/logging.rst",
-   "line": 763,
-   "code": "SD001",
-   "name": "logging.Formatter.formatException",
-   "param": "exc_info",
-   "message": "'exc_info' is not accepted as a keyword; the real name is 'ei'",
-   "suggestion": "ei"
-  },
-  {
-   "path": "Doc/library/logging.rst",
-   "line": 1341,
-   "code": "SD001",
-   "name": "logging.makeLogRecord",
-   "param": "attrdict",
-   "message": "'attrdict' is not accepted as a keyword; the real name is 'dict'",
-   "suggestion": "dict"
   },
   {
    "path": "Doc/library/lzma.rst",
@@ -8626,9 +8590,9 @@
    "suggestion": null
   }
  ],
- "checked": 3954,
+ "checked": 3958,
  "unresolved": 281,
  "no_signature": 238,
  "new": 0,
- "gone": 3
+ "gone": 4
 }
