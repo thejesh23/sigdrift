@@ -1,6 +1,6 @@
 {
- "date": "2026-12-31",
- "cpython": "c92078fc78ab462296ea00fe724e14b0f4202d4a",
+ "date": "2027-01-01",
+ "cpython": "cdf26c47fc1a4bee7941759791777567f458ef4a",
  "sigdrift": "a2d702682c9c237bb758bd8b8a6d7221ebe8f572",
  "findings": [
   {
@@ -176,7 +176,7 @@
   },
   {
    "path": "Doc/library/asyncio-eventloop.rst",
-   "line": 1453,
+   "line": 1460,
    "code": "SD001",
    "name": "asyncio.loop.add_signal_handler",
    "param": "signum",
@@ -8594,5 +8594,5 @@
  "unresolved": 281,
  "no_signature": 238,
  "new": 0,
- "gone": 4
+ "gone": 0
 }
