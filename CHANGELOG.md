@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Found by running sigdrift on the docs of about 120 more projects and on eight
+Found by running sigdrift on the docs of about 300 more projects and on eight
 translations of CPython's docs
 ([validation](docs/validation.md#bugs-this-found)).
 
@@ -28,11 +28,32 @@ False findings that are gone:
   an object called as `(oself, *args, **kw)`. treq's `deliverBody(protocol)`
   was reported as a wrong name for `oself`. Nothing on the class tells what
   such a method accepts, so it now counts as without a signature.
+- **C methods that don't mark their receiver.** turbohtml's
+  `Element.has_attribute` has the text signature `(name, /)`, where others
+  have `($self, name, /)`. `name` was taken for the receiver, and the docs'
+  `name` reported as no parameter.
+- **A function around a class that takes nothing.** patsy's `scale(x)` makes a
+  `Standardize()` and gives `x` to one of its methods. It was read as taking
+  no arguments, and now counts as without a signature.
+- **`.. class:: In(object)`**, as Python 2 wrote every class, names the base
+  class. An argument called `object` is still checked if the class has a
+  parameter of nearly that name.
+- **A method documented outside its class** (`.. function:: __eq__(other)`
+  under a module) was compared with the module object's own `__eq__` or
+  `__init__`. It is unresolved now.
+- **A receiver spelled as the code names it:** `zeros_like(model, dtype=None)`
+  for `def zeros_like(model, dtype=None)` in a class.
+- **A tuple parameter,** `f(name, (suffix, mode, type))`, is one parameter,
+  which keeps its place. It was split at its commas.
+- **SD006 after `...`:** `Regular(..., circular=True)` shows one argument of
+  many, and doesn't say that it can be passed by position.
 - **Sphinx extension:** a `:param type_:` field lost its underscore, because
   RST reads `type_` as a link, and was reported as naming no parameter.
 
 What is checked now and was not:
 
+- Methods of lazy objects such as `django.conf.settings`, which fail when
+  asked for their class. They counted as without a signature.
 - **Methods under a `currentmodule` that names a class** (Django's
   `.. currentmodule:: django.db.models.query.QuerySet`).
 - **Names with an escaped underscore** (`class\_=None`).

@@ -74,7 +74,19 @@ def _split_params(text: str) -> list[tuple[str, bool]]:
             out.append((raw, bool(cur_bracketed)))
         cur, cur_bracketed, in_default, in_annotation, default_text = [], None, False, False, []
 
+    skip_to = 0  # past a tuple parameter, taken whole
+    closing = _closing(text)
     for i, ch in enumerate(text):
+        if i < skip_to:
+            continue
+        if ch == "(" and not quote and not in_default and not in_annotation and cur_bracketed is None:
+            end = closing.get(i)
+            if end:
+                # ``(host, port)``, as Python 2 could unpack a tuple: one parameter.
+                cur_bracketed = level > 0
+                cur.append(text[i:end])
+                skip_to = end
+                continue
         if quote:
             cur.append(ch)
             if in_default:
@@ -122,6 +134,18 @@ def _split_params(text: str) -> list[tuple[str, bool]]:
     return out
 
 
+def _closing(text: str) -> dict[int, int]:
+    """For each parenthesis that is closed, the index after the one that closes it."""
+    open_at: list[int] = []
+    closed: dict[int, int] = {}
+    for i, ch in enumerate(text):
+        if ch == "(":
+            open_at.append(i)
+        elif ch == ")" and open_at:
+            closed[open_at.pop()] = i + 1
+    return closed
+
+
 def parse_params(text: str) -> list[DocParam]:
     """Parse ``a, b=1, /, *args, c, **kw`` into DocParams.
 
@@ -131,10 +155,12 @@ def parse_params(text: str) -> list[DocParam]:
         raise ParseError(f"no closing parenthesis: {text.rstrip(chr(0))!r}")
     params: list[DocParam] = []
     keyword_only = False
+    after_dots = False
     for raw, bracketed in _split_params(text):
         # RST source often escapes stars: ``\*args``, ``\*\*kwargs``.
         raw = raw.replace("\\*", "*")
         if raw in ("...", "…"):
+            after_dots = after_dots or not bracketed  # ``[value1, ...]`` is a list
             continue
         if raw == "/":
             params = [
@@ -154,7 +180,14 @@ def parse_params(text: str) -> list[DocParam]:
             keyword_only = True
         else:
             name = raw
-            kind = Kind.KEYWORD_ONLY if keyword_only else Kind.POSITIONAL_OR_KEYWORD
+            # ``Regular(..., circular=True)``: what the dots leave out may hold
+            # the ``*``, so nothing says that this one has a position.
+            by_name = keyword_only or (after_dots and "=" in raw)
+            kind = Kind.KEYWORD_ONLY if by_name else Kind.POSITIONAL_OR_KEYWORD
+            if raw.startswith("(") and raw.endswith(")"):
+                # A tuple keeps its place, like a constant (below).
+                params.append(DocParam(raw, Kind.POSITIONAL_ONLY, bracketed))
+                continue
         name = name.split("=", 1)[0].split(":", 1)[0].strip()
         # RST also needs a backslash after a name's last underscore: ``class\_``.
         name = name.replace("\\_", "_")

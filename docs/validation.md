@@ -866,6 +866,31 @@ readers read in the former:
 - A translated word was named as the replacement of a parameter when it was
   another word's translation.
 
+Found in two further rounds of projects, before the next release. The first,
+about 130 projects with few signatures, showed that a method from Twisted's
+`proxyForInterface`, documented by treq, had `protocol` reported as a wrong
+name for `oself`. The second took the 15,000 most downloaded packages on PyPI,
+counted the signatures written by hand in the docs of each source package, and
+ran sigdrift on the ones with five or more that had a wheel to install: 82
+projects, about 2,000 signatures checked. Every finding was read next to the
+real signature, and the 138 of SD001 and SD003 that are left were decided again
+from the code object (128) or by calling (8); the other two are examples of
+directives, on a page without a module, compared with the builtin `compile`. Of
+the 164 in the default codes, 14 were false, from five causes:
+
+- C methods whose text signature leaves the receiver out: `name` in
+  turbohtml's `has_attribute(name, /)` was taken for it.
+- patsy's `scale(x)`, a function around a class that takes nothing, was read
+  as taking nothing itself.
+- `.. class:: In(object)` in pytensor names the base class.
+- `zeros_like(model, dtype=None)`, also in pytensor, spells the receiver,
+  which the code calls `model`.
+- A tuple parameter, `(suffix, mode, type)` in modulegraph, was split.
+
+In the opt-in codes, `__eq__` and `__init__` documented outside their class
+were compared with those of the module object, and SD006 was reported after
+`...`, where nothing says that a parameter has a position.
+
 Found by a review of 0.9.1 by three AI reviewers (two Fable, one Opus),
 each finding reproduced before it was fixed; the full list is in the
 changelog. The ones that gave wrong answers:
