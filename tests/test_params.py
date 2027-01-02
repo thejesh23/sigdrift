@@ -83,3 +83,12 @@ def test_escaped_stars_are_star_parameters():
 def test_only_a_real_lambda_keeps_commas():
     assert names("x=lambda_, wrong=1") == ["x", "wrong"]
     assert names("x=lambda a, b: a, y") == ["x", "y"]
+
+
+def test_a_value_in_place_of_a_parameter_is_no_parameter():
+    assert [p.name for p in parse_params("None, x, True=1")] == ["x"]
+
+
+def test_an_escaped_underscore_is_part_of_the_name():
+    # RST: ``class_`` alone would be a reference.
+    assert [p.name for p in parse_params(r"x, class\_=None, \*rest\_")] == ["x", "class_", "rest_"]
