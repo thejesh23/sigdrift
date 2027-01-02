@@ -175,6 +175,17 @@ def _is_static(signode: addnodes.desc_signature) -> bool:
     )
 
 
+def _field_name(node: nodes.Element) -> str:
+    """A field's name as written. In RST a name that ends in an underscore is
+    a link (``:param type_:``), and the text of the link is without it."""
+    return "".join(
+        child.rawsource
+        if isinstance(child, nodes.reference) and re.fullmatch(r"\w+_", child.rawsource)
+        else child.astext()
+        for child in node.children
+    )
+
+
 def _fields(content: addnodes.desc_content, source: str = "", top: int = 0) -> tuple[DocField, ...]:
     """The directive's own top-level ``:param`` fields. Nested directives have
     been processed already, and their fields belong to them. ``source``: the
@@ -187,7 +198,7 @@ def _fields(content: addnodes.desc_content, source: str = "", top: int = 0) -> t
         for field in child.children:
             if not isinstance(field, nodes.field) or not len(field):
                 continue
-            written = f":{field[0].astext()}:"
+            written = f":{_field_name(field[0])}:"
             parsed = parse_field(written)
             if parsed:
                 line = field.line or child.line or 0
