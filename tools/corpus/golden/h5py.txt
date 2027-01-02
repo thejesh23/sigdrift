@@ -72,12 +72,10 @@ S docs/special.rst:251 h5py.special_dtype - fields=vlen,enum,ref
 S docs/special.rst:266 h5py.check_dtype - fields=vlen,enum,ref
 S docs/vds.rst:102 h5py.VirtualLayout - fields=shape,dtype,maxshape
 S docs/vds.rst:118 h5py.VirtualSource - fields=path_or_dataset,name,shape,dtype,maxshape
-F docs/high/attr.rst:65 SD001 h5py.AttributeManager.__setitem__ val | 'val' is not accepted as a keyword; the real name is 'value'
 F docs/high/attr.rst:92 SD001 h5py.AttributeManager.get name | 'name' is not accepted as a keyword; the real name is 'key'
 F docs/high/dataset.rst:459 SD001 h5py.Dataset identifier | 'identifier' is not accepted as a keyword; the real name is 'bind'
 F docs/high/dataset.rst:489 SD001 h5py.Dataset.read_direct array | 'array' is not accepted as a keyword; the real name is 'dest'
 F docs/high/group.rst:170 SD001 h5py.Group identifier | 'identifier' is not accepted as a keyword; the real name is 'bind'
-F docs/high/group.rst:193 SD001 h5py.Group.__setitem__ value | 'value' is not accepted as a keyword; the real name is 'obj'
 F docs/high/group.rst:272 SD001 h5py.Group.visit callable | 'callable' is not accepted as a keyword; the real name is 'func'
 F docs/high/group.rst:306 SD001 h5py.Group.visititems callable | 'callable' is not accepted as a keyword; the real name is 'func'
 F docs/high/group.rst:316 SD001 h5py.Group.visit_links callable | 'callable' is not accepted as a keyword; the real name is 'func'
@@ -86,7 +84,7 @@ F docs/special.rst:228 SD001 h5py.opaque_dtype dt | 'dt' is not accepted as a ke
 N signatures 74
 N fields 112
 N checked 54
-N findings 11
+N findings 9
 N unresolved 0
 N no-signature 0
 N unparsable 0
