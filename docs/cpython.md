@@ -2,7 +2,7 @@
 
 How to run sigdrift on CPython's own documentation, locally and in CI. Every
 file and command here was tested on CPython `main` (3.16.0a3, commit
-`4941cef`) on 24 December 2026. This page describes a setup; it is not a
+`4941cef`) on 24 December 2026, with sigdrift 1.0.6. This page describes a setup; it is not a
 proposal that CPython adopts it.
 
 ## Use the interpreter built from the same checkout

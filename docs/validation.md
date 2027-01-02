@@ -844,6 +844,28 @@ Found by reading every finding of one night's run on CPython `main`
   exactly the real one, names that only its other signatures have are no
   longer reported.
 
+Found by running 1.0.6 on the docs of about 120 projects outside the corpus,
+on eight translations of CPython's docs, and by comparing what the two
+readers read in the former:
+
+- The special methods behind operators (`__getitem__`, `__contains__`,
+  `__eq__`) were checked as if people called them with keywords: all five
+  findings in pygit2, six of fifteen in peewee.
+- `.. method:: open(...)` with no class and no module was compared with the
+  builtin `open`: eight false findings in one line of PyMuPDF.
+- Methods under a `currentmodule` that names a class were not checked: 25 in
+  Django, with two renamed parameters among them.
+- A directive indented under a link target (`.. _name:`) and a blank line
+  was not read, and a `:param` line right under text was read as a field.
+  Both by comparing the readers; the generated pages now have both.
+- In the extension, `:param type_:` lost its underscore (to RST it is a
+  link) and was reported as naming no parameter.
+- `None` in a signature was taken for a parameter's name, `class\_` was not
+  checked, and the docs of SQLAlchemy, in a folder named `build`, were not
+  found.
+- A translated word was named as the replacement of a parameter when it was
+  another word's translation.
+
 Found by a review of 0.9.1 by three AI reviewers (two Fable, one Opus),
 each finding reproduced before it was fixed; the full list is in the
 changelog. The ones that gave wrong answers:

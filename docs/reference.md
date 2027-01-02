@@ -245,8 +245,9 @@ Each finding becomes a build warning at its file and line:
   build doesn't install it, run the command line in your test environment
   instead. At the end of the build the extension logs how many signatures
   it checked, and warns if none of the documented names could be imported.
-- A mistyped `sigdrift_reader`, or an unknown code in `sigdrift_select`, is
-  a warning (codes may be lowercase).
+- A mistyped `sigdrift_reader`, an unknown code in `sigdrift_select`, an
+  empty `sigdrift_select` (nothing is reported then) and an unknown kind in
+  `sigdrift_directives` are warnings (codes may be lowercase).
 
 Needs Sphinx 7.3 or later (`pip install "sigdrift[sphinx]"`). The
 `[sigdrift.SD001]` suffix is added by Sphinx 8 and later.
@@ -340,8 +341,13 @@ Without `--config`, sigdrift reads the nearest `pyproject.toml` that has a
 `baseline` are relative to that file's folder. Codes may be written in either
 case.
 
+With `--config`, a file that has no such table is used for nothing, and a
+note on stderr says so.
+
 Folders are searched for `.rst` and `.md` files. Hidden folders, `_build`,
-`build`, `node_modules` and `site-packages` are skipped. A file given twice
+`build`, `node_modules` and `site-packages` are skipped, except a `build`
+folder with such files right in it: build output keeps its files in folders
+of its own, and SQLAlchemy's docs are in `doc/build`. A file given twice
 (directly and through its folder) is checked once. A folder with no files to
 read is an error (exit status 2), usually a wrong path.
 
@@ -388,6 +394,12 @@ library/configparser.po:762: SD005 *strict* (a parameter) is *scrict* in the tra
 library/stringprep.po:144: SD005 *code* (a parameter) is missing from the translation
 ```
 
+- Where a language has no spaces between words, `*name*` needs a backslash
+  and a space on each side that touches a letter (`\ *name*\ `). Without
+  them docutils shows the asterisks, and the finding says so.
+- The finding names the word the translation has instead only when that is
+  clear: no other emphasized word was translated too, or the word is spelled
+  like the parameter.
 - Fuzzy and untranslated messages are skipped, and so is emphasis of words
   that aren't parameters on that page (`*mutable*`).
 - Nothing is imported: only the English pages and the `.po` files are read.
@@ -521,7 +533,23 @@ Rules for some callables, each from real docs:
   earlier put the default module in front once more; ignore patterns and
   baseline entries with that name still match, and `--update-baseline`
   rewrites them.)
-
+- **Special methods that Python calls.** `x[key]`, `key in x`, `x == y`,
+  `x | y` and `with x:` pass everything to `__getitem__`, `__contains__`,
+  `__eq__`, `__or__` and `__exit__` by position, and nobody writes those
+  calls with keywords. So the docs may name their parameters freely: SD001,
+  SD002 and SD006 don't apply, and SD003 (one parameter too many) does.
+  `__init__`, `__new__` and `__call__` are checked in full.
+- **A method without its class.** `.. method:: set(object, name, value)` on
+  a page with no class and no module is unresolved, and not compared with
+  the builtin function `set`.
+- **A class as the current module.** Under
+  `.. currentmodule:: django.db.models.query.QuerySet`, the methods are
+  looked up in that class.
+- **Directives stacked on one body.** Several directives on consecutive
+  lines, of which only the last has a body, share its `:param` fields: a
+  field may name a parameter of any of them.
+- **Values in a signature.** `None`, `True` and `False` written in place of
+  a parameter (`close(None)`) are no parameter names.
 - **Single dispatch.** A `functools.singledispatch` function picks what to
   run by the type of its first positional argument, and raises `TypeError`
   when that argument is passed as a keyword, under any name
