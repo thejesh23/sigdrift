@@ -326,3 +326,30 @@ class Lazy(metaclass=_Refusing):
 
     def __init__(self, a, *, b=1):
         self.b = b
+
+
+class Lookup:
+    def __init__(self, table):
+        self.table = table
+
+    def __call__(self, key):
+        return self.table[key]
+
+    def __getitem__(self, key):
+        return self.table[key]
+
+    def __contains__(self, key):
+        return key in self.table
+
+
+class Exporter:
+    def to_csv(self, file=None): ...
+
+    def to_dicts(self): ...
+
+    def to_pandas(self): ...
+
+    def to_xml(self): ...
+
+
+def reserved(type_, class__=None): ...

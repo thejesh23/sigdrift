@@ -850,3 +850,65 @@ def test_ignoring_the_bare_name_applies_only_to_a_name_found_as_written():
     full = sig("sample_pkg.loads", "data", module=None)
     for pattern in ("sample_pkg.loads", "sample_pkg.sample_pkg.loads"):
         assert check_signatures([full], default_module="sample_pkg", ignore=[pattern]).findings == []
+
+
+def test_a_class_declared_as_the_module_holds_its_methods():
+    # Django: ``.. currentmodule:: django.db.models.query.QuerySet``.
+    assert findings(sig("resize", "w, height", module="sample_pkg.Widget", directive="method")) == [
+        ("SD001", "w", "width")
+    ]
+    report = check_signatures([sig("nope", "a", module="sample_pkg.Widget", directive="method")])
+    assert report.unresolved_reasons == ["sample_pkg.Widget has no nope"]
+
+
+def test_what_is_no_class_or_does_not_import_is_still_no_module():
+    reasons = check_signatures(
+        [sig("f", "a", module="sample_pkg.loads"), sig("f", "a", module="sample_pkg.nothing"),
+         sig("f", "a", module="no_such_pkg.Thing")]
+    ).unresolved_reasons
+    assert [r.partition(":")[0] for r in reasons] == [
+        "cannot import sample_pkg.loads", "cannot import sample_pkg.nothing", "cannot import no_such_pkg.Thing"
+    ]
+
+
+@pytest.mark.parametrize("directive", ["method", "classmethod", "staticmethod", "abstractmethod"])
+def test_a_method_without_its_class_is_not_a_builtin_function(directive):
+    # Traits: ``.. method:: set(object, name, value)``, a method readers write.
+    report = check_signatures([sig("set", "object, name, value", module=None, directive=directive)])
+    assert report.findings == [] and report.via_builtins == [] and len(report.unresolved) == 1
+
+
+def test_builtins_are_still_found_where_the_docs_can_mean_them():
+    assert findings(sig("sorted", "iterable, /, *, kee=None", module=None)) == [("SD001", "kee", "key")]
+    assert findings(sig("str.encode", "enc='utf-8'", module=None, directive="method")) == [("SD001", "enc", "encoding")]
+
+
+def test_methods_python_calls_by_position_may_name_their_parameters_freely():
+    assert findings(sig("Lookup.__getitem__", "id", directive="method")) == []
+    assert findings(sig("Lookup.__contains__", "id", directive="method")) == []
+    assert findings(sig("object.__eq__", "other", module=None, directive="method")) == []
+    # One parameter too many is still wrong, and so is a wrong name where
+    # people do write keywords.
+    assert findings(sig("Lookup.__getitem__", "key, default", directive="method")) == [("SD003", "default", None)]
+    assert findings(sig("Lookup.__call__", "id", directive="method")) == [("SD001", "id", "key")]
+    assert findings(sig("Lookup.__init__", "tabel", directive="method")) == [("SD001", "tabel", "table")]
+
+
+def test_fields_may_describe_the_directives_stacked_right_above():
+    # PyMuPDF: to_csv(file=None), to_json(file=None), to_pandas(), one text.
+    from sigdrift.rst import parse_rst
+
+    page = (
+        ".. module:: sample_pkg\n\n"
+        ".. class:: Exporter\n\n"
+        "   .. method:: to_csv(file=None)\n"
+        "   .. method:: to_dicts()\n"
+        "   .. method:: to_pandas()\n\n"
+        "      :param file: Where to write.\n"
+        "      :param fiel: Nobody has this one.\n\n"
+        "   .. method:: to_xml()\n\n"
+        "      :param file: Not stacked: this describes to_xml alone.\n"
+    )
+    for name in ("sample_pkg", "not_installed"):
+        report = check_signatures(parse_rst(Path("d.rst"), page.replace("sample_pkg", name)))
+        assert [(f.line, f.code, f.param) for f in report.findings] == [(10, "SD004", "fiel"), (14, "SD004", "file")]
