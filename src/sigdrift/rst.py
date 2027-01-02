@@ -118,6 +118,13 @@ _QUOTE_CHARACTERS = frozenset("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 MAX_NESTING = 20
 _OPTION = re.compile(r"^\s*:[\w-]+:")
 _OPTION_VALUE = re.compile(r"^\s*:(?P<key>[\w-]+):\s*(?P<value>.*)$")
+# A link target (``.. _name:``, ``.. _name: https://...``, ``.. __:``), from
+# docutils' own patterns. It ends at a blank line, so an indented text after
+# one is a block quote. Without a colon that ends its name, it is a comment.
+_TARGET = re.compile(
+    rf"^\s*{_LIST_MARKERS}\.\.[ ]+_(?![ ])(?:_|(?!_)(?P<quote>`?)(?![ `]).+?(?<![\s\\])(?P=quote))"
+    r"(?<!(?<!\\):)[ ]?:(?:[ ]+|$)"
+)
 # An RST comment (Sphinx never renders it) placed just above a directive:
 #   .. sigdrift: ignore                  -> skip the whole signature
 #   .. sigdrift: ignore urlstring, parts -> skip only these parameters
@@ -847,9 +854,16 @@ def parse_rst_fragment(
                 if line.rstrip().endswith("::"):
                     literal_indent = len(markup["indent"].expandtabs())
                 continue
+            column = len(markup["indent"].expandtabs())
+            target_end = idx + 1
+            while target_end < len(lines) and lines[target_end].strip() and _indent(lines[target_end]) > column:
+                target_end += 1
+            if _TARGET.match("".join(part.rstrip() for part in lines[idx:target_end])):
+                arguments_end = target_end
+                continue
             empty = not line[markup.end() :].strip()
             if not (empty and (idx + 1 >= len(lines) or not lines[idx + 1].strip())):
-                literal_indent = len(markup["indent"].expandtabs())
+                literal_indent = column
             continue
         if any_directive:
             column = len(any_directive["indent"].expandtabs())
