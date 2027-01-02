@@ -927,3 +927,16 @@ def test_a_method_from_the_projects_own_descriptor_has_no_signature_to_go_by():
     report = check_signatures([sig("Response.deliver", "protocol", directive="method")], select=ALL_CODES)
     assert report.findings == [] and report.checked == 0
     assert [s.qualname for s in report.no_signature] == ["Response.deliver"]
+
+
+def test_a_tuple_parameter_keeps_its_place():
+    # modulegraph: _load_module(fqname, fp, pathname, (suffix, mode, type))
+    assert findings(sig("load_module", "name, (suffix, mode, type)")) == []
+    assert findings(sig("load_module", "name, (suffix, mode), wait")) == [("SD001", "wait", "timeout")]
+
+
+def test_after_dots_a_default_may_be_keyword_only():
+    # hist: `Regular(..., circular=True)` shows one argument of many.
+    assert findings(sig("regular", "..., circular=True"), select=ALL_CODES) == []
+    assert findings(sig("regular", "..., circle=True"), select=ALL_CODES) == [("SD001", "circle", "circular")]
+    assert findings(sig("regular", "[bin1, ...], name"), select=ALL_CODES) == [("SD006", "name", None)]

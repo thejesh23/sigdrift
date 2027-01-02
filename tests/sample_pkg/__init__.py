@@ -380,3 +380,72 @@ class Response:
 
     deliver = _Proxied()
     original = _Mailer()
+
+
+class _Standardize:
+    def memorize(self, x, center=True):
+        return x, center
+
+
+def _stateful(cls):
+    """Like patsy's ``stateful_transform``: the arguments go to a method."""
+
+    @functools.wraps(cls)
+    def wrapper(*args, **kwargs):
+        return cls().memorize(*args, **kwargs)
+
+    return wrapper
+
+
+scale = _stateful(_Standardize)
+
+
+class Symbolic:
+    def __init__(self, variable, name=None):
+        pass
+
+
+class Reference:
+    def __init__(self, obj):
+        pass
+
+
+class Tensor:
+    def zeros_like(model, dtype=None):  # noqa: N805 - the receiver under another name, like pytensor
+        return model, dtype
+
+
+def load_module(name, info, timeout=None):
+    return name, info, timeout
+
+
+def regular(bins, *, name="", circular=False):
+    return bins, name, circular
+
+
+def _own_init(init):
+    @functools.wraps(init)
+    def wrapper(self, items=0):
+        pass
+
+    return wrapper
+
+
+class OwnInit:
+    @_own_init
+    def __init__(self, data):
+        pass
+
+
+class _LazySettings:
+    """Like ``django.conf.settings``: asking for its class sets it up."""
+
+    @property
+    def __class__(self):
+        raise RuntimeError("not configured")
+
+    def configure(self, defaults, **options):
+        return defaults
+
+
+settings = _LazySettings()
