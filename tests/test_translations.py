@@ -4,7 +4,7 @@ from textwrap import dedent
 import pytest
 
 from sigdrift.cli import main
-from sigdrift.translations import check_translations, kept, parse_po
+from sigdrift.translations import check_message, check_translations, kept, parse_po
 
 SOURCE = dedent(
     """\
@@ -384,3 +384,31 @@ def test_names_of_an_unclosed_english_signature_still_count(tmp_path):
     page = tmp_path / "p.rst"
     page.write_text(".. function:: draw(shape, weights\n", encoding="utf-8")
     assert parameter_names([page]) == {"shape", "weights"}
+
+
+def test_no_new_name_is_given_when_another_emphasized_word_was_translated_too():
+    # python-docs-es: "the *named* subgroups ... The *default* argument".
+    message = parse_po(
+        'msgid "All the *named* groups. The *default* argument is for the rest."\n'
+        'msgstr "Los grupos *nombrados*. El argumento por defecto es para el resto."\n'
+    )[0]
+    assert list(check_message(message, {"default"})) == [("default", set())]
+    message = parse_po('msgid "The *named* *default*."\nmsgstr "*named* *defecto*"\n')[0]
+    assert list(check_message(message, {"default"})) == [("default", {"defecto"})]
+    # A word spelled like the name is for it all the same.
+    message = parse_po('msgid "The *heap* and the *item*."\nmsgstr "El *mont*, el *iem*."\n')[0]
+    assert list(check_message(message, {"heap", "item"})) == [("heap", set()), ("item", {"iem"})]
+
+
+def test_a_name_that_touches_the_text_around_it_is_said_so(tmp_path, capsys):
+    # python-docs-zh-cn: docutils shows the asterisks of such a name.
+    (tmp_path / "en").mkdir()
+    (tmp_path / "en" / "shapes.rst").write_text(SOURCE)
+    (tmp_path / "shapes.po").write_text(
+        'msgid "Draw the *shape*."\nmsgstr "绘制*shape*的图"\n\n'
+        'msgid "Draw a *shape* again."\nmsgstr "绘制\\\\ *shape*\\\\ 的图"\n',
+        encoding="utf-8",
+    )
+    assert main(["translations", str(tmp_path / "shapes.po"), "--source", str(tmp_path / "en")]) == 1
+    out = capsys.readouterr().out
+    assert out.count("SD005") == 1 and "shapes.po:2: SD005 *shape* (a parameter) touches the text" in out

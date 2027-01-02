@@ -23,6 +23,7 @@ import hashlib
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
+from difflib import get_close_matches
 from pathlib import Path
 
 from .check import Finding
@@ -164,7 +165,8 @@ def _message_key(rel: Path, msgid: str) -> str:
 
 def check_message(message: Message, names: set[str]) -> Iterator[tuple[str, set[str]]]:
     """Yield each parameter the English text emphasizes and a translation
-    loses, with the names that translation emphasizes instead."""
+    loses, with the names that translation emphasizes instead (none when
+    that is not clear)."""
     if message.fuzzy or not any(message.msgstrs):
         return
     english = emphasized(message.msgid) | emphasized(message.msgid_plural)
@@ -174,8 +176,11 @@ def check_message(message: Message, names: set[str]) -> Iterator[tuple[str, set[
             continue
         lost = wanted - kept(translation)
         extra = emphasized(translation) - english
+        # Another emphasized word may be translated too, rightly so ("the
+        # *named* groups"): then only a word spelled like the name is for it.
+        sure = len(english - kept(translation)) == 1
         for name in sorted(lost):
-            yield name, extra
+            yield name, extra if sure else set(get_close_matches(name, extra))
         if lost:
             return
 
@@ -296,6 +301,14 @@ def _check_po(report: TranslationReport, po: Path, rel: Path, sources: list[Path
                     "parameter names are kept as they are"
                 )
                 suggestion: str | None = other
+            elif any(f"*{name}*" in t and name not in kept(t) for t in message.msgstrs):
+                # Written, but docutils takes no ``*`` right next to a letter
+                # for markup; where words have no spaces, "\\ " separates them.
+                text = (
+                    f"*{name}* (a parameter) touches the text next to it in the translation, "
+                    "so its asterisks are shown; separate them with a space, or with a backslash and a space"
+                )
+                suggestion = None
             else:
                 text = f"*{name}* (a parameter) is missing from the translation"
                 suggestion = None
