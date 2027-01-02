@@ -23,6 +23,11 @@ False findings that are gone:
 - **Directives stacked on one body** share its `:param` fields. Only the last
   one's parameters counted, so `:param file:` under `to_csv(file)`,
   `to_json(file)` and `to_dicts()` was an SD004 finding.
+- **Methods made by a project's own descriptor.** Twisted's
+  `proxyForInterface` gives an instance another object's method, and the class
+  an object called as `(oself, *args, **kw)`. treq's `deliverBody(protocol)`
+  was reported as a wrong name for `oself`. Nothing on the class tells what
+  such a method accepts, so it now counts as without a signature.
 - **Sphinx extension:** a `:param type_:` field lost its underscore, because
   RST reads `type_` as a link, and was reported as naming no parameter.
 

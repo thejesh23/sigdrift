@@ -72,7 +72,9 @@ The summary line also counts the signatures it could not check:
   for example a platform-only module, a module whose import fails, or a name
   the module doesn't have. sigdrift never guesses a substitute.
 - **without a signature**: the object was imported, but Python can't
-  introspect its signature (some C functions).
+  introspect its signature (some C functions), or it is a method made by the
+  project's own descriptor, which gives an instance something else than the
+  class (Twisted's `proxyForInterface`).
 - **unparsable**: the signature text itself is broken, such as an unclosed
   quote or bracket. A signature that goes on in the next line without a
   backslash at the end of the first is one too: Sphinx cannot parse it

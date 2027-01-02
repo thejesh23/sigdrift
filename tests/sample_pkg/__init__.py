@@ -356,3 +356,27 @@ def reserved(type_, class__=None): ...
 
 
 def loads_two(first, /, second): ...
+
+
+class _OnClass:
+    """What Twisted's ``proxyForInterface`` gives for a method looked up on the class."""
+
+    def __call__(self, oself, *args, **kw):
+        return getattr(oself.original, "deliver")(*args, **kw)
+
+
+class _Proxied:
+    def __get__(self, oself, owner=None):
+        return _OnClass() if oself is None else oself.original.deliver
+
+
+class _Mailer:
+    def deliver(self, protocol):
+        return protocol
+
+
+class Response:
+    """Like treq's ``_Response``: ``deliver`` is the method of ``original``."""
+
+    deliver = _Proxied()
+    original = _Mailer()

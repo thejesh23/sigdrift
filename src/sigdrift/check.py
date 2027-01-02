@@ -260,6 +260,27 @@ def _is_unbound_method(
     )
 
 
+def _made_by_own_descriptor(obj: object, parent: object | None, attr: str) -> bool:
+    """True when a project's own descriptor made ``obj`` for a lookup on the
+    class ``parent``, and ``obj`` is an object of the project's own as well.
+
+    An instance gets something else from that descriptor, and nothing here
+    says what. treq's ``_Response.deliverBody`` comes from Twisted's
+    ``proxyForInterface``: on the class it is an object called as ``(oself,
+    *args, **kw)``, on an instance the method of the object it stands for.
+    Read as a signature, the slot for the instance looks like a parameter.
+    """
+    if not isinstance(parent, type) or not inspect.isfunction(getattr(type(obj), "__call__", None)):
+        return False
+    if hasattr(obj, "__wrapped__") or getattr(obj, "__signature__", None) is not None:
+        return False  # it says what it stands for
+    try:
+        raw = inspect.getattr_static(parent, attr)
+    except AttributeError:
+        return False
+    return inspect.isfunction(getattr(type(raw), "__get__", None))
+
+
 #: Directives that present a callable as a plain function. A function defined
 #: in a class body without ``self`` (numba's ``cuda.shared.array``) is called
 #: on the class, so its first parameter is a real one; so is a static method's.
@@ -468,6 +489,8 @@ def _real_signature(
         # select.select and raises AttributeError. Either way: no signature.
         return None, False
     params = list(sig.parameters.values())
+    if params and params[0].name != "self" and _made_by_own_descriptor(obj, parent, attr):
+        return None, False
     if (
         params
         # A plain-function directive keeps the first parameter (numba's
