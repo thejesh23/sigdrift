@@ -28,7 +28,7 @@ from pathlib import Path
 from .check import Finding
 from .params import ParseError, parse_params
 from .rst import source_lines
-from .sources import SKIP_DIRS, SUFFIX_TYPES, iter_doc_files, parse_doc
+from .sources import SUFFIX_TYPES, iter_doc_files, parse_doc, skipper
 
 #: A parameter name changed or dropped in a translation.
 TRANSLATED = "SD005"
@@ -197,11 +197,8 @@ class TranslationReport:
 def iter_po_files(root: Path) -> list[Path]:
     if root.is_file():
         return [root]
-    return sorted(
-        p
-        for p in root.rglob("*.po")
-        if not any(part.startswith(".") or part in SKIP_DIRS for part in p.relative_to(root).parts[:-1])
-    )
+    skipped = skipper(root, [".po"])
+    return sorted(p for p in root.rglob("*.po") if not skipped(p))
 
 
 class TranslationError(ValueError):
