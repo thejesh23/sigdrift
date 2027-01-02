@@ -107,7 +107,7 @@ _ADORNMENT = re.compile(r"^([^\w\s])\1* *$")
 # A line that is an item of its own and no paragraph: a field (`:name: text`),
 # a line of a line block (`| text`), an option of an option list (`-a  text`).
 _ITEM_LINE = re.compile(
-    r"^(?::[^:\s](?:[^:]*[^:\s])?:(?: |$)|\|(?: |$)|(?:--?|\+|/)\w[\w-]*(?:[ =]\S+)?(?:, \S+)*(?:  | ?$))"
+    r"^(?::(?![: ])(?:[^:\\]|\\.|:(?![ `]|$))*(?<! ):(?: |$)|\|(?: |$)|(?:--?|\+|/)\w[\w-]*(?:[ =]\S+)?(?:, \S+)*(?:  | ?$))"
 )
 # The characters a quoted literal block can be quoted with: after `Example::`
 # and a blank line, lines that all start with the same one of these are
@@ -471,6 +471,8 @@ def _directive_fields(lines: list[str], start: int, indent: int) -> tuple[DocFie
     The body is every following line indented past the directive; its own
     indent is the smallest of those. Deeper lines belong to nested
     directives or literal blocks, so their fields are not this directive's.
+    A field right under a line of text, with no blank line between, is more
+    of that text: Sphinx shows it as written.
     """
     body: list[tuple[int, int, str]] = []
     for i in range(start + 1, len(lines)):
@@ -485,10 +487,13 @@ def _directive_fields(lines: list[str], start: int, indent: int) -> tuple[DocFie
         return ()
     body_indent = min(ind for _, ind, _ in body)
     fields = []
+    went_on = -1
     for i, line_indent, line in body:
         if line_indent == body_indent:
             parsed = parse_field(line)
-            if parsed:
+            if parsed and _goes_on(lines, i, line_indent, went_on == i - 1):
+                went_on = i
+            elif parsed:
                 fields.append(DocField(i + 1, *parsed))
     return tuple(fields)
 
@@ -843,7 +848,7 @@ def parse_rst_fragment(
         any_directive = _ANY_DIRECTIVE.match(line)
         markup = None if any_directive else _EXPLICIT_MARKUP.match(line)
         if markup:
-            # A comment (or target, footnote, substitution): Sphinx renders
+            # A comment (or footnote, target, substitution): Sphinx renders
             # none of its indented body, even directives written there. An
             # empty ".." followed by a blank line is an empty comment, and
             # the indented text after it is not part of it.
