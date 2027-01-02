@@ -45,7 +45,7 @@ S docs/topics/extensions.rst:312 scrapy.extensions.periodic_log.PeriodicLog -
 S docs/topics/extensions.rst:430 scrapy.extensions.debug.StackTraceDump -
 S docs/topics/extensions.rst:459 scrapy.extensions.debug.Debugger -
 S docs/topics/extensions.rst:474 scrapy.extensions.telnet.TelnetConsole -
-S docs/topics/feed-exports.rst:487 __init__ builtins fields=file,feed_options,feed_options
+S docs/topics/feed-exports.rst:487 __init__ unresolved fields=file,feed_options,feed_options
 S docs/topics/feed-exports.rst:496 write unresolved
 S docs/topics/feed-exports.rst:501 close -
 S docs/topics/feed-exports.rst:888 scrapy.extensions.feedexport.uri_params unresolved fields=params,params,spider,spider
@@ -115,9 +115,9 @@ S docs/topics/telnetconsole.rst:186 scrapy.extensions.telnet.update_telnet_vars 
 F docs/topics/exporters.rst:228 SD006 scrapy.exporters.BaseItemExporter dont_fail | 'dont_fail' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 N signatures 114
 N fields 172
-N checked 26
+N checked 25
 N findings 1
-N unresolved 21
+N unresolved 22
 N no-signature 21
 N unparsable 0
-N builtins 1
+N builtins 0

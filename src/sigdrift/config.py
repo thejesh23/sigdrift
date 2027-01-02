@@ -35,6 +35,8 @@ class Config:
     suffixes: list[str] = field(default_factory=list)
     #: Folder of the config file that was read (relative paths start here).
     root: Path = field(default_factory=Path)
+    #: What the user should know about the file: it was named, and has no settings.
+    note: str | None = None
 
 
 #: Each key's type: list keys hold strings, ``aliases`` maps strings to strings.
@@ -57,7 +59,7 @@ _DESCRIBE = {list: "a list of strings", dict: "a table of strings", bool: "true 
 def _read_table(path: Path) -> dict | None:
     """``[tool.sigdrift]`` from ``path``, or None if it has no such table."""
     try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        data = tomllib.loads(path.read_text(encoding="utf-8-sig"))  # some Windows editors add a BOM
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
         raise ConfigError(f"{path}: {exc}") from exc
     tool = data.get("tool", {})
@@ -98,8 +100,11 @@ def load_config(path: Path | None) -> Config:
         path = find_config()
         if path is None:
             return config
-    table = _read_table(path) or {}
+    table = _read_table(path)
     config.root = path.parent
+    if table is None:
+        config.note = f"note: {path} has no [tool.sigdrift] table, so no setting was read from it"
+        return config
     for key, value in table.items():
         expected = _KEYS.get(key)
         if expected is None:

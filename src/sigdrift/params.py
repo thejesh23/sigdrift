@@ -35,6 +35,10 @@ class DocParam:
         return self.kind in (Kind.POSITIONAL_OR_KEYWORD, Kind.KEYWORD_ONLY)
 
 
+#: Values the docs may show in place of a parameter.
+CONSTANTS = frozenset({"None", "True", "False"})
+
+
 class ParseError(ValueError):
     pass
 
@@ -152,7 +156,13 @@ def parse_params(text: str) -> list[DocParam]:
             name = raw
             kind = Kind.KEYWORD_ONLY if keyword_only else Kind.POSITIONAL_OR_KEYWORD
         name = name.split("=", 1)[0].split(":", 1)[0].strip()
+        # RST also needs a backslash after a name's last underscore: ``class\_``.
+        name = name.replace("\\_", "_")
         if not name.isidentifier():
             continue  # prose such as "iterable1, iterable2, ..." variants
+        if name in CONSTANTS:
+            # ``f(None, key)``: a value, which no parameter can be named. It
+            # keeps its place, so that ``key`` is still the second one.
+            kind = Kind.POSITIONAL_ONLY
         params.append(DocParam(name, kind, bracketed))
     return params

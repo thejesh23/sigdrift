@@ -98,6 +98,12 @@ class Report:
     via_builtins: list[DocSignature] = field(default_factory=list)
 
 
+#: Directives for what a class has.
+METHOD_DIRECTIVES = frozenset({
+    "method", "classmethod", "staticmethod", "abstractmethod", "coroutinemethod", "awaitablemethod",
+})
+
+
 class _Unresolved(LookupError):
     """The documented name could not be found; the message says why."""
 
@@ -117,6 +123,8 @@ class Resolver:
         self._modules: dict[str, types.ModuleType | None] = {}
         #: Why a module failed to import, by module name.
         self.import_errors: dict[str, str] = {}
+        #: Of those, the names that no module has (their parent was imported).
+        self._absent: set[str] = set()
         #: Whether the last successful resolve() fell back to builtins.
         self.last_via_builtins = False
         #: Whether it found a name written in full, the default module aside.
@@ -146,6 +154,8 @@ class Resolver:
                     raise
                 except BaseException as exc:  # noqa: BLE001 - SystemExit, platform errors, ...
                     self.import_errors[name] = f"{type(exc).__name__}: {exc}"
+                    if isinstance(exc, ModuleNotFoundError) and exc.name == name:
+                        self._absent.add(name)
                     module = None
         self._modules[name] = module
         return module
@@ -172,6 +182,17 @@ class Resolver:
             return obj, parent, parts[-1]
         raise _Unresolved(dotted)
 
+    def _is_class(self, name: str) -> bool:
+        """Whether ``name``, which the docs declare as a module and which is
+        none, is a class: ``.. currentmodule:: django.db.models.query.QuerySet``
+        above that class's methods."""
+        if name not in self._absent:
+            return False
+        try:
+            return isinstance(self._walk(name)[0], type)
+        except _Unresolved:
+            return False
+
     def resolve(
         self, sig: DocSignature, *, absolute: bool = False
     ) -> tuple[object, object | None, str]:
@@ -185,13 +206,21 @@ class Resolver:
             # missing C extension), the name is unresolved too, unless an
             # alias maps it somewhere importable.
             dotted = f"{sig.module}.{sig.qualname}"
-            if self._alias(dotted) == dotted and self._import(sig.module) is None:
+            if (
+                self._alias(dotted) == dotted
+                and self._import(sig.module) is None
+                and not self._is_class(sig.module)
+            ):
                 raise _Unresolved(f"cannot import {sig.module}: {self.import_errors.get(sig.module, '?')}")
             candidates = [dotted]
             if absolute and "." in sig.qualname:
                 candidates.append(sig.qualname)
         else:
-            candidates = [sig.qualname, f"builtins.{sig.qualname}"]
+            candidates = [sig.qualname]
+            # A method whose class the docs don't name is no builtin function:
+            # ``.. method:: set(object, name, value)`` is not ``set``.
+            if "." in sig.qualname or sig.directive not in METHOD_DIRECTIVES:
+                candidates.append(f"builtins.{sig.qualname}")
         for dotted in candidates:
             try:
                 found = self._walk(self._alias(dotted))
@@ -572,6 +601,30 @@ def _classify(
     return RENAMED, f"'{param.name}' is not accepted as a keyword; the real name is '{other.name}'", other.name
 
 
+#: Methods that Python calls for an operator, a statement or a builtin
+#: function (``x[key]``, ``key in x``, ``with x:``, ``format(x, spec)``), and
+#: passes every argument by position.
+_CALLED_BY_PYTHON = frozenset(
+    "__{}__".format(name)
+    for name in (
+        "lt le eq ne gt ge getattr getattribute setattr delattr get set delete set_name "
+        "instancecheck subclasscheck subclasshook class_getitem mro_entries "
+        "getitem setitem delitem missing contains format round "
+        "add sub mul matmul truediv floordiv mod divmod pow lshift rshift and xor or "
+        "radd rsub rmul rmatmul rtruediv rfloordiv rmod rdivmod rpow rlshift rrshift rand rxor ror "
+        "iadd isub imul imatmul itruediv ifloordiv imod ipow ilshift irshift iand ixor ior "
+        "exit aexit buffer release_buffer deepcopy reduce_ex setstate"
+    ).split()
+)
+
+
+def _called_by_python(parent: object | None, attr: str) -> bool:
+    """Whether the callable is a special method that nobody calls with
+    keywords, so the docs may call its parameters anything: ``__getitem__(id)``
+    for ``def __getitem__(self, key)`` misleads no reader."""
+    return isinstance(parent, type) and attr in _CALLED_BY_PYTHON
+
+
 def _lists_exactly(doc_params: list[DocParam], real: inspect.Signature) -> bool:
     """Whether the documented parameters are the callable's own: every one of
     them, by its name and in its place, and nothing else. Only ``*args`` and
@@ -706,8 +759,39 @@ def _overload_params(sig: DocSignature) -> list[list[DocParam]] | None:
     return parsed
 
 
+def _stacked_above(sigs: list[DocSignature], index: int) -> frozenset[str]:
+    """Parameters of the directives written right above ``sigs[index]``, line
+    on line, with nothing between them::
+
+        .. method:: to_csv(file=None)
+        .. method:: to_pandas()
+
+           :param file: ...
+
+    Only the last one has a body, and it describes them all."""
+    names: set[str] = set()
+    below = sigs[index]
+    while index:
+        index -= 1
+        above = sigs[index]
+        if (
+            above.path != below.path
+            or below.line - above.line not in (0, 1)
+            or above.fields
+            or above.fullname.rpartition(".")[0] != below.fullname.rpartition(".")[0]
+        ):
+            break
+        if above.params is not None:
+            try:
+                names.update(p.name for p in parse_params(above.params))
+            except ParseError:
+                pass
+        below = above
+    return frozenset(names)
+
+
 def _check_fields(
-    sig: DocSignature, real: inspect.Signature | None, resolved: bool
+    sig: DocSignature, real: inspect.Signature | None, resolved: bool, stacked: frozenset[str] = frozenset()
 ) -> list[tuple[DocField, str, str | None]]:
     """``:param`` fields whose name the callable (or, unresolved, the signature) lacks.
 
@@ -717,10 +801,11 @@ def _check_fields(
     every documented signature is complete (no ``*args``/``**kwargs``) and
     none has the name: the docs then disagree with themselves. Callables
     with ``*args`` or ``**kwargs`` are skipped: their fields often describe
-    what those take.
+    what those take. ``stacked``: names that belong to the directives right
+    above this one (see _stacked_above).
     """
     overloads = _overload_params(sig)
-    documented = {p.name for params in overloads or [] for p in params}
+    documented = {p.name for params in overloads or [] for p in params} | stacked
     fields = [f for f in sig.fields if f.name not in documented and f.name not in ("self", "cls")]
     if not fields:
         return []
@@ -788,7 +873,8 @@ def check_signatures(
     select = set(select)
     resolver = resolver or Resolver()
     report = Report()
-    for sig in sigs:
+    sigs = list(sigs)
+    for index, sig in enumerate(sigs):
         # Pages that never declare their module document `default_module`.
         absolute = False
         if sig.module is None and default_module:
@@ -837,7 +923,7 @@ def check_signatures(
 
         def add_fields(real: inspect.Signature | None, resolved: bool) -> None:
             if check_fields:
-                for f, message, suggestion in _check_fields(sig, real, resolved):
+                for f, message, suggestion in _check_fields(sig, real, resolved, _stacked_above(sigs, index)):
                     add(f.line, FIELD, f.name, message, suggestion)
 
         try:
@@ -893,6 +979,8 @@ def check_signatures(
                 classified = _classify(doc_params, param, real)
             if classified is not None:
                 code, message, suggestion = classified
+                if code != UNKNOWN and _called_by_python(parent, attr):
+                    continue
                 if code == UNKNOWN and len(sig.forms) > 1:
                     # Another form of this callable in the same directive is
                     # the real signature: this one is for another platform.

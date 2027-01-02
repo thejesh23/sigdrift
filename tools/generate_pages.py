@@ -153,7 +153,8 @@ class Gen:
             lines.append("")
             lines.append(f"{body_ind}Description of {base}.")
             if rng.random() < 0.4:
-                lines.append("")
+                if rng.random() < 0.9:  # without a blank line, the fields are more of the text
+                    lines.append("")
                 for p in rng.sample(["a", "b", "key", "other", "args"], rng.randint(1, 3)):
                     lines.append(f"{body_ind}{rng.choice([':param', ':param int', ':type', ':keyword', ':arg', ':parameter'])} {p}: text")
                 if rng.random() < 0.5:
@@ -377,7 +378,16 @@ class Gen:
         if choice == "empty_comment":
             return [f"{ind}..", "", *self.block(ind + "   ", depth - 1), ""]
         if choice == "target":
-            return [f"{ind}.. _{self.name('target')}:", "", *self.block(ind, depth - 1)]
+            name = self.name("target")
+            target = rng.choice([f"_{name}:"] * 6 + [
+                f"_{name}: https://example.org/{name}", f"_`{name} b`:", f"_{name} b:", f"_{name}\\: b:", f"_{name} :",
+                "__:", f"__: https://example.org/{name}", f"_{name}: https://example.org/\n{ind}   {name}",
+                # Without the colon after the name, these are comments.
+                f"_{name} no colon", f"_{name}:no space", f"_`{name}:", f"_ {name}:",
+            ])
+            # A target ends at a blank line: indented text after it is a quote.
+            deeper = ind + rng.choice(["", "", "   "])
+            return [f"{ind}.. {target}", "", *self.block(deeper, depth - 1), f"{ind}After the target.", ""]
         if choice == "footnote":
             return [f"{ind}.. [#{self.name('fn')}] Footnote text.", "", *self.block(ind + "   ", depth - 1), ""]
         if choice == "subst":

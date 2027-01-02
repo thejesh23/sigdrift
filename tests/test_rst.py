@@ -1,6 +1,8 @@
 from pathlib import Path
 from textwrap import dedent
 
+import pytest
+
 from sigdrift.rst import iter_rst_files, parse_rst
 
 DOC = dedent(
@@ -553,7 +555,7 @@ def test_a_param_field_without_a_name_is_not_a_field():
     assert parse_field(":type \t:") is None
     assert parse_field(":param  kwargs: Passed on.") == ("param", "kwargs")
     assert parse_field(":param int  count : How many.") == ("param", "count")
-    text = ".. function:: f(a)\n\n   :param  : the first\n   :param a: the second\n"
+    text = ".. function:: f(a)\n\n   :param  : the first\n\n   :param a: the second\n"
     (sig,) = parse_rst(Path("x.rst"), text)
     assert [f.name for f in sig.fields] == ["a"]
 
@@ -1639,3 +1641,42 @@ def test_forms_are_kept_when_the_directive_has_fields():
     first, second = parse_rst(Path("doc.rst"), text)
     assert first.forms == second.forms == ("out, count", "out, count, headers=()")
     assert [f.name for f in first.fields] == ["headers"] and first.overloads == first.forms
+
+
+@pytest.mark.parametrize(
+    ("target", "read"),
+    [("_name:", True), ("_name: https://example.org", True), ("_`a b`:", True), ("__:", True),
+     ("_name: https://example.org/\n   more", True),
+     # Without a colon that ends the name, docutils makes it a comment, and
+     # a comment goes on over blank lines.
+     ("_name without a colon", False), ("_name:no space", False), (" a comment", False)],
+)
+def test_a_link_target_ends_at_a_blank_line(target, read):
+    # PyMuPDF: ``.. _Functions_make_table:`` above an indented directive.
+    page = f".. {target}\n\n   .. function:: f(a)\n\n.. function:: g(b)\n"
+    assert [s.qualname for s in parse_rst(Path("d.rst"), page)] == (["f", "g"] if read else ["g"])
+
+
+def test_lines_of_a_link_target_are_not_read():
+    page = ".. _name: https://example.org/\n   .. function:: f(a)\n\n.. function:: g(b)\n"
+    assert [s.qualname for s in parse_rst(Path("d.rst"), page)] == ["g"]
+
+
+def test_a_field_right_under_text_is_more_of_the_text():
+    # aiomysql: Sphinx shows ":param bool value: ..." as part of the sentence.
+    page = (
+        ".. function:: f(a)\n\n   Some text.\n   :param b: text\n   :param c: text\n\n"
+        "   :param d: a field\n   :param e: a field\n\n   - item\n   :param f: a field\n"
+    )
+    assert [f.name for f in parse_rst(Path("d.rst"), page)[0].fields] == ["d", "e", "f"]
+
+
+def test_a_field_name_may_hold_a_colon():
+    # docutils ends a name at a colon with a space after it, so the line
+    # under such a field is a field too, and no more of a text.
+    page = (
+        ".. function:: f(a)\n\n   :param a::b x: text\n   :param a\\: y: text\n   :param c: a field\n"
+        "\n   :raises a:b: text\n   .. function:: g(a)\n"
+    )
+    first, second = parse_rst(Path("d.rst"), page)
+    assert "c" in [f.name for f in first.fields] and second.qualname == "g"

@@ -1,5 +1,55 @@
 # Changelog
 
+## Unreleased
+
+Found by running sigdrift on the docs of about 120 more projects and on eight
+translations of CPython's docs
+([validation](docs/validation.md#bugs-this-found)).
+
+False findings that are gone:
+
+- **Special methods that Python calls by position.** `x[key]` and `key in x`
+  pass their arguments by position, so the docs may write `__getitem__(id)`
+  for `def __getitem__(self, key)`. SD001, SD002 and SD006 no longer apply to
+  the methods behind operators, statements and builtin functions. SD003 does,
+  and `__init__`, `__new__` and `__call__` are checked as before. On the
+  corpus this drops 2 SD001 and 22 SD002 findings in CPython 3.15.2, and a few
+  in bitstring, h5py and yarl.
+- **A method without its class is no builtin function.** `.. method::
+  open(...)` on a page with no class and no module was compared with `open`.
+  It is unresolved now.
+- **`None`, `True` and `False` in a signature** (`close(None)`) are values,
+  not parameter names.
+- **Directives stacked on one body** share its `:param` fields. Only the last
+  one's parameters counted, so `:param file:` under `to_csv(file)`,
+  `to_json(file)` and `to_dicts()` was an SD004 finding.
+- **Sphinx extension:** a `:param type_:` field lost its underscore, because
+  RST reads `type_` as a link, and was reported as naming no parameter.
+
+What is checked now and was not:
+
+- **Methods under a `currentmodule` that names a class** (Django's
+  `.. currentmodule:: django.db.models.query.QuerySet`).
+- **Names with an escaped underscore** (`class\_=None`).
+- **A directive indented under a link target.** A target (`.. _name:`) ends at
+  a blank line, and sigdrift took all indented text after it for part of it.
+- **Docs in a folder named `build`**, when the pages are right in it
+  (SQLAlchemy's `doc/build`).
+
+Also fixed:
+
+- A `:param` line right under a line of text, with no blank line between, is
+  more of that text to Sphinx. The command line read it as a field.
+- A field whose name holds a colon (`:raises a:b:`) was taken for text, and so
+  was a directive right under it.
+- `sigdrift translations` names the word a translation uses instead only when
+  that is clear, and says so when a name is there but touches the text around
+  it, which makes docutils show its asterisks.
+- The extension warns about an empty `sigdrift_select` and about unknown kinds
+  in `sigdrift_directives`, and its summary counts unparsable signatures.
+- `--config FILE` notes when the file has no `[tool.sigdrift]` table.
+- A `pyproject.toml` or a baseline saved with a byte-order mark is read.
+
 ## 1.0.6 (2026-12-24)
 
 Two false findings, both met in CPython's own docs. They came out when every

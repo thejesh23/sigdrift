@@ -154,24 +154,10 @@ S doc/reader.rst:364 bitstring.Reader.seek_back_to -
 S doc/reader.rst:381 bitstring.Reader.seek_past -
 S doc/reader.rst:396 bitstring.Reader.seek_to -
 S doc/reader.rst:413 bitstring.Reader.__len__ -
-F doc/bits.rst:548 SD002 bitstring.Bits.__and__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
-F doc/bits.rst:549 SD002 bitstring.Bits.__rand__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
-F doc/bits.rst:571 SD002 bitstring.Bits.__contains__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
-F doc/bits.rst:598 SD002 bitstring.Bits.__eq__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
-F doc/bits.rst:627 SD002 bitstring.Bits.__getitem__ key | 'key' is positional-only, but the docs do not mark it with '/'
-F doc/bits.rst:688 SD002 bitstring.Bits.__lshift__ n | 'n' is positional-only, but the docs do not mark it with '/'
-F doc/bits.rst:699 SD002 bitstring.Bits.__mul__ n | 'n' is positional-only, but the docs do not mark it with '/'
-F doc/bits.rst:700 SD002 bitstring.Bits.__rmul__ n | 'n' is positional-only, but the docs do not mark it with '/'
-F doc/bits.rst:711 SD002 bitstring.Bits.__ne__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
-F doc/bits.rst:718 SD002 bitstring.Bits.__or__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
-F doc/bits.rst:719 SD002 bitstring.Bits.__ror__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
-F doc/bits.rst:739 SD002 bitstring.Bits.__rshift__ n | 'n' is positional-only, but the docs do not mark it with '/'
-F doc/bits.rst:765 SD002 bitstring.Bits.__xor__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
-F doc/bits.rst:766 SD002 bitstring.Bits.__rxor__ bs | 'bs' is positional-only, but the docs do not mark it with '/'
 N signatures 156
 N fields 3
 N checked 109
-N findings 14
+N findings 0
 N unresolved 0
 N no-signature 0
 N unparsable 0

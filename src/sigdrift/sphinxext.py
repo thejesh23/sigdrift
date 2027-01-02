@@ -8,8 +8,8 @@ Each finding becomes a warning at its file and line, of type ``sigdrift``
 and subtype the code, so ``suppress_warnings = ["sigdrift.SD003"]`` silences
 one code and ``sphinx-build -W`` fails the build. Settings mirror
 ``[tool.sigdrift]``: ``sigdrift_select``, ``sigdrift_ignore``,
-``sigdrift_include_brackets``, ``sigdrift_skip_modules`` and
-``sigdrift_aliases`` and
+``sigdrift_include_brackets``, ``sigdrift_skip_modules``,
+``sigdrift_aliases``, ``sigdrift_directives``, ``sigdrift_default_module`` and
 ``sigdrift_baseline`` (a baseline file, relative to ``conf.py``).
 
 By default it checks what Sphinx itself read (``sigdrift_reader =
@@ -32,13 +32,13 @@ from . import __version__
 from .baseline import BaselineError, Key, key, load_baseline
 from .check import ALL_CODES, DEFAULT_CODES, DEFAULT_SKIP_MODULES, Resolver, check_signatures
 from .doctree import capture, take_signatures
-from .rst import directive_kinds
+from .rst import KNOWN_KINDS, directive_kinds
 from .sources import parse_doc
 
 logger = logging.getLogger(__name__)
 
 READERS = ("doctree", "source")
-#: Per document: (checked, unresolved, without a signature), kept in the
+#: Per document: (checked, unresolved, without a signature, unparsable), kept in the
 #: environment so incremental and parallel builds still add up.
 COUNTS_ATTR = "sigdrift_counts"
 
@@ -62,7 +62,20 @@ def _check_config(app: Sphinx, config: Any) -> None:
             "sigdrift_select: unknown code(s) %s (known: %s)",
             ", ".join(unknown), ", ".join(ALL_CODES), type="sigdrift", subtype="config",
         )
+    if not select:
+        logger.warning(
+            "sigdrift_select is empty, so sigdrift reports nothing (leave it out for the default codes)",
+            type="sigdrift", subtype="config",
+        )
     config.sigdrift_select = [c for c in select if c in ALL_CODES]
+    kinds = dict(config.sigdrift_directives or {})
+    wrong = sorted(f"{name!r}: {kind!r}" for name, kind in kinds.items() if kind not in KNOWN_KINDS)
+    if wrong:
+        logger.warning(
+            "sigdrift_directives: unknown kind(s) %s (known: %s)",
+            ", ".join(wrong), ", ".join(sorted(KNOWN_KINDS)), type="sigdrift", subtype="config",
+        )
+        config.sigdrift_directives = {name: kind for name, kind in kinds.items() if kind in KNOWN_KINDS}
 
 
 def _resolver(app: Sphinx) -> Resolver:
@@ -91,7 +104,7 @@ def _baseline(app: Sphinx) -> set[Key]:
     return cached
 
 
-def _counts(env: Any) -> dict[str, tuple[int, int, int]]:
+def _counts(env: Any) -> dict[str, tuple[int, ...]]:
     counts = getattr(env, COUNTS_ATTR, None)
     if counts is None:
         counts = {}
@@ -111,7 +124,9 @@ def _report(app: Sphinx, docname: str, sigs: list) -> None:
         resolver=_resolver(app),
         default_module=app.config.sigdrift_default_module or None,
     )
-    _counts(app.env)[docname] = (report.checked, len(report.unresolved), len(report.no_signature))
+    _counts(app.env)[docname] = (
+        report.checked, len(report.unresolved), len(report.no_signature), len(report.unparsable),
+    )
     # Entries written by 1.0.5 and earlier put the default module in front
     # of a name written in full: read them under the name reported now.
     accepted = {(report.as_written.get(n, n), p, c) for n, p, c in _baseline(app)}
@@ -152,7 +167,7 @@ def _on_source_read(app: Sphinx, docname: str, source: list[str]) -> None:
     filetype = dict(app.config.source_suffix).get(path.suffix)
     if filetype not in ("restructuredtext", "markdown"):
         return
-    with directive_kinds(dict(app.config.sigdrift_directives)):
+    with directive_kinds(dict(app.config.sigdrift_directives or {})):
         sigs = parse_doc(path, source[0], filetype)
     _report(app, docname, sigs)
 
@@ -180,9 +195,11 @@ def _summarize(app: Sphinx, exception: BaseException | None) -> None:
     checked = sum(c[0] for c in counts)
     unresolved = sum(c[1] for c in counts)
     no_signature = sum(c[2] for c in counts)
+    # An environment pickled by 1.0.6 or earlier has no fourth count.
+    unparsable = sum(c[3] for c in counts if len(c) > 3)
     logger.info(
-        "sigdrift: %d checked signature(s); %d unresolved, %d without a signature",
-        checked, unresolved, no_signature,
+        "sigdrift: %d checked signature(s); %d unresolved, %d without a signature%s",
+        checked, unresolved, no_signature, f", {unparsable} unparsable" if unparsable else "",
     )
     if checked == 0 and unresolved:
         logger.warning(

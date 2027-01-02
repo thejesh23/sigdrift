@@ -25,9 +25,33 @@ def parse_doc(path: Path, text: str | None = None, filetype: str | None = None) 
     return parser(path, text) if parser else []
 
 
-def _skipped(path: Path, root: Path) -> bool:
-    parts = path.relative_to(root).parts[:-1]
-    return any(part.startswith(".") or part in SKIP_DIRS for part in parts)
+def skipper(root: Path, suffixes: Iterable[str]) -> Callable[[Path], bool]:
+    """A test for files under ``root`` that are in a folder not searched.
+
+    A folder named ``build`` is usually output, but SQLAlchemy's docs are in
+    ``doc/build``. Output keeps its files in folders of its own (``html``,
+    ``lib``), so a ``build`` with pages right in it is a docs folder."""
+    suffixes = tuple(suffixes)
+    builds: dict[Path, bool] = {}
+
+    def skipped_folder(folder: Path) -> bool:
+        if folder.name.startswith(".") or folder.name in SKIP_DIRS - {"build"}:
+            return True
+        if folder.name != "build":
+            return False
+        if folder not in builds:
+            builds[folder] = not any(p.suffix in suffixes and p.is_file() for p in folder.iterdir())
+        return builds[folder]
+
+    def skipped(path: Path) -> bool:
+        folder = root
+        for part in path.relative_to(root).parts[:-1]:
+            folder = folder / part
+            if skipped_folder(folder):
+                return True
+        return False
+
+    return skipped
 
 
 def iter_doc_files(paths: list[Path], extra_suffixes: Iterable[str] = ()) -> list[Path]:
@@ -35,7 +59,8 @@ def iter_doc_files(paths: list[Path], extra_suffixes: Iterable[str] = ()) -> lis
     ``extra_suffixes`` (read as RST, like Django's ``.txt``); files given
     directly are kept.
 
-    Hidden folders, build output and dependency folders are not searched.
+    Hidden folders, build output and dependency folders are not searched
+    (see :func:`skipper`).
     """
     suffixes = [*SUFFIX_TYPES, *(s if s.startswith(".") else f".{s}" for s in extra_suffixes)]
     files: list[Path] = []
@@ -43,7 +68,8 @@ def iter_doc_files(paths: list[Path], extra_suffixes: Iterable[str] = ()) -> lis
     for path in paths:
         if path.is_dir():
             found = (p for suffix in dict.fromkeys(suffixes) for p in path.rglob(f"*{suffix}"))
-            candidates = sorted(p for p in found if p.is_file() and not _skipped(p, path))
+            skipped = skipper(path, SUFFIX_TYPES)
+            candidates = sorted(p for p in found if p.is_file() and not skipped(p))
         else:
             candidates = [path]
         for p in candidates:

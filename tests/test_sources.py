@@ -27,3 +27,15 @@ def test_parse_doc_picks_parser_by_suffix_or_type():
     # Unknown suffixes are read as RST unless a type is given.
     assert [s.qualname for s in parse_doc(Path("x.txt"), rst)] == ["f"]
     assert [s.qualname for s in parse_doc(Path("x.txt"), md, "markdown")] == ["f"]
+
+
+def test_a_build_folder_with_pages_right_in_it_is_a_docs_folder(tmp_path):
+    # SQLAlchemy's docs are in doc/build. Output has folders of its own.
+    for name in ("doc/build/index.rst", "doc/build/core/api.rst", "doc/build/_build/x.rst",
+                 "pkg/build/lib/pkg/notes.rst", "pkg/index.md"):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x")
+    assert [p.relative_to(tmp_path).as_posix() for p in iter_doc_files([tmp_path])] == [
+        "doc/build/core/api.rst", "doc/build/index.rst", "pkg/index.md"
+    ]

@@ -28,11 +28,10 @@ S docs/api.rst:1166 yarl.cache_clear -
 S docs/api.rst:1171 yarl.cache_info -
 S docs/api.rst:1190 yarl.cache_configure -
 F docs/api.rst:17 SD001 yarl.URL arg | 'arg' is not accepted as a keyword; the real name is 'val'
-F docs/api.rst:1015 SD001 yarl.URL.__truediv__ url | 'url' is not accepted as a keyword; the real name is 'name'
 N signatures 29
 N fields 3
 N checked 19
-N findings 2
+N findings 1
 N unresolved 0
 N no-signature 0
 N unparsable 0

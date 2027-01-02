@@ -7788,10 +7788,8 @@ F builtins/stdtypes.rst:746 SD002 complex.from_number x | 'x' is positional-only
 F builtins/stdtypes.rst:1442 SD002 list.index value | 'value' is positional-only, but the docs do not mark it with '/'
 F builtins/stdtypes.rst:1443 SD002 range.index value | 'value' is positional-only (real name 'object'), but the docs do not mark it with '/'
 F builtins/stdtypes.rst:1444 SD002 tuple.index value | 'value' is positional-only, but the docs do not mark it with '/'
-F builtins/stdtypes.rst:4999 SD002 memoryview.__eq__ exporter | 'exporter' is positional-only (real name 'value'), but the docs do not mark it with '/'
 F library/_thread.rst:39 SD002 _thread.start_new_thread args | 'args' is positional-only, but the docs do not mark it with '/'
 F library/_thread.rst:39 SD002 _thread.start_new_thread function | 'function' is positional-only, but the docs do not mark it with '/'
-F library/abc.rst:90 SD002 abc.ABCMeta.__subclasshook__ subclass | 'subclass' is positional-only (real name 'object'), but the docs do not mark it with '/'
 F library/annotationlib.rst:319 SD001 annotationlib.get_annotate_from_class_namespace namespace | 'namespace' is not accepted as a keyword; the real name is 'obj'
 F library/array.rst:230 SD002 array.array.index value | 'value' is positional-only (real name 'v'), but the docs do not mark it with '/'
 F library/asyncio-future.rst:34 SD001 asyncio.ensure_future obj | 'obj' is not accepted as a keyword; the real name is 'coro_or_future'
@@ -7968,17 +7966,14 @@ F library/datetime.rst:545 SD002 datetime.date.fromordinal ordinal | 'ordinal' i
 F library/datetime.rst:555 SD002 datetime.date.fromisoformat date_string | 'date_string' is positional-only (real name 'string'), but the docs do not mark it with '/'
 F library/datetime.rst:589 SD002 datetime.date.strptime date_string | 'date_string' is positional-only (real name 'string'), but the docs do not mark it with '/'
 F library/datetime.rst:589 SD002 datetime.date.strptime format | 'format' is positional-only, but the docs do not mark it with '/'
-F library/datetime.rst:837 SD002 datetime.date.__format__ format | 'format' is positional-only, but the docs do not mark it with '/'
 F library/datetime.rst:1040 SD002 datetime.datetime.utcfromtimestamp timestamp | 'timestamp' is positional-only, but the docs do not mark it with '/'
 F library/datetime.rst:1084 SD002 datetime.datetime.fromordinal ordinal | 'ordinal' is positional-only, but the docs do not mark it with '/'
 F library/datetime.rst:1109 SD002 datetime.datetime.fromisoformat date_string | 'date_string' is positional-only (real name 'string'), but the docs do not mark it with '/'
 F library/datetime.rst:1162 SD002 datetime.datetime.strptime date_string | 'date_string' is positional-only (real name 'string'), but the docs do not mark it with '/'
 F library/datetime.rst:1162 SD002 datetime.datetime.strptime format | 'format' is positional-only, but the docs do not mark it with '/'
-F library/datetime.rst:1685 SD002 datetime.datetime.__format__ format | 'format' is positional-only, but the docs do not mark it with '/'
 F library/datetime.rst:1931 SD002 datetime.time.fromisoformat time_string | 'time_string' is positional-only (real name 'string'), but the docs do not mark it with '/'
 F library/datetime.rst:1972 SD002 datetime.time.strptime date_string | 'date_string' is positional-only (real name 'string'), but the docs do not mark it with '/'
 F library/datetime.rst:1972 SD002 datetime.time.strptime format | 'format' is positional-only, but the docs do not mark it with '/'
-F library/datetime.rst:2061 SD002 datetime.time.__format__ format | 'format' is positional-only, but the docs do not mark it with '/'
 F library/datetime.rst:2162 SD002 datetime.tzinfo.utcoffset dt | 'dt' is positional-only (real name 'object'), but the docs do not mark it with '/'
 F library/datetime.rst:2188 SD002 datetime.tzinfo.dst dt | 'dt' is positional-only (real name 'object'), but the docs do not mark it with '/'
 F library/datetime.rst:2246 SD002 datetime.tzinfo.tzname dt | 'dt' is positional-only (real name 'object'), but the docs do not mark it with '/'
@@ -7999,8 +7994,6 @@ F library/dis.rst:329 SD001 dis.disassemble code | 'code' is not accepted as a k
 F library/dis.rst:331 SD001 dis.disco code | 'code' is not accepted as a keyword; the real name is 'co'
 F library/dis.rst:416 SD002 dis.stack_effect oparg | 'oparg' is positional-only, but the docs do not mark it with '/'
 F library/dis.rst:416 SD002 dis.stack_effect opcode | 'opcode' is positional-only, but the docs do not mark it with '/'
-F library/email.charset.rst:162 SD002 email.charset.Charset.__ne__ other | 'other' is positional-only (real name 'value'), but the docs do not mark it with '/'
-F library/email.header.rst:168 SD002 email.header.Header.__ne__ other | 'other' is positional-only (real name 'value'), but the docs do not mark it with '/'
 F library/email.parser.rst:174 SD001 email.parser.BytesParser.parsebytes bytes | 'bytes' is not accepted as a keyword; the real name is 'text'
 F library/email.utils.rst:60 SD001 email.utils.parseaddr address | 'address' is not accepted as a keyword; the real name is 'addr'
 F library/email.utils.rst:111 SD001 email.utils.parsedate date | 'date' is not accepted as a keyword; the real name is 'data'
@@ -8013,8 +8006,6 @@ F library/ensurepip.rst:109 SD006 ensurepip.bootstrap root | 'root' is keyword-o
 F library/ensurepip.rst:109 SD006 ensurepip.bootstrap upgrade | 'upgrade' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 F library/ensurepip.rst:109 SD006 ensurepip.bootstrap user | 'user' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
 F library/ensurepip.rst:109 SD006 ensurepip.bootstrap verbosity | 'verbosity' is keyword-only, but the docs show it where it could be passed by position (it belongs after '*')
-F library/enum.rst:204 SD001 enum.EnumType.__contains__ member | 'member' is not accepted as a keyword; the real name is 'value'
-F library/enum.rst:611 SD001 enum.Flag.__contains__ value | 'value' is not accepted as a keyword; the real name is 'other'
 F library/faulthandler.rst:210 SD002 faulthandler.unregister signum | 'signum' is positional-only, but the docs do not mark it with '/'
 F library/fractions.rst:20 SD001 fractions.Fraction number | 'number' is not accepted as a keyword; the real name is 'numerator'
 F library/fractions.rst:21 SD001 fractions.Fraction string | 'string' is not accepted as a keyword; the real name is 'numerator'
@@ -8378,7 +8369,6 @@ F library/pickle.rst:327 SD002 pickle.Pickler.persistent_id obj | 'obj' is posit
 F library/pickle.rst:443 SD002 pickle.Unpickler.persistent_load pid | 'pid' is positional-only, but the docs do not mark it with '/'
 F library/pickle.rst:457 SD002 pickle.Unpickler.find_class module | 'module' is positional-only (real name 'module_name'), but the docs do not mark it with '/'
 F library/pickle.rst:457 SD002 pickle.Unpickler.find_class name | 'name' is positional-only (real name 'global_name'), but the docs do not mark it with '/'
-F library/pickle.rst:743 SD002 object.__reduce_ex__ protocol | 'protocol' is positional-only, but the docs do not mark it with '/'
 F library/pickletools.rst:115 SD001 pickletools.optimize picklestring | 'picklestring' is not accepted as a keyword; the real name is 'p'
 F library/plistlib.rst:85 SD001 plistlib.loads data | 'data' is not accepted as a keyword; the real name is 'value'
 F library/poplib.rst:140 SD001 poplib.POP3.user username | 'username' is not accepted as a keyword; the real name is 'user'
@@ -8398,7 +8388,6 @@ F library/pwd.rst:57 SD002 pwd.getpwnam name | 'name' is positional-only, but th
 F library/pyexpat.rst:82 SD002 xml.parsers.expat.ErrorString errno | 'errno' is positional-only (real name 'code'), but the docs do not mark it with '/'
 F library/random.rst:156 SD002 random.getrandbits k | 'k' is positional-only, but the docs do not mark it with '/'
 F library/random.rst:445 SD002 random.Random.getrandbits k | 'k' is positional-only, but the docs do not mark it with '/'
-F library/re.rst:1665 SD002 re.Match.__getitem__ g | 'g' is positional-only (real name 'key'), but the docs do not mark it with '/'
 F library/readline.rst:66 SD002 readline.parse_and_bind string | 'string' is positional-only, but the docs do not mark it with '/'
 F library/readline.rst:96 SD002 readline.insert_text string | 'string' is positional-only, but the docs do not mark it with '/'
 F library/readline.rst:155 SD002 readline.set_history_length length | 'length' is positional-only, but the docs do not mark it with '/'
@@ -8668,24 +8657,11 @@ F library/xmlrpc.client.rst:321 SD001 xmlrpc.client.Binary.decode bytes | 'bytes
 F library/zipfile.rst:541 SD001 zipfile.ZipFile.mkdir zinfo_or_directory | 'zinfo_or_directory' is not accepted as a keyword; the real name is 'zinfo_or_directory_name'
 F library/zipimport.rst:71 SD001 zipimport.zipimporter archivepath | 'archivepath' is not accepted as a keyword; the real name is 'path'
 F reference/datamodel.rst:1909 SD002 slice.indices length | 'length' is positional-only (real name 'object'), but the docs do not mark it with '/'
-F reference/datamodel.rst:2147 SD002 object.__format__ format_spec | 'format_spec' is positional-only, but the docs do not mark it with '/'
-F reference/datamodel.rst:2176 SD002 object.__lt__ other | 'other' is positional-only (real name 'value'), but the docs do not mark it with '/'
-F reference/datamodel.rst:2177 SD002 object.__le__ other | 'other' is positional-only (real name 'value'), but the docs do not mark it with '/'
-F reference/datamodel.rst:2178 SD002 object.__eq__ other | 'other' is positional-only (real name 'value'), but the docs do not mark it with '/'
-F reference/datamodel.rst:2179 SD002 object.__ne__ other | 'other' is positional-only (real name 'value'), but the docs do not mark it with '/'
-F reference/datamodel.rst:2180 SD002 object.__gt__ other | 'other' is positional-only (real name 'value'), but the docs do not mark it with '/'
-F reference/datamodel.rst:2181 SD002 object.__ge__ other | 'other' is positional-only (real name 'value'), but the docs do not mark it with '/'
-F reference/datamodel.rst:2357 SD002 object.__getattribute__ name | 'name' is positional-only, but the docs do not mark it with '/'
-F reference/datamodel.rst:2382 SD002 object.__setattr__ name | 'name' is positional-only, but the docs do not mark it with '/'
-F reference/datamodel.rst:2382 SD002 object.__setattr__ value | 'value' is positional-only, but the docs do not mark it with '/'
-F reference/datamodel.rst:2399 SD002 object.__delattr__ name | 'name' is positional-only, but the docs do not mark it with '/'
-F reference/datamodel.rst:3006 SD002 type.__instancecheck__ instance | 'instance' is positional-only, but the docs do not mark it with '/'
-F reference/datamodel.rst:3013 SD002 type.__subclasscheck__ subclass | 'subclass' is positional-only, but the docs do not mark it with '/'
 F tutorial/datastructures.rst:61 SD002 list.index value | 'value' is positional-only, but the docs do not mark it with '/'
 N signatures 7779
 N fields 313
 N checked 3668
-N findings 905
+N findings 881
 N unresolved 423
 N no-signature 250
 N unparsable 0

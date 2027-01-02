@@ -248,6 +248,8 @@ def _main(argv: Sequence[str] | None) -> int:
         config = load_config(args.config)
     except ConfigError as exc:
         parser.error(str(exc))
+    if config.note:
+        _note(config.note)
 
     # Paths from the config file are relative to its folder.
     paths = args.paths or [config.root / p for p in config.paths]

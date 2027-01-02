@@ -107,7 +107,7 @@ _ADORNMENT = re.compile(r"^([^\w\s])\1* *$")
 # A line that is an item of its own and no paragraph: a field (`:name: text`),
 # a line of a line block (`| text`), an option of an option list (`-a  text`).
 _ITEM_LINE = re.compile(
-    r"^(?::[^:\s](?:[^:]*[^:\s])?:(?: |$)|\|(?: |$)|(?:--?|\+|/)\w[\w-]*(?:[ =]\S+)?(?:, \S+)*(?:  | ?$))"
+    r"^(?::(?![: ])(?:[^:\\]|\\.|:(?![ `]|$))*(?<! ):(?: |$)|\|(?: |$)|(?:--?|\+|/)\w[\w-]*(?:[ =]\S+)?(?:, \S+)*(?:  | ?$))"
 )
 # The characters a quoted literal block can be quoted with: after `Example::`
 # and a blank line, lines that all start with the same one of these are
@@ -118,6 +118,13 @@ _QUOTE_CHARACTERS = frozenset("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 MAX_NESTING = 20
 _OPTION = re.compile(r"^\s*:[\w-]+:")
 _OPTION_VALUE = re.compile(r"^\s*:(?P<key>[\w-]+):\s*(?P<value>.*)$")
+# A link target (``.. _name:``, ``.. _name: https://...``, ``.. __:``), from
+# docutils' own patterns. It ends at a blank line, so an indented text after
+# one is a block quote. Without a colon that ends its name, it is a comment.
+_TARGET = re.compile(
+    rf"^\s*{_LIST_MARKERS}\.\.[ ]+_(?![ ])(?:_|(?!_)(?P<quote>`?)(?![ `]).+?(?<![\s\\])(?P=quote))"
+    r"(?<!(?<!\\):)[ ]?:(?:[ ]+|$)"
+)
 # An RST comment (Sphinx never renders it) placed just above a directive:
 #   .. sigdrift: ignore                  -> skip the whole signature
 #   .. sigdrift: ignore urlstring, parts -> skip only these parameters
@@ -464,6 +471,8 @@ def _directive_fields(lines: list[str], start: int, indent: int) -> tuple[DocFie
     The body is every following line indented past the directive; its own
     indent is the smallest of those. Deeper lines belong to nested
     directives or literal blocks, so their fields are not this directive's.
+    A field right under a line of text, with no blank line between, is more
+    of that text: Sphinx shows it as written.
     """
     body: list[tuple[int, int, str]] = []
     for i in range(start + 1, len(lines)):
@@ -478,10 +487,13 @@ def _directive_fields(lines: list[str], start: int, indent: int) -> tuple[DocFie
         return ()
     body_indent = min(ind for _, ind, _ in body)
     fields = []
+    went_on = -1
     for i, line_indent, line in body:
         if line_indent == body_indent:
             parsed = parse_field(line)
-            if parsed:
+            if parsed and _goes_on(lines, i, line_indent, went_on == i - 1):
+                went_on = i
+            elif parsed:
                 fields.append(DocField(i + 1, *parsed))
     return tuple(fields)
 
@@ -836,7 +848,7 @@ def parse_rst_fragment(
         any_directive = _ANY_DIRECTIVE.match(line)
         markup = None if any_directive else _EXPLICIT_MARKUP.match(line)
         if markup:
-            # A comment (or target, footnote, substitution): Sphinx renders
+            # A comment (or footnote, target, substitution): Sphinx renders
             # none of its indented body, even directives written there. An
             # empty ".." followed by a blank line is an empty comment, and
             # the indented text after it is not part of it.
@@ -847,9 +859,16 @@ def parse_rst_fragment(
                 if line.rstrip().endswith("::"):
                     literal_indent = len(markup["indent"].expandtabs())
                 continue
+            column = len(markup["indent"].expandtabs())
+            target_end = idx + 1
+            while target_end < len(lines) and lines[target_end].strip() and _indent(lines[target_end]) > column:
+                target_end += 1
+            if _TARGET.match("".join(part.rstrip() for part in lines[idx:target_end])):
+                arguments_end = target_end
+                continue
             empty = not line[markup.end() :].strip()
             if not (empty and (idx + 1 >= len(lines) or not lines[idx + 1].strip())):
-                literal_indent = len(markup["indent"].expandtabs())
+                literal_indent = column
             continue
         if any_directive:
             column = len(any_directive["indent"].expandtabs())
