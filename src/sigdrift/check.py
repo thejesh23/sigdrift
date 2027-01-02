@@ -117,6 +117,8 @@ class Resolver:
         self._modules: dict[str, types.ModuleType | None] = {}
         #: Why a module failed to import, by module name.
         self.import_errors: dict[str, str] = {}
+        #: Of those, the names that no module has (their parent was imported).
+        self._absent: set[str] = set()
         #: Whether the last successful resolve() fell back to builtins.
         self.last_via_builtins = False
         #: Whether it found a name written in full, the default module aside.
@@ -146,6 +148,8 @@ class Resolver:
                     raise
                 except BaseException as exc:  # noqa: BLE001 - SystemExit, platform errors, ...
                     self.import_errors[name] = f"{type(exc).__name__}: {exc}"
+                    if isinstance(exc, ModuleNotFoundError) and exc.name == name:
+                        self._absent.add(name)
                     module = None
         self._modules[name] = module
         return module
@@ -172,6 +176,17 @@ class Resolver:
             return obj, parent, parts[-1]
         raise _Unresolved(dotted)
 
+    def _is_class(self, name: str) -> bool:
+        """Whether ``name``, which the docs declare as a module and which is
+        none, is a class: ``.. currentmodule:: django.db.models.query.QuerySet``
+        above that class's methods."""
+        if name not in self._absent:
+            return False
+        try:
+            return isinstance(self._walk(name)[0], type)
+        except _Unresolved:
+            return False
+
     def resolve(
         self, sig: DocSignature, *, absolute: bool = False
     ) -> tuple[object, object | None, str]:
@@ -185,7 +200,11 @@ class Resolver:
             # missing C extension), the name is unresolved too, unless an
             # alias maps it somewhere importable.
             dotted = f"{sig.module}.{sig.qualname}"
-            if self._alias(dotted) == dotted and self._import(sig.module) is None:
+            if (
+                self._alias(dotted) == dotted
+                and self._import(sig.module) is None
+                and not self._is_class(sig.module)
+            ):
                 raise _Unresolved(f"cannot import {sig.module}: {self.import_errors.get(sig.module, '?')}")
             candidates = [dotted]
             if absolute and "." in sig.qualname:
