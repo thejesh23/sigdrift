@@ -108,6 +108,20 @@ class _Unresolved(LookupError):
     """The documented name could not be found; the message says why."""
 
 
+def _is_class(obj: object) -> bool:
+    """``isinstance(obj, type)`` without asking ``obj`` for its ``__class__``,
+    which sets up a lazy object such as ``django.conf.settings``, or fails."""
+    return issubclass(type(obj), type)
+
+
+def _every_module_has(obj: object, attr: str) -> bool:
+    """Whether ``obj`` is a module and ``attr`` no name of its own but a method
+    of all modules: ``.. function:: __eq__(other)``, written outside its class."""
+    # Not isinstance(): it asks for __class__, and django.conf.settings then
+    # wants to be configured.
+    return issubclass(type(obj), types.ModuleType) and attr not in vars(obj) and hasattr(types.ModuleType, attr)
+
+
 class Resolver:
     """Import dotted names once, caching both successes and failures."""
 
@@ -174,6 +188,8 @@ class Resolver:
                 with warnings.catch_warnings(), contextlib.redirect_stdout(sys.stderr):
                     warnings.simplefilter("ignore")
                     for attr in parts[cut:]:
+                        if _every_module_has(obj, attr):
+                            raise AttributeError(attr)
                         parent, obj = obj, getattr(obj, attr)
             except KeyboardInterrupt:
                 raise
@@ -238,7 +254,7 @@ def _is_unbound_method(
     obj: object, parent: object | None, attr: str, first: inspect.Parameter | None = None
 ) -> bool:
     """True when ``obj`` is looked up on a class and still expects ``self``."""
-    if not isinstance(parent, type):
+    if not _is_class(parent):
         return False
     try:
         raw = inspect.getattr_static(parent, attr)
@@ -246,9 +262,13 @@ def _is_unbound_method(
         return False
     if isinstance(raw, (staticmethod, classmethod, types.ClassMethodDescriptorType)):
         return False
-    if inspect.isfunction(obj) or isinstance(
-        obj, (types.MethodDescriptorType, types.WrapperDescriptorType)
-    ):
+    if isinstance(obj, (types.MethodDescriptorType, types.WrapperDescriptorType)):
+        # A C method's text signature marks the receiver: ``($self, name, /)``.
+        # Some leave it out (turbohtml's ``Element.has_attribute(name, /)``),
+        # and then the first parameter is a real one.
+        text = getattr(obj, "__text_signature__", None)
+        return text is None or text.startswith("($") or (first is not None and first.name == "self")
+    if inspect.isfunction(obj):
         return True
     # Other callables that bind like methods, such as Cython-compiled
     # functions (h5py wraps its methods this way): trust a leading `self`.
@@ -270,7 +290,7 @@ def _made_by_own_descriptor(obj: object, parent: object | None, attr: str) -> bo
     *args, **kw)``, on an instance the method of the object it stands for.
     Read as a signature, the slot for the instance looks like a parameter.
     """
-    if not isinstance(parent, type) or not inspect.isfunction(getattr(type(obj), "__call__", None)):
+    if not _is_class(parent) or not inspect.isfunction(getattr(type(obj), "__call__", None)):
         return False
     if hasattr(obj, "__wrapped__") or getattr(obj, "__signature__", None) is not None:
         return False  # it says what it stands for
@@ -310,7 +330,7 @@ def _dispatch_method(parent: object | None, attr: str) -> tuple[object, bool] | 
     """What the ``functools.singledispatchmethod`` named ``attr`` on the class
     ``parent`` wraps, and whether a call hands it a receiver (``self``/``cls``).
     None for anything else."""
-    if not isinstance(parent, type):
+    if not _is_class(parent):
         return None
     try:
         raw = inspect.getattr_static(parent, attr)
@@ -370,6 +390,11 @@ def _binding_signature(obj: object) -> inspect.Signature:
         inner = _binding_signature(obj.__wrapped__)  # type: ignore[attr-defined]
     except (TypeError, ValueError):
         inner = sig
+    if isinstance(obj.__wrapped__, type) and not inner.parameters and raw is not None and _takes_anything(raw):
+        # A function around a class that takes nothing, and which takes
+        # anything itself, does not pass its arguments to the class: patsy's
+        # ``scale(x)`` makes a ``Standardize()`` and gives ``x`` to a method.
+        raise ValueError("the wrapper says nothing about its arguments")
     # The wrapper passes other keywords on, but its own named parameters
     # are keywords too (``wrapped(self, lhs, rhs, flags=(), **kw)``).
     return inner if raw is None else _with_wrapper_keywords(inner, raw)
@@ -645,7 +670,7 @@ def _called_by_python(parent: object | None, attr: str) -> bool:
     """Whether the callable is a special method that nobody calls with
     keywords, so the docs may call its parameters anything: ``__getitem__(id)``
     for ``def __getitem__(self, key)`` misleads no reader."""
-    return isinstance(parent, type) and attr in _CALLED_BY_PYTHON
+    return _is_class(parent) and attr in _CALLED_BY_PYTHON
 
 
 def _lists_exactly(doc_params: list[DocParam], real: inspect.Signature) -> bool:
@@ -717,6 +742,8 @@ def _lists_base_classes(
         return False
     if isinstance(obj, type):
         bases = {cls.__name__ for cls in obj.__mro__[1:-1]}  # all but object
+        if directive in CLASS_DIRECTIVES and [p.name for p in doc_params] == ["object"]:
+            return _object_is_the_base(obj)
         return all(p.name in bases for p in doc_params)
     if directive not in CLASS_DIRECTIVES or not callable(obj):
         return False
@@ -732,6 +759,24 @@ def _lists_base_classes(
     return all(p.name not in params and a_class(p.name) for p in doc_params)
 
 
+def _object_is_the_base(cls: type) -> bool:
+    """``.. class:: In(object)``, as Python 2 wrote every class, names the base;
+    ``.. class:: ref(object)`` names an argument. The latter has a parameter
+    called so, or nearly (``obj``); a class written in C is never documented
+    the first way."""
+    if not cls.__flags__ & _HEAP_TYPE:
+        return False
+    try:
+        params = inspect.signature(cls, **_SIGNATURE_OPTIONS).parameters
+    except Exception:  # noqa: BLE001 - no signature: nothing to tell
+        return False
+    return not any(name.lower().lstrip("_").startswith("ob") for name in params)
+
+
+#: ``Py_TPFLAGS_HEAPTYPE``: the class was made while running, by a ``class`` statement.
+_HEAP_TYPE = 1 << 9
+
+
 #: Directives for methods of instances, which a class's metaclass never provides.
 INSTANCE_METHOD_DIRECTIVES = frozenset({"method", "abstractmethod", "coroutinemethod", "awaitablemethod"})
 
@@ -741,7 +786,7 @@ def _only_on_metaclass(parent: object | None, attr: str) -> bool:
     metaclass's attribute: no class in its MRO has it. ``object.__or__`` is
     ``type.__or__`` (the ``int | str`` of classes), not the method of
     instances that CPython's data model page describes."""
-    if not isinstance(parent, type):
+    if not _is_class(parent):
         return False
     try:
         return not any(attr in vars(klass) for klass in parent.__mro__)
@@ -984,6 +1029,11 @@ def check_signatures(
             # sys.exit(). It has no signature to compare, and one such
             # object must not end the run.
             real, implicit_receiver = None, False
+        if not spelled_receiver and doc_params and sig.directive not in FUNCTION_DIRECTIVES:
+            # ... or by the name the code gives it: ``zeros_like(model, dtype)``.
+            spelled_receiver = implicit_receiver and real is not None and (
+                doc_params[0].name not in real.parameters and doc_params[0].name == _guarded_receiver(obj)
+            )
         if spelled_receiver and implicit_receiver:
             doc_params = doc_params[1:]
             candidates = [
@@ -1021,6 +1071,16 @@ def check_signatures(
                 )
         add_fields(real, True)
     return report
+
+
+def _guarded_receiver(obj: object) -> str | None:
+    """The name a method gives its receiver, None for a class or if nothing tells."""
+    if isinstance(obj, type):
+        return None
+    try:
+        return next(iter(inspect.signature(getattr(obj, "__func__", obj), **_SIGNATURE_OPTIONS).parameters), None)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _guarded(test, *args) -> bool:

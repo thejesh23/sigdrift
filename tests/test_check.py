@@ -929,6 +929,46 @@ def test_a_method_from_the_projects_own_descriptor_has_no_signature_to_go_by():
     assert [s.qualname for s in report.no_signature] == ["Response.deliver"]
 
 
+def test_a_wrapper_around_a_class_that_takes_nothing_says_nothing():
+    # patsy.scale(x) makes a Standardize() and gives x to one of its methods.
+    import sample_pkg
+
+    assert sample_pkg.scale(x=1) == (1, True)
+    report = check_signatures([sig("scale", "x, center=True, rescale=True")], select=ALL_CODES)
+    assert report.findings == [] and len(report.no_signature) == 1
+
+
+def test_object_alone_is_the_base_class():
+    # pytensor: `.. class:: In(object)`, as Python 2 wrote every class.
+    assert findings(sig("Symbolic", "object", directive="class")) == []
+    # An argument called so: the class has one of nearly that name.
+    assert findings(sig("Reference", "object", directive="class")) == [("SD001", "object", "obj")]
+    assert findings(sig("Symbolic", "object, name", directive="class")) == [("SD001", "object", "variable")]
+    assert findings(sig("Tensor.zeros_like", "object", directive="method")) == [("SD001", "object", "dtype")]
+
+
+@pytest.mark.parametrize("name", ["__eq__", "__init__", "__repr__"])
+def test_a_method_outside_its_class_is_not_the_modules_own(name):
+    # pytensor documents Op.__eq__ as `.. function:: __eq__(other)`, pyppmd a
+    # class's __init__ outside the class. Every module object has both.
+    report = check_signatures([sig(name, "other")], select=ALL_CODES)
+    assert report.findings == [] and report.checked == 0
+    assert [s.qualname for s in report.unresolved] == [name]
+
+
+def test_an_object_that_hides_its_class_is_looked_up_all_the_same():
+    # django.conf.settings.configure(default_settings): settings is lazy.
+    assert findings(sig("settings.configure", "defaults, **options")) == []
+    assert findings(sig("settings.configure", "default, **options")) == [("SD001", "default", "defaults")]
+
+
+def test_receiver_spelled_as_the_code_names_it():
+    assert findings(sig("Tensor.zeros_like", "model, dtype=None", directive="method")) == []
+    assert findings(sig("Tensor.zeros_like", "model, type=None", directive="method")) == [("SD001", "type", "dtype")]
+    # A class has no receiver to spell: 'data' is the wrapped __init__'s.
+    assert findings(sig("OwnInit", "data", directive="class")) == [("SD001", "data", "items")]
+
+
 def test_a_tuple_parameter_keeps_its_place():
     # modulegraph: _load_module(fqname, fp, pathname, (suffix, mode, type))
     assert findings(sig("load_module", "name, (suffix, mode, type)")) == []
@@ -940,3 +980,46 @@ def test_after_dots_a_default_may_be_keyword_only():
     assert findings(sig("regular", "..., circular=True"), select=ALL_CODES) == []
     assert findings(sig("regular", "..., circle=True"), select=ALL_CODES) == [("SD001", "circle", "circular")]
     assert findings(sig("regular", "[bin1, ...], name"), select=ALL_CODES) == [("SD006", "name", None)]
+
+
+def _c_method(cls, name, doc):
+    """A method descriptor as a C extension makes one, with this docstring."""
+    import ctypes
+
+    function = ctypes.PYFUNCTYPE(ctypes.py_object, ctypes.py_object, ctypes.py_object)
+
+    class MethodDef(ctypes.Structure):
+        _fields_ = [("name", ctypes.c_char_p), ("meth", function), ("flags", ctypes.c_int), ("doc", ctypes.c_char_p)]
+
+    METH_O = 0x0008
+    definition = MethodDef(name.encode(), function(lambda self, arg: arg), METH_O, doc.encode())
+    new = ctypes.pythonapi.PyDescr_NewMethod
+    new.restype, new.argtypes = ctypes.py_object, [ctypes.py_object, ctypes.POINTER(MethodDef)]
+    setattr(cls, name, new(cls, ctypes.pointer(definition)))
+    return definition  # the descriptor points to it: keep it alive
+
+
+@pytest.mark.skipif(sys.implementation.name != "cpython", reason="makes a method with CPython's C API")
+def test_a_c_method_whose_text_signature_leaves_the_receiver_out(monkeypatch):
+    # turbohtml's Element.has_attribute: "(name, /)", where C code made by
+    # Argument Clinic has "($self, name, /)". The name was taken for the receiver.
+    import sample_pkg
+
+    class Element:
+        pass
+
+    Element.__module__ = "sample_pkg"
+    monkeypatch.setattr(sample_pkg, "Element", Element, raising=False)
+    alive = [
+        _c_method(Element, "has_attribute", "has_attribute(name, /)\n--\n\n"),
+        _c_method(Element, "remove", "remove($self, name, /)\n--\n\n"),
+    ]
+    assert Element().has_attribute("a") == "a"
+    for method in ("has_attribute", "remove"):
+        where = f"Element.{method}"
+        assert findings(sig(where, "name, /", directive="method")) == []
+        assert findings(sig(where, "name", directive="method")) == [("SD002", "name", None)]
+        assert findings(sig(where, "name, extra", directive="method")) == [
+            ("SD002", "name", None), ("SD003", "extra", None),
+        ]
+    assert len(alive) == 2
