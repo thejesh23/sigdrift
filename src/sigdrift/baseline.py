@@ -29,7 +29,7 @@ def key(finding: Finding) -> Key:
 
 def load_baseline(path: Path) -> set[Key]:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8-sig"))  # some Windows editors add a BOM
     except FileNotFoundError:
         raise BaselineError(f"{path}: baseline file not found (create it with --update-baseline)") from None
     except UnicodeDecodeError:

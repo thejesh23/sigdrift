@@ -499,3 +499,23 @@ def test_a_project_directive_name_may_hold_underscores_and_digits(tmp_path, monk
     text = ".. module:: sample_pkg\n\n.. async_function2:: loads(data)\n"
     assert run_doc(tmp_path, monkeypatch, text, "--directive", "async_function2=function") == 1
     assert "SD001 sample_pkg.loads: 'data'" in capsys.readouterr().out
+
+
+def test_a_config_file_without_settings_is_said_so(doc, tmp_path, capsys):
+    config = tmp_path / "sigdrift.toml"
+    config.write_text('select = ["SD003"]\n')  # the [tool.sigdrift] line is missing
+    assert main([str(doc), "--config", str(config)]) == 1
+    _, err = capsys.readouterr()
+    assert f"note: {config} has no [tool.sigdrift] table" in err
+    config.write_text('[tool.sigdrift]\nselect = ["SD003"]\n')
+    assert main([str(doc), "--config", str(config)]) == 0
+    assert "note:" not in capsys.readouterr().err
+
+
+def test_settings_and_baselines_saved_with_a_byte_order_mark_are_read(doc, tmp_path, capsys):
+    config = tmp_path / "pyproject.toml"
+    config.write_text('[tool.sigdrift]\npaths = ["doc.rst"]\nbaseline = "b.json"\n', encoding="utf-8-sig")
+    assert main(["--update-baseline"]) == 0
+    baseline = tmp_path / "b.json"
+    baseline.write_text(baseline.read_text(encoding="utf-8"), encoding="utf-8-sig")
+    assert main([]) == 0
