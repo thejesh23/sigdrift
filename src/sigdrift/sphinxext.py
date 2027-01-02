@@ -68,7 +68,7 @@ def _check_config(app: Sphinx, config: Any) -> None:
             type="sigdrift", subtype="config",
         )
     config.sigdrift_select = [c for c in select if c in ALL_CODES]
-    kinds = dict(config.sigdrift_directives)
+    kinds = dict(config.sigdrift_directives or {})
     wrong = sorted(f"{name!r}: {kind!r}" for name, kind in kinds.items() if kind not in KNOWN_KINDS)
     if wrong:
         logger.warning(
@@ -167,7 +167,7 @@ def _on_source_read(app: Sphinx, docname: str, source: list[str]) -> None:
     filetype = dict(app.config.source_suffix).get(path.suffix)
     if filetype not in ("restructuredtext", "markdown"):
         return
-    with directive_kinds(dict(app.config.sigdrift_directives)):
+    with directive_kinds(dict(app.config.sigdrift_directives or {})):
         sigs = parse_doc(path, source[0], filetype)
     _report(app, docname, sigs)
 

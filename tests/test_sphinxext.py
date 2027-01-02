@@ -257,6 +257,8 @@ def test_mapped_directive_keys_are_read_like_the_command_line(tmp_path):
 def test_settings_that_check_nothing_are_warned_about(tmp_path):
     _, warnings = build(tmp_path, "sigdrift_select = []\n")
     assert "sigdrift_select is empty" in warnings
+    _, warnings = build(tmp_path, "sigdrift_directives = None\n", mkdir=False)
+    assert "SD001" in warnings
     _, warnings = build(tmp_path, 'sigdrift_directives = {"thing": "func", "fn": "function"}\n', mkdir=False)
     assert "sigdrift_directives: unknown kind(s) 'thing': 'func'" in warnings and "SD001" in warnings
 
