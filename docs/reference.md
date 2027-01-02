@@ -74,7 +74,8 @@ The summary line also counts the signatures it could not check:
 - **without a signature**: the object was imported, but Python can't
   introspect its signature (some C functions), or it is a method made by the
   project's own descriptor, which gives an instance something else than the
-  class (Twisted's `proxyForInterface`).
+  class (Twisted's `proxyForInterface`), or a function around a class that
+  takes nothing (patsy's `scale`).
 - **unparsable**: the signature text itself is broken, such as an unclosed
   quote or bracket. A signature that goes on in the next line without a
   backslash at the end of the first is one too: Sphinx cannot parse it
