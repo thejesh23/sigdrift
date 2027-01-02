@@ -252,3 +252,37 @@ def test_mapped_directive_keys_are_read_like_the_command_line(tmp_path):
     page = "Sample\n======\n\n.. module:: sample_pkg\n\n.. asyncfunction:: loads(data)\n"
     _, warnings = build(tmp_path, conf=conf, files={"index.rst": page})
     assert "SD001 sample_pkg.loads: 'data'" in warnings, warnings
+
+
+def test_settings_that_check_nothing_are_warned_about(tmp_path):
+    _, warnings = build(tmp_path, "sigdrift_select = []\n")
+    assert "sigdrift_select is empty" in warnings
+    _, warnings = build(tmp_path, 'sigdrift_directives = {"thing": "func", "fn": "function"}\n', mkdir=False)
+    assert "sigdrift_directives: unknown kind(s) 'thing': 'func'" in warnings and "SD001" in warnings
+
+
+def test_the_summary_counts_signatures_that_cannot_be_parsed(tmp_path):
+    page = "T\n=\n\n.. module:: sample_pkg\n\n.. function:: loads(value)\n\n.. function:: loads(value='x)\n"
+    app, _ = build(tmp_path, files={"index.rst": page})
+    assert "1 checked signature(s); 0 unresolved, 0 without a signature, 1 unparsable" in app._status.getvalue()
+
+
+def test_a_field_keeps_the_underscore_at_the_end_of_its_name(tmp_path):
+    # RST reads ``type_`` as a link named "type"; the parameter is ``type_``.
+    page = dedent(
+        """\
+        T
+        =
+
+        .. module:: sample_pkg
+
+        .. function:: reserved(type_, class__=None)
+
+           :param type_: The type.
+           :arg str class__: The class.
+           :param typ_: No such parameter.
+        """
+    )
+    _, warnings = build(tmp_path, files={"index.rst": page})
+    lines = [line for line in warnings.splitlines() if "SD0" in line]
+    assert len(lines) == 1 and "index.rst:10" in lines[0] and "':param typ_:'" in lines[0], warnings
