@@ -27,7 +27,7 @@ from difflib import get_close_matches
 from pathlib import Path
 
 from .check import Finding
-from .params import ParseError, parse_params
+from .params import CONSTANTS, ParseError, parse_params
 from .rst import source_lines
 from .sources import SUFFIX_TYPES, iter_doc_files, parse_doc, skipper
 
@@ -134,7 +134,7 @@ def parameter_names(paths: Iterable[Path]) -> set[str]:
                 if text:
                     try:
                         # Unclosed (rst.UNCLOSED), its names still count here.
-                        names.update(p.name.lstrip("*") for p in parse_params(text.rstrip("\x00")))
+                        names.update(p.name.lstrip("*") for p in parse_params(text.rstrip("\x00")) if p.name not in CONSTANTS)
                     except ParseError:
                         continue  # the docs check reports it as unparsable
             names.update(f.name for f in sig.fields)

@@ -353,3 +353,6 @@ class Exporter:
 
 
 def reserved(type_, class__=None): ...
+
+
+def loads_two(first, /, second): ...

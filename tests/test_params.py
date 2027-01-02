@@ -86,7 +86,9 @@ def test_only_a_real_lambda_keeps_commas():
 
 
 def test_a_value_in_place_of_a_parameter_is_no_parameter():
-    assert [p.name for p in parse_params("None, x, True=1")] == ["x"]
+    params = parse_params("None, x, True=1")
+    assert [p.name for p in params if p.keyword_passable] == ["x"]
+    assert params[1].name == "x"  # still the second one
 
 
 def test_an_escaped_underscore_is_part_of_the_name():

@@ -912,3 +912,7 @@ def test_fields_may_describe_the_directives_stacked_right_above():
     for name in ("sample_pkg", "not_installed"):
         report = check_signatures(parse_rst(Path("d.rst"), page.replace("sample_pkg", name)))
         assert [(f.line, f.code, f.param) for f in report.findings] == [(10, "SD004", "fiel"), (14, "SD004", "file")]
+
+
+def test_a_value_keeps_its_place_before_the_parameters():
+    assert findings(sig("loads_two", "None, key")) == [("SD001", "key", "second")]

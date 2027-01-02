@@ -36,7 +36,7 @@ class DocParam:
 
 
 #: Values the docs may show in place of a parameter.
-_CONSTANTS = frozenset({"None", "True", "False"})
+CONSTANTS = frozenset({"None", "True", "False"})
 
 
 class ParseError(ValueError):
@@ -160,7 +160,9 @@ def parse_params(text: str) -> list[DocParam]:
         name = name.replace("\\_", "_")
         if not name.isidentifier():
             continue  # prose such as "iterable1, iterable2, ..." variants
-        if name in _CONSTANTS:
-            continue  # ``f(None)``, ``run(True)``: a value, which no parameter can be named
+        if name in CONSTANTS:
+            # ``f(None, key)``: a value, which no parameter can be named. It
+            # keeps its place, so that ``key`` is still the second one.
+            kind = Kind.POSITIONAL_ONLY
         params.append(DocParam(name, kind, bracketed))
     return params

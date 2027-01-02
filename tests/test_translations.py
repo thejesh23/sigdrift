@@ -412,3 +412,11 @@ def test_a_name_that_touches_the_text_around_it_is_said_so(tmp_path, capsys):
     assert main(["translations", str(tmp_path / "shapes.po"), "--source", str(tmp_path / "en")]) == 1
     out = capsys.readouterr().out
     assert out.count("SD005") == 1 and "shapes.po:2: SD005 *shape* (a parameter) touches the text" in out
+
+
+def test_a_value_in_a_signature_is_no_parameter_to_keep(tmp_path):
+    from sigdrift.translations import parameter_names
+
+    page = tmp_path / "p.rst"
+    page.write_text(".. function:: f(None, key)\n")
+    assert parameter_names([page]) == {"key"}
