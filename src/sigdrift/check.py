@@ -98,6 +98,12 @@ class Report:
     via_builtins: list[DocSignature] = field(default_factory=list)
 
 
+#: Directives for what a class has.
+METHOD_DIRECTIVES = frozenset({
+    "method", "classmethod", "staticmethod", "abstractmethod", "coroutinemethod", "awaitablemethod",
+})
+
+
 class _Unresolved(LookupError):
     """The documented name could not be found; the message says why."""
 
@@ -210,7 +216,11 @@ class Resolver:
             if absolute and "." in sig.qualname:
                 candidates.append(sig.qualname)
         else:
-            candidates = [sig.qualname, f"builtins.{sig.qualname}"]
+            candidates = [sig.qualname]
+            # A method whose class the docs don't name is no builtin function:
+            # ``.. method:: set(object, name, value)`` is not ``set``.
+            if "." in sig.qualname or sig.directive not in METHOD_DIRECTIVES:
+                candidates.append(f"builtins.{sig.qualname}")
         for dotted in candidates:
             try:
                 found = self._walk(self._alias(dotted))
