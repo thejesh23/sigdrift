@@ -869,13 +869,14 @@ readers read in the former:
 Found in two further rounds of projects, before the next release. The first,
 about 130 projects with few signatures, showed that a method from Twisted's
 `proxyForInterface`, documented by treq, had `protocol` reported as a wrong
-name for `oself`. The second took the 15,000 most downloaded packages on PyPI, counted the signatures
-written by hand in the docs of each source package, and ran sigdrift on the
-ones with five or more that had a wheel to install: 82 projects, about 2,000
-signatures checked. Every finding was read next to the real signature, and the
-138 of SD001 and SD003 that are left were decided again from the code object
-(128) or by calling (8); the other two are examples of directives, on a page
-without a module, compared with the builtin `compile`. Of the 164 in the default codes, 14 were false, from five causes:
+name for `oself`. The second took the 15,000 most downloaded packages on PyPI,
+counted the signatures written by hand in the docs of each source package, and
+ran sigdrift on the ones with five or more that had a wheel to install: 82
+projects, about 2,000 signatures checked. Every finding was read next to the
+real signature, and the 138 of SD001 and SD003 that are left were decided again
+from the code object (128) or by calling (8); the other two are examples of
+directives, on a page without a module, compared with the builtin `compile`. Of
+the 164 in the default codes, 14 were false, from five causes:
 
 - C methods whose text signature leaves the receiver out: `name` in
   turbohtml's `has_attribute(name, /)` was taken for it.
