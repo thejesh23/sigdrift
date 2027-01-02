@@ -72,7 +72,9 @@ The summary line also counts the signatures it could not check:
   for example a platform-only module, a module whose import fails, or a name
   the module doesn't have. sigdrift never guesses a substitute.
 - **without a signature**: the object was imported, but Python can't
-  introspect its signature (some C functions).
+  introspect its signature (some C functions), or it is a method made by the
+  project's own descriptor, which gives an instance something else than the
+  class (Twisted's `proxyForInterface`).
 - **unparsable**: the signature text itself is broken, such as an unclosed
   quote or bracket. A signature that goes on in the next line without a
   backslash at the end of the first is one too: Sphinx cannot parse it
@@ -583,6 +585,11 @@ Rules for some callables, each from real docs:
   that was removed from the code, and that the docs still show in a second
   signature of the same directive, is not reported either. To check such a
   form, run sigdrift on a platform that has it.
+- `decorator` and `decoratormethod` directives, and functions with pytest's
+  `:decorator:` option, are not checked and not counted. Their argument is
+  often the function being decorated, not a parameter:
+  `.. decorator:: lru_cache(user_function)` documents `@lru_cache`, and
+  `user_function` is no mistake there.
 - The command line reads pages with its own RST and MyST parsers, not with
   Sphinx. The next section lists every place known where they read a page
   differently.

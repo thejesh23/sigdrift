@@ -8,7 +8,8 @@ Each case is a small callable written at random, and a signature "documented"
 for it that is right or wrong in a random way. The callable is a function, a
 method or a class, plain or behind one of the wrappers the standard library
 offers: functools.wraps, partial, partialmethod, lru_cache, singledispatch,
-singledispatchmethod, contextmanager, a dataclass, a named tuple, a metaclass.
+singledispatchmethod, contextmanager, a dataclass, a named tuple, a metaclass,
+or a method made by a descriptor of the project's own.
 
 For every parameter the documented signature presents as a keyword, the
 callable is really called with that keyword, the way a reader of the docs
@@ -144,6 +145,9 @@ class Case:
     #: functools.partial has already filled by position. Passing it again
     #: fails ("multiple values") even into **kwargs, which no signature shows.
     taken: tuple[str, ...] = ()
+    #: Nothing that Python says about the callable tells what a call accepts:
+    #: sigdrift must count it as "without a signature" and report nothing.
+    unreadable: bool = False
 
 
 def _dispatched(params: list[P]) -> list[P]:
@@ -307,6 +311,7 @@ def _method(rng: random.Random) -> Case:
     params = random_params(rng)
     sep = ", " if params else ""
     kind = rng.choice(["method", "method", "classmethod", "staticmethod", "inherited method", "wrapped method"])
+    me = rng.choice(["self", "self", "this", "oself"])
     if kind == "classmethod":
         source = f"class Klass:\n    @classmethod\n    def target(cls{sep}{render(params)}):\n        return None\n"
         return Case(kind, source, "classmethod", "Klass.target", "Klass.target", params)
@@ -314,16 +319,45 @@ def _method(rng: random.Random) -> Case:
         source = f"class Klass:\n    @staticmethod\n    def target({render(params)}):\n        return None\n"
         return Case(kind, source, "staticmethod", "Klass.target", "Klass.target", params)
     if kind == "inherited method":
-        source = f"class _Base:\n    def target(self{sep}{render(params)}):\n        return None\n\nclass Klass(_Base):\n    pass\n"
+        source = f"class _Base:\n    def target({me}{sep}{render(params)}):\n        return None\n\nclass Klass(_Base):\n    pass\n"
     elif kind == "wrapped method":
         source = (
             "import functools\n\ndef _deco(fn):\n    @functools.wraps(fn)\n"
             "    def wrapper(*args, **kwargs):\n        return fn(*args, **kwargs)\n    return wrapper\n\n"
-            f"class Klass:\n    @_deco\n    def target(self{sep}{render(params)}):\n        return None\n"
+            f"class Klass:\n    @_deco\n    def target({me}{sep}{render(params)}):\n        return None\n"
         )
     else:
-        source = f"class Klass:\n    def target(self{sep}{render(params)}):\n        return None\n"
+        source = f"class Klass:\n    def target({me}{sep}{render(params)}):\n        return None\n"
     return Case(kind, source, "method", "Klass.target", "Klass().target", params)
+
+
+def _descriptor_method(rng: random.Random) -> Case:
+    """A method made by a project's own descriptor."""
+    params = random_params(rng)
+    sep = ", " if params else ""
+    me = rng.choice(["self", "this", "oself"])
+    kind = rng.choice(["proxy", "itself", "wraps", "bound", "partial"])
+    on_class, on_instance, extra, unreadable = {
+        # Twisted's proxyForInterface (treq's _Response.deliverBody).
+        "proxy": ("_OnClass()", "self.fn.__get__(obj)", "", True),
+        "itself": ("self", "self.fn.__get__(obj)", "", True),
+        "wraps": ("self", "self.fn.__get__(obj)", "        functools.update_wrapper(self, fn)\n", False),
+        # Called on the class or on an instance alike.
+        "bound": ("types.MethodType(self.fn, owner)", "types.MethodType(self.fn, obj)", "", False),
+        "partial": ("functools.partial(self.fn, owner)", "functools.partial(self.fn, obj)", "", False),
+    }[kind]
+    if kind == "wraps":
+        me = "self"  # any other name is not known to be the receiver
+    source = (
+        "import functools, types\n\nclass _OnClass:\n    def __call__(self, oself, *args, **kw):\n        return None\n\n"
+        f"class _Made:\n    def __init__(self, fn):\n        self.fn = fn\n{extra}"
+        f"    def __get__(self, obj, owner=None):\n        return {on_class} if obj is None else {on_instance}\n"
+        "    def __call__(self, inst, *args, **kw):\n        return self.fn(inst, *args, **kw)\n\n"
+        f"class Klass:\n    @_Made\n    def target({me}{sep}{render(params)}):\n        return None\n"
+    )
+    return Case(
+        f"own descriptor ({kind})", source, "method", "Klass.target", "Klass().target", params, unreadable=unreadable,
+    )
 
 
 def _dispatch_method(rng: random.Random) -> Case:
@@ -415,7 +449,7 @@ SHAPES = [
     (_function, 6), (_passthrough, 3), (_own_wrapper, 3), (_forwarding_wrapper, 2), (_singledispatch, 3),
     (_stacked_wrappers, 3), (_new_and_init, 2),
     (_lru_cache, 1), (_contextmanager, 1), (_partial, 3), (_callable_instance, 2), (_decorator_object, 2),
-    (_bound_alias, 2), (_method, 6), (_dispatch_method, 3), (_partialmethod, 2), (_class, 6), (_dataclass, 2),
+    (_bound_alias, 2), (_method, 6), (_dispatch_method, 3), (_partialmethod, 2), (_descriptor_method, 3), (_class, 6), (_dataclass, 2),
     (_namedtuple, 1), (_plain_function_in_class, 1),
 ]
 
@@ -657,6 +691,12 @@ def _judge(case: Case, module: types.ModuleType, change: str, text: str) -> list
         if report.findings:
             fail("finding where the docs present no keyword", report.findings[0].param, "")
         return failures
+    if case.unreadable:
+        if len(report.no_signature) != 1:
+            fail("read a signature that says nothing", "", f"checked={report.checked}")
+        for f in report.findings:
+            fail("false alarm", f.param, "no signature to go by")
+        return failures
     if report.checked != 1:
         fail("not checked", "", f"unresolved={report.unresolved_reasons} no_signature={len(report.no_signature)}")
         return failures
@@ -743,7 +783,10 @@ def _expects_sd006(case: Case, module: types.ModuleType, model: list[P], p) -> b
     if any(q.kind == "vp" for q in model):
         return False
     target = eval(case.call, module.__dict__)  # noqa: S307 - our own text
-    return not _shimmed(target) and not _shimmed(getattr(target, "__func__", None))
+    # A descriptor of the project's own may give the plain method to an
+    # instance, and only the class shows that there is a wrapper.
+    on_class = eval(case.call.replace("Klass()", "Klass"), module.__dict__)  # noqa: S307
+    return not any(map(_shimmed, (target, getattr(target, "__func__", None), on_class)))
 
 
 def _judge_sd006(case: Case, module: types.ModuleType, model: list[P], p, said, fail) -> list:

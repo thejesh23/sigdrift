@@ -916,3 +916,14 @@ def test_fields_may_describe_the_directives_stacked_right_above():
 
 def test_a_value_keeps_its_place_before_the_parameters():
     assert findings(sig("loads_two", "None, key")) == [("SD001", "key", "second")]
+
+
+def test_a_method_from_the_projects_own_descriptor_has_no_signature_to_go_by():
+    # treq's _Response.deliverBody(protocol): on the class it is an object
+    # called as (oself, *args, **kw), and 'protocol' was reported as 'oself'.
+    import sample_pkg
+
+    assert sample_pkg.Response().deliver(protocol=1) == 1
+    report = check_signatures([sig("Response.deliver", "protocol", directive="method")], select=ALL_CODES)
+    assert report.findings == [] and report.checked == 0
+    assert [s.qualname for s in report.no_signature] == ["Response.deliver"]
