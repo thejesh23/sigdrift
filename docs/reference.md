@@ -585,6 +585,11 @@ Rules for some callables, each from real docs:
   that was removed from the code, and that the docs still show in a second
   signature of the same directive, is not reported either. To check such a
   form, run sigdrift on a platform that has it.
+- `decorator` and `decoratormethod` directives, and functions with pytest's
+  `:decorator:` option, are not checked and not counted. Their argument is
+  often the function being decorated, not a parameter:
+  `.. decorator:: lru_cache(user_function)` documents `@lru_cache`, and
+  `user_function` is no mistake there.
 - The command line reads pages with its own RST and MyST parsers, not with
   Sphinx. The next section lists every place known where they read a page
   differently.
