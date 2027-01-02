@@ -148,6 +148,8 @@ class Case:
     #: Nothing that Python says about the callable tells what a call accepts:
     #: sigdrift must count it as "without a signature" and report nothing.
     unreadable: bool = False
+    #: What a method calls its receiver, if not ``self`` or ``cls``.
+    receiver: str = ""
 
 
 def _dispatched(params: list[P]) -> list[P]:
@@ -328,7 +330,7 @@ def _method(rng: random.Random) -> Case:
         )
     else:
         source = f"class Klass:\n    def target({me}{sep}{render(params)}):\n        return None\n"
-    return Case(kind, source, "method", "Klass.target", "Klass().target", params)
+    return Case(kind, source, "method", "Klass.target", "Klass().target", params, receiver=me)
 
 
 def _descriptor_method(rng: random.Random) -> Case:
@@ -449,8 +451,8 @@ SHAPES = [
     (_function, 6), (_passthrough, 3), (_own_wrapper, 3), (_forwarding_wrapper, 2), (_singledispatch, 3),
     (_stacked_wrappers, 3), (_new_and_init, 2),
     (_lru_cache, 1), (_contextmanager, 1), (_partial, 3), (_callable_instance, 2), (_decorator_object, 2),
-    (_bound_alias, 2), (_method, 6), (_dispatch_method, 3), (_partialmethod, 2), (_descriptor_method, 3), (_class, 6), (_dataclass, 2),
-    (_namedtuple, 1), (_plain_function_in_class, 1),
+    (_bound_alias, 2), (_method, 6), (_dispatch_method, 3), (_partialmethod, 2), (_descriptor_method, 3), (_class, 6),
+    (_dataclass, 2), (_namedtuple, 1), (_plain_function_in_class, 1),
 ]
 
 
@@ -537,7 +539,7 @@ def documented(rng: random.Random, case: Case) -> list[tuple[str, str]]:
     if any(p.kind == "ko" for p in model) and not any(p.kind == "vp" for p in model):
         out.append(("no '*'", render(model, star=False)))
     if case.directive in ("method", "classmethod") and rng.random() < 0.3:
-        receiver = "cls" if case.directive == "classmethod" else "self"
+        receiver = "cls" if case.directive == "classmethod" else rng.choice(["self", case.receiver or "self"])
         out.append(("receiver spelled out", ", ".join(x for x in (receiver, render(model)) if x)))
     return out
 
@@ -684,7 +686,7 @@ def _judge(case: Case, module: types.ModuleType, change: str, text: str) -> list
     except ParseError as exc:  # the generator wrote something the parser refuses
         fail("unparsable", "", str(exc))
         return failures
-    if doc_params and doc_params[0].name in ("self", "cls") and case.directive in ("method", "classmethod"):
+    if doc_params and doc_params[0].name in ("self", "cls", case.receiver or "self") and case.directive in ("method", "classmethod"):
         doc_params = doc_params[1:]
     failures += _forms(case, sig, report, fail)
     if not any(p.keyword_passable and (include_brackets or not p.bracketed) for p in doc_params):
